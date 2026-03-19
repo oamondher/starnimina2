@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "StarNomina",
+    "slug": "starnomina",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#060612"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow StarNomina to access your camera for the AR Star Finder feature."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow StarNomina to use your location to calculate your star's position in the sky."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#FFD700"
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.starnomina.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#060612",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "extra": {
+      "apiUrl": "https://starnomina.com",
+      "eas": {
+        "projectId": "edba51b3-8347-4f02-800d-88f567d66988"
+      }
+    },
+    "owner": "mondherouledahmed"
+  }
+}

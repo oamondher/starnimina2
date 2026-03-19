@@ -1,0 +1,133 @@
+export const PACKAGES = {
+  standard: {
+    id: "standard",
+    name: "Standard Star",
+    tagline: "Name a single star",
+    price: 139,
+    originalPrice: 189,
+    discount: "25%",
+    description: "Name a single star visible to the naked eye, always visible from your location.",
+    features: [
+      "Name a single star",
+      "Visible to the naked eye",
+      "Beautiful gift set included",
+      "Star Register entry",
+      "Online access to the register",
+      "StarNomina App download",
+      "Factsheet about your star",
+    ],
+    steps: ["name", "location", "brightness", "finalize", "design", "message"],
+    image: "/images/packages/standard.png",
+    badge: null,
+  },
+  constellation: {
+    id: "constellation",
+    name: "Constellation Star",
+    tagline: "Easiest to spot in the night sky",
+    price: 219,
+    originalPrice: 309,
+    discount: "30%",
+    description: "Name a star within a famous constellation — easy to locate any night of the year.",
+    features: [
+      "Star within a constellation",
+      "Very easy to locate",
+      "Constellation of your choice",
+      "Corner star of a constellation",
+      "Visible to the naked eye",
+      "Beautiful gift set included",
+      "Star Register entry",
+      "Online access to the register",
+      "StarNomina App download",
+      "Factsheet about your star",
+    ],
+    steps: ["name", "location", "constellation", "brightness", "finalize", "design", "message"],
+    image: "/images/packages/constellation.png",
+    badge: "MOST POPULAR",
+  },
+  binary: {
+    id: "binary",
+    name: "Binary Star",
+    tagline: "Name a double star — perfect for couples",
+    price: 309,
+    originalPrice: 469,
+    discount: "33%",
+    description: "Two stars orbiting each other — a unique symbol of togetherness. Perfect for couples, marriages, and best friends.",
+    features: [
+      "Name a double star",
+      "Two stars orbiting each other",
+      "Brightest & largest stars available",
+      "Very easy to locate",
+      "Visible to the naked eye",
+      "Beautiful gift set included",
+      "Star Register entry",
+      "Online access to the register",
+      "StarNomina App download",
+      "Factsheet about your star",
+    ],
+    steps: ["name", "location", "brightness", "finalize", "design", "message"],
+    image: "/images/packages/binary.png",
+    badge: "PREMIUM",
+  },
+} as const;
+
+export type PackageType = keyof typeof PACKAGES;
+
+export const OCCASIONS = [
+  { value: "birthday", label: "🎂 Birthday" },
+  { value: "anniversary", label: "💑 Anniversary" },
+  { value: "wedding", label: "💍 Wedding" },
+  { value: "valentine", label: "❤️ Valentine's Day" },
+  { value: "christmas", label: "🎄 Christmas" },
+  { value: "memorial", label: "🕊️ In Memory Of" },
+  { value: "newborn", label: "👶 New Baby" },
+  { value: "graduation", label: "🎓 Graduation" },
+  { value: "other", label: "✨ Other" },
+];
+
+/**
+ * Returns a personalized, poetic phrase for the certificate based on the occasion.
+ * e.g. "birthday" → "A star that shines brighter with every birthday"
+ */
+export function occasionPhrase(occasion: string, dedicatedTo?: string): string {
+  const name = dedicatedTo?.trim() || "you";
+  const phrases: Record<string, string> = {
+    birthday:    `A star that shines brighter with every birthday — forever lighting the sky for ${name}`,
+    anniversary: `A timeless star to celebrate a love that grows stronger with every passing year`,
+    wedding:     `Two hearts, one star — sealed in the heavens on this sacred day of union`,
+    valentine:   `A star born from love, glowing in the cosmos for ${name} — now and always`,
+    christmas:   `A celestial gift wrapped in starlight — Merry Christmas, ${name}`,
+    memorial:    `A star that burns eternal — in loving memory, forever watching over us from above`,
+    newborn:     `A brand new star for a brand new soul — welcome to the universe, ${name}`,
+    graduation:  `A star of achievement — the sky is only the beginning for ${name}`,
+    retirement:  `A lifetime of brilliance, now immortalized among the stars — congratulations, ${name}`,
+    other:       `A star named with love, shining eternally in the cosmos for ${name}`,
+  };
+  return phrases[occasion.toLowerCase()] ?? phrases.other;
+}
+
+export const CERTIFICATE_DESIGNS = [
+  { value: "classic", label: "Classic Gold", preview: "/images/designs/classic.jpg" },
+  { value: "supernova", label: "Supernova", preview: "/images/designs/supernova.jpg" },
+  { value: "zodiac", label: "Zodiac", preview: "/images/designs/zodiac.jpg" },
+  { value: "cosmic", label: "Cosmic Blue", preview: "/images/designs/cosmic.jpg" },
+  { value: "romantic", label: "Romantic Rose", preview: "/images/designs/romantic.jpg" },
+  { value: "modern", label: "Modern Dark", preview: "/images/designs/modern.jpg" },
+];
+
+export type CertFrame = "none" | "elegance" | "celestial" | "nebula" | "aurora" | "stardust";
+
+export const CERTIFICATE_FRAMES: { value: CertFrame; label: string; icon: string; desc: string }[] = [
+  { value: "none",      label: "No Frame",       icon: "◻",  desc: "Clean borderless look" },
+  { value: "elegance",  label: "Elegance",       icon: "❖",  desc: "Classic ornamental border" },
+  { value: "celestial", label: "Celestial",      icon: "✧",  desc: "Double-line celestial trim" },
+  { value: "nebula",    label: "Nebula",         icon: "✦",  desc: "Glowing nebula edges" },
+  { value: "aurora",    label: "Aurora",         icon: "◈",  desc: "Gradient aurora light" },
+  { value: "stardust",  label: "Stardust",       icon: "⟡",  desc: "Sparkling particle frame" },
+];
+
+export const CONSTELLATIONS = [
+  "Ori", "Cyg", "Lyr", "UMa", "UMi", "Cas", "Per", "Aur", "Gem", "Leo",
+  "Vir", "Sco", "Sgr", "Tau", "Aqr", "Psc", "Ari", "Boo", "Her", "Dra",
+  "Cep", "Peg", "And", "Tri", "Oph", "Ser", "Aql", "Del", "Equ", "Sge",
+  "Vul", "CVn", "Com", "CrB", "Lyn", "LMi", "Sex", "Crv", "Crt", "Hya",
+];

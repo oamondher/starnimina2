@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
+import { prisma } from "@/lib/prisma";
+import { sendOrderConfirmationEmail } from "@/lib/email";
+
+const stripeKey = process.env.STRIPE_SECRET_KEY;
+const stripe = stripeKey && !stripeKey.includes("placeholder")
+  ? new Stripe(stripeKey)
+  : null;
+
+export async function POST(req: NextRequest) {
+  const body = await req.text();
+  const sig = req.headers.get("stripe-signature")!;
+
+  if (!stripe) {
+    return NextResponse.json({ error: "Stripe not configured" }, { status: 500 });
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+  } catch (err) {
+    console.error("Webhook signature verification failed:", err);
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  if (event.type === "payment_intent.succeeded") {
+    const pi = event.data.object as Stripe.PaymentIntent;
+    const registration = await prisma.registration.findFirst({
+      where: { paymentIntentId: pi.id },
+      include: { star: true },
+    });
+
+    if (registration) {
+      await prisma.registration.update({
+        where: { id: registration.id },
+        data: { paymentStatus: "paid", orderStatus: "processing" },
+      });
+
+      // Send immediate order-confirmation email (no code, no cert)
+      try {
+        await sendOrderConfirmationEmail(registration as never);
+      } catch (err) {
+        console.error("Failed to send confirmation email:", err);
+      }
+      // Certificate + star map PDFs will be sent later by the cron job
+    }
+  }
+
+  return NextResponse.json({ received: true });
+}

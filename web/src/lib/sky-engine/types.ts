@@ -1,0 +1,64 @@
+/**
+ * Sky Engine — Type definitions
+ */
+
+export interface StarRecord {
+  ra: number;      // Right Ascension in hours (0–24)
+  dec: number;     // Declination in degrees (-90 to +90)
+  mag: number;     // Apparent magnitude
+  bv: number;      // B-V color index
+  spect: string;   // Spectral type
+  name: string;    // Proper name or designation
+  hip: number;     // Hipparcos ID
+}
+
+export interface ObserverLocation {
+  lat: number;     // Latitude in degrees
+  lon: number;     // Longitude in degrees
+}
+
+/** Data for a star from the DB that can be picked */
+export interface StarPickData {
+  id: string;
+  ra: number;
+  dec: number;
+  mag: number;
+  spect: string | null;
+  constellation: string | null;
+  properName: string | null;
+  dist: number | null;
+  isBinary: boolean;
+  hipId: number | null;
+  isAvailable?: boolean;
+}
+
+export interface SkyEngineOptions {
+  container: HTMLElement;
+  fov?: number;             // Initial field of view (degrees)
+  minFov?: number;          // Minimum FOV for zoom
+  maxFov?: number;          // Maximum FOV for zoom
+  showAtmosphere?: boolean;
+  showMilkyWay?: boolean;
+  showGrid?: boolean;
+  showConstellations?: boolean;
+  bloomStrength?: number;
+  bloomRadius?: number;
+  bloomThreshold?: number;
+  limitingMagnitude?: number;
+  location?: ObserverLocation;
+  time?: Date;
+  /** Enable star picking (raycasting + click-to-select) */
+  enablePicking?: boolean;
+  /** Callback when a star is clicked */
+  onStarClick?: (index: number, metadata: StarPickData | null) => void;
+}
+
+export interface CelestialCoords {
+  ra: number;
+  dec: number;
+}
+
+export interface HorizontalCoords {
+  alt: number;  // altitude in degrees
+  az: number;   // azimuth in degrees
+}

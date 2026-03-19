@@ -1,0 +1,428 @@
+"use client";
+
+import { useEffect, useRef, useState, useCallback } from "react";
+import { X, MapPin, Compass, Sparkles, ExternalLink } from "lucide-react";
+import type { SkyEngine } from "@/lib/sky-engine/SkyEngine";
+import type { ObserverLocation, StarPickData } from "@/lib/sky-engine/types";
+import { cn } from "@/lib/utils";
+
+interface SkyViewerProps {
+  location?: ObserverLocation;
+  time?: Date;
+  showControls?: boolean;
+  className?: string;
+}
+
+const PRESET_LOCATIONS: { name: string; lat: number; lon: number }[] = [
+  { name: "Tunis, Tunisia", lat: 36.81, lon: 10.18 },
+  { name: "Sahara Desert", lat: 27.12, lon: 2.48 },
+  { name: "Mauna Kea, Hawaii", lat: 19.82, lon: -155.47 },
+  { name: "Atacama, Chile", lat: -24.63, lon: -70.40 },
+  { name: "Swiss Alps", lat: 46.57, lon: 7.91 },
+  { name: "Uluru, Australia", lat: -25.34, lon: 131.04 },
+  { name: "Svalbard, Norway", lat: 78.23, lon: 15.63 },
+  { name: "Tokyo, Japan", lat: 35.68, lon: 139.69 },
+];
+
+/** Convert RA hours to h m s string */
+function raToHMS(ra: number): string {
+  const h = Math.floor(ra);
+  const m = Math.floor((ra - h) * 60);
+  const s = ((ra - h - m / 60) * 3600).toFixed(1);
+  return `${h}h ${m}m ${s}s`;
+}
+
+/** Convert Dec degrees to ° ′ ″ string */
+function decToDMS(dec: number): string {
+  const sign = dec >= 0 ? "+" : "-";
+  const d = Math.abs(dec);
+  const deg = Math.floor(d);
+  const min = Math.floor((d - deg) * 60);
+  const sec = ((d - deg - min / 60) * 3600).toFixed(1);
+  return `${sign}${deg}° ${min}′ ${sec}″`;
+}
+
+/** Full constellation name from abbreviation */
+const CONSTELLATIONS: Record<string, string> = {
+  And: "Andromeda", Ant: "Antlia", Aps: "Apus", Aqr: "Aquarius", Aql: "Aquila",
+  Ara: "Ara", Ari: "Aries", Aur: "Auriga", Boo: "Boötes", Cae: "Caelum",
+  Cam: "Camelopardalis", Cnc: "Cancer", CVn: "Canes Venatici", CMa: "Canis Major",
+  CMi: "Canis Minor", Cap: "Capricornus", Car: "Carina", Cas: "Cassiopeia",
+  Cen: "Centaurus", Cep: "Cepheus", Cet: "Cetus", Cha: "Chamaeleon",
+  Cir: "Circinus", Col: "Columba", Com: "Coma Berenices", CrA: "Corona Australis",
+  CrB: "Corona Borealis", Crv: "Corvus", Crt: "Crater", Cru: "Crux",
+  Cyg: "Cygnus", Del: "Delphinus", Dor: "Dorado", Dra: "Draco",
+  Equ: "Equuleus", Eri: "Eridanus", For: "Fornax", Gem: "Gemini",
+  Gru: "Grus", Her: "Hercules", Hor: "Horologium", Hya: "Hydra",
+  Hyi: "Hydrus", Ind: "Indus", Lac: "Lacerta", Leo: "Leo",
+  LMi: "Leo Minor", Lep: "Lepus", Lib: "Libra", Lup: "Lupus",
+  Lyn: "Lynx", Lyr: "Lyra", Men: "Mensa", Mic: "Microscopium",
+  Mon: "Monoceros", Mus: "Musca", Nor: "Norma", Oct: "Octans",
+  Oph: "Ophiuchus", Ori: "Orion", Pav: "Pavo", Peg: "Pegasus",
+  Per: "Perseus", Phe: "Phoenix", Pic: "Pictor", Psc: "Pisces",
+  PsA: "Piscis Austrinus", Pup: "Puppis", Pyx: "Pyxis", Ret: "Reticulum",
+  Sge: "Sagitta", Sgr: "Sagittarius", Sco: "Scorpius", Scl: "Sculptor",
+  Sct: "Scutum", Ser: "Serpens", Sex: "Sextans", Tau: "Taurus",
+  Tel: "Telescopium", Tri: "Triangulum", TrA: "Triangulum Australe",
+  Tuc: "Tucana", UMa: "Ursa Major", UMi: "Ursa Minor", Vel: "Vela",
+  Vir: "Virgo", Vol: "Volans", Vul: "Vulpecula",
+};
+
+export default function SkyViewer({
+  location,
+  time,
+  showControls = true,
+  className = "",
+}: SkyViewerProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<SkyEngine | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [fov, setFov] = useState(60);
+  const [starCount, setStarCount] = useState(0);
+  const [showAtmosphere, setShowAtmosphere] = useState(true);
+  const [showMilkyWay, setShowMilkyWay] = useState(true);
+  const [autoRotate, setAutoRotateState] = useState(true);
+  const [selectedLocation, setSelectedLocation] = useState(0);
+  const [showPanel, setShowPanel] = useState(true);
+  const [selectedStar, setSelectedStar] = useState<StarPickData | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  // Initialize engine
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    let engine: SkyEngine | null = null;
+
+    import("@/lib/sky-engine/SkyEngine").then(({ SkyEngine: SkyEngineClass }) => {
+      if (!containerRef.current) return;
+
+      const loc = location ?? PRESET_LOCATIONS[0];
+      engine = new SkyEngineClass({
+        container: containerRef.current,
+        fov: 60,
+        minFov: 5,
+        maxFov: 120,
+        limitingMagnitude: 7.0,
+        location: { lat: loc.lat, lon: loc.lon },
+        time: time ?? new Date(),
+        showAtmosphere: true,
+        showMilkyWay: true,
+        bloomStrength: 0.8,
+        bloomRadius: 0.4,
+        bloomThreshold: 0.6,
+        enablePicking: true,
+        onStarClick: (_index: number, meta: StarPickData | null) => {
+          if (meta) {
+            setSelectedStar(meta);
+            setModalOpen(true);
+          }
+        },
+      });
+
+      engineRef.current = engine;
+      setLoaded(true);
+
+      // Fetch real stars from the DB so picking has metadata
+      fetch("/api/stars?mode=sky")
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.stars && engine) {
+            engine.loadAPIStars(data.stars);
+            setStarCount(data.stars.length);
+          }
+        })
+        .catch(() => {
+          // Fallback: keep procedural catalog (no picking metadata)
+          setStarCount(engine?.getStarCount() ?? 0);
+        });
+    });
+
+    return () => {
+      if (engine) {
+        engine.dispose();
+        engineRef.current = null;
+      }
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sync FOV display with engine scroll zoom
+  useEffect(() => {
+    if (!loaded) return;
+    const interval = setInterval(() => {
+      if (engineRef.current) {
+        setFov(Math.round(engineRef.current.getFov()));
+      }
+    }, 200);
+    return () => clearInterval(interval);
+  }, [loaded]);
+
+  // Handlers
+  const handleLocationChange = useCallback((idx: number) => {
+    setSelectedLocation(idx);
+    const loc = PRESET_LOCATIONS[idx];
+    if (engineRef.current) {
+      engineRef.current.setLocation(loc.lat, loc.lon);
+    }
+  }, []);
+
+  const handleAtmosphereToggle = useCallback(() => {
+    setShowAtmosphere((v) => {
+      engineRef.current?.setAtmosphere(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleMilkyWayToggle = useCallback(() => {
+    setShowMilkyWay((v) => {
+      engineRef.current?.setMilkyWay(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleAutoRotateToggle = useCallback(() => {
+    setAutoRotateState((v) => {
+      engineRef.current?.setAutoRotate(!v);
+      return !v;
+    });
+  }, []);
+
+  return (
+    <div className={`relative w-full h-full ${className}`}>
+      {/* Three.js canvas container */}
+      <div
+        ref={containerRef}
+        className="w-full h-full"
+        style={{ touchAction: "none" }}
+      />
+
+      {/* Loading overlay */}
+      {!loaded && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#060612]">
+          <div className="text-center">
+            <div className="w-12 h-12 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin mx-auto mb-4" />
+            <p className="text-white/70 text-sm font-light tracking-wider">Rendering the cosmos…</p>
+          </div>
+        </div>
+      )}
+
+      {/* ════ Star Info Modal ════ */}
+      {modalOpen && selectedStar && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 z-40 bg-black/50 backdrop-blur-sm"
+            onClick={() => setModalOpen(false)}
+          />
+          {/* Modal card */}
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+            <div
+              className="pointer-events-auto w-full max-w-sm bg-gradient-to-b from-[#0c0c24] to-[#060612] border border-amber-400/20 rounded-2xl shadow-[0_0_60px_rgba(251,191,36,0.1)] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header glow */}
+              <div className="relative px-5 pt-5 pb-3">
+                <div className="absolute inset-0 bg-gradient-to-b from-amber-400/5 to-transparent" />
+                <div className="relative flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-amber-400/10 border border-amber-400/20 flex items-center justify-center">
+                      <Sparkles className="w-5 h-5 text-amber-400" />
+                    </div>
+                    <div>
+                      <h3 className="font-playfair text-lg font-bold text-white">
+                        {selectedStar.properName || `HIP ${selectedStar.hipId || "—"}`}
+                      </h3>
+                      {selectedStar.constellation && (
+                        <p className="text-xs text-amber-400/70">
+                          {CONSTELLATIONS[selectedStar.constellation] || selectedStar.constellation}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setModalOpen(false)}
+                    className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Coordinates */}
+              <div className="px-5 py-3 border-t border-white/5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Compass className="w-3.5 h-3.5 text-amber-400/60" />
+                  <span className="text-[10px] uppercase tracking-widest text-amber-400/60 font-semibold">Coordinates</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Right Ascension</p>
+                    <p className="text-sm font-mono text-white">{raToHMS(selectedStar.ra)}</p>
+                    <p className="text-[10px] text-gray-600 font-mono">{selectedStar.ra.toFixed(6)}h</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Declination</p>
+                    <p className="text-sm font-mono text-white">{decToDMS(selectedStar.dec)}</p>
+                    <p className="text-[10px] text-gray-600 font-mono">{selectedStar.dec.toFixed(6)}°</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Star properties */}
+              <div className="px-5 py-3 border-t border-white/5">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="w-3.5 h-3.5 text-amber-400/60" />
+                  <span className="text-[10px] uppercase tracking-widest text-amber-400/60 font-semibold">Properties</span>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Magnitude</span>
+                    <span className="text-white font-mono">{selectedStar.mag.toFixed(2)}</span>
+                  </div>
+                  {selectedStar.spect && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Spectral Type</span>
+                      <span className="text-white font-mono">{selectedStar.spect}</span>
+                    </div>
+                  )}
+                  {selectedStar.dist && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Distance</span>
+                      <span className="text-white font-mono">{selectedStar.dist.toFixed(1)} pc</span>
+                    </div>
+                  )}
+                  {selectedStar.hipId && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">HIP ID</span>
+                      <span className="text-white font-mono">{selectedStar.hipId}</span>
+                    </div>
+                  )}
+                  {selectedStar.isBinary && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Type</span>
+                      <span className="text-amber-400 text-xs">Binary Star System ✦</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Availability</span>
+                    <span className={cn("text-xs", selectedStar.isAvailable !== false ? "text-green-400" : "text-red-400")}>
+                      {selectedStar.isAvailable !== false ? "● Available" : "● Named"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* CTA */}
+              {selectedStar.isAvailable !== false && (
+                <div className="px-5 py-4 border-t border-white/5">
+                  <a
+                    href={`/order?package=standard&starId=${selectedStar.id}`}
+                    className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold py-2.5 rounded-full text-sm hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Name This Star
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* HUD overlay */}
+      {loaded && showControls && (
+        <>
+          {/* Toggle Panel Button */}
+          <button
+            onClick={() => setShowPanel((v) => !v)}
+            className="absolute top-4 right-4 z-20 bg-black/50 backdrop-blur-sm border border-white/10 rounded-lg p-2 hover:bg-white/10 transition-colors"
+            title={showPanel ? "Hide controls" : "Show controls"}
+          >
+            <svg className="w-5 h-5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {showPanel ? (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              )}
+            </svg>
+          </button>
+
+          {/* Control Panel */}
+          {showPanel && (
+            <div className="absolute top-4 left-4 z-20 bg-black/60 backdrop-blur-md border border-white/10 rounded-xl p-4 min-w-[220px] space-y-4">
+              {/* FOV / Zoom */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] uppercase tracking-widest text-amber-400/80">Field of View</span>
+                  <span className="text-xs text-white/70 tabular-nums">{fov}°</span>
+                </div>
+                <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-amber-400/60 to-amber-400 rounded-full transition-all"
+                    style={{ width: `${((120 - fov) / 115) * 100}%` }}
+                  />
+                </div>
+                <p className="text-[9px] text-white/40 mt-1">Scroll to zoom</p>
+              </div>
+
+              {/* Location selector */}
+              <div>
+                <span className="text-[10px] uppercase tracking-widest text-amber-400/80 block mb-1.5">Location</span>
+                <select
+                  className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white/80 outline-none focus:border-amber-400/40 cursor-pointer"
+                  value={selectedLocation}
+                  onChange={(e) => handleLocationChange(Number(e.target.value))}
+                >
+                  {PRESET_LOCATIONS.map((loc, i) => (
+                    <option key={i} value={i} className="bg-[#0a0a1a] text-white">
+                      {loc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Toggles */}
+              <div className="space-y-2">
+                <ToggleSwitch label="Auto-Rotate" checked={autoRotate} onChange={handleAutoRotateToggle} />
+                <ToggleSwitch label="Atmosphere" checked={showAtmosphere} onChange={handleAtmosphereToggle} />
+                <ToggleSwitch label="Milky Way" checked={showMilkyWay} onChange={handleMilkyWayToggle} />
+              </div>
+
+              {/* Star count */}
+              <div className="pt-2 border-t border-white/5">
+                <span className="text-[10px] text-white/30 block">
+                  {starCount.toLocaleString()} stars rendered
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Bottom HUD — instructions */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-black/40 backdrop-blur-sm border border-white/5 rounded-full px-4 py-1.5 flex items-center gap-3 text-[10px] text-white/40">
+            <span>Click a star for details</span>
+            <span className="w-px h-3 bg-white/10" />
+            <span>Drag to rotate</span>
+            <span className="w-px h-3 bg-white/10" />
+            <span>Scroll to zoom</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Small toggle switch component */
+function ToggleSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
+  return (
+    <label className="flex items-center gap-2 cursor-pointer group">
+      <input type="checkbox" checked={checked} onChange={onChange} className="sr-only peer" />
+      <div className="w-8 h-4 bg-white/10 rounded-full peer-checked:bg-amber-400/40 relative transition-colors">
+        <div className={cn(
+          "absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform",
+          checked && "translate-x-4"
+        )} />
+      </div>
+      <span className="text-xs text-white/60 group-hover:text-white/80">{label}</span>
+    </label>
+  );
+}
