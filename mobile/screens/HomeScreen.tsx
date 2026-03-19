@@ -351,7 +351,7 @@ export default function HomeScreen({ navigation }: Props) {
         <View style={styles.footer}>
           <Text style={styles.footerText}>Don&apos;t have a star yet?</Text>
           <TouchableOpacity style={styles.footerCta}>
-            <Text style={styles.footerCtaText}>🌟 Visit starnomina.com</Text>
+            <Text style={styles.footerCtaText}>🌟 Visit starnomina.tn</Text>
           </TouchableOpacity>
           <Text style={styles.copyright}>© 2026 StarNomina · International Star Registry</Text>
         </View>

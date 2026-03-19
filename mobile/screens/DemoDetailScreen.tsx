@@ -245,7 +245,7 @@ export default function DemoDetailScreen({ navigation, route }: Props) {
       <View style={styles.upsell}>
         <Text style={styles.upsellText}>
           ✨ Want to name your own star? Visit{" "}
-          <Text style={styles.upsellLink}>starnomina.com</Text>
+          <Text style={styles.upsellLink}>starnomina.tn</Text>
         </Text>
       </View>
     </ScrollView>

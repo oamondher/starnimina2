@@ -12,4 +12,4 @@ const extra = Constants.expirationDate ? {} : (Constants.expoConfig?.extra ?? {}
 
 export const API_BASE: string = __DEV__
   ? "http://10.0.2.2:3000" // Android emulator → host machine localhost
-  : (extra as Record<string, string>).apiUrl ?? "https://starnomina.com";
+  : (extra as Record<string, string>).apiUrl ?? "https://starnomina.tn";

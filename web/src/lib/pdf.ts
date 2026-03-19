@@ -554,7 +554,7 @@ export async function generateCertificatePDF(
       const footY = H * 0.975;
       doc.font("Helvetica").fontSize(W * 0.007)
         .fillColor("#666666", 0.35)
-        .text(`StarNomina.com  ·  All rights reserved  ·  © ${new Date().getFullYear()}`, 0, footY, { align: "center", width: W });
+        .text(`StarNomina.tn  ·  All rights reserved  ·  © ${new Date().getFullYear()}`, 0, footY, { align: "center", width: W });
 
       // (Logo is drawn at top-left)
 

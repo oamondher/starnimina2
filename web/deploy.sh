@@ -31,10 +31,10 @@ err()  { echo -e "${RED}[✗]${NC} $1" >&2; }
 step() { echo -e "\n${CYAN}━━━ $1 ━━━${NC}"; }
 
 # ── Configuration ───────────────────────────────────────────
-DOMAIN="${DOMAIN:-starnomina.com}"
-EMAIL="${EMAIL:-admin@starnomina.com}"
+DOMAIN="${DOMAIN:-starnomina.tn}"
+EMAIL="${EMAIL:-mondherouledahmed@gmail.com}"
 APP_DIR="/opt/starnomina"
-REPO_URL="${REPO_URL:-https://github.com/YOUR_USERNAME/starnomina.git}"
+REPO_URL="${REPO_URL:-https://github.com/oamondher/starnimina.git}"
 BRANCH="${BRANCH:-main}"
 
 echo ""
