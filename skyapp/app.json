@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Star4you Sky",
+    "slug": "star4you-sky",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#060612"
+    },
+    "android": {
+      "package": "com.star4you.sky",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#060612",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.star4you.sky",
+      "supportsTablet": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1d968b17-002a-44a6-aff7-2fd289080c68"
+      }
+    },
+    "owner": "mondherouledahmed"
+  }
+}

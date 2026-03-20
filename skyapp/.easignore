@@ -1,0 +1,11 @@
+# Ignore for EAS build upload
+node_modules/
+.git/
+.venv/
+.venv-1/
+web/
+mobile/
+.vscode/
+*.tgz
+*.log
+*.tsbuildinfo
