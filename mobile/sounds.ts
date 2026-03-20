@@ -1,12 +1,13 @@
-import { Audio } from "expo-av";
 import { Platform } from "react-native";
 
 /**
  * Sound effects manager for Star4you.
- * Uses synthesized tones — no external audio files needed.
+ * Uses haptic feedback — no external audio files needed.
+ * All imports are lazy to prevent crashes on init.
  */
 
 let isMuted = false;
+let audioConfigured = false;
 
 export function toggleMute() {
   isMuted = !isMuted;
@@ -17,23 +18,32 @@ export function getIsMuted() {
   return isMuted;
 }
 
-// Pre-configure audio mode
-Audio.setAudioModeAsync({
-  playsInSilentModeIOS: true,
-  staysActiveInBackground: false,
-  shouldDuckAndroid: true,
-}).catch(() => {});
+// Lazy audio config — only runs when first sound is played
+async function ensureAudioConfigured() {
+  if (audioConfigured) return;
+  audioConfigured = true;
+  try {
+    const { Audio } = await import("expo-av");
+    await Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      staysActiveInBackground: false,
+      shouldDuckAndroid: true,
+    });
+  } catch {
+    // Audio not available — that's fine
+  }
+}
 
 /**
- * Play a short UI sound using expo-av.
- * We generate simple beep URIs or use built-in system sounds.
+ * Play haptic feedback safely.
  */
 
 // Cache loaded sounds
-const soundCache: Record<string, Audio.Sound> = {};
+const soundCache: Record<string, any> = {};
 
 async function playTone(frequency: number, duration: number = 150) {
   if (isMuted) return;
+  await ensureAudioConfigured();
   // expo-av doesn't support tone generation directly,
   // so we use a tiny silent sound + haptics for the "feel"
   // For actual sound, we'll rely on haptic feedback

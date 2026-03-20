@@ -1,7 +1,9 @@
 import React from "react";
+import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
 import SplashScreen from "./screens/SplashScreen";
 import FindStarScreen from "./screens/FindStarScreen";
 import StarDashboardScreen from "./screens/StarDashboardScreen";
@@ -38,6 +40,22 @@ export type RootStackParamList = {
 const Stack = createStackNavigator<RootStackParamList>();
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    "Playfair-Bold": require("@expo-google-fonts/playfair-display/700Bold/PlayfairDisplay_700Bold.ttf"),
+    "Playfair-SemiBold": require("@expo-google-fonts/playfair-display/600SemiBold/PlayfairDisplay_600SemiBold.ttf"),
+    "Playfair-Regular": require("@expo-google-fonts/playfair-display/400Regular/PlayfairDisplay_400Regular.ttf"),
+    "Playfair-Italic": require("@expo-google-fonts/playfair-display/400Regular_Italic/PlayfairDisplay_400Regular_Italic.ttf"),
+    "SpaceMono": require("@expo-google-fonts/space-mono/400Regular/SpaceMono_400Regular.ttf"),
+  });
+
+  if (!fontsLoaded) {
+    return (
+      <View style={loadingStyles.container}>
+        <ActivityIndicator size="large" color="#FFD700" />
+      </View>
+    );
+  }
+
   return (
     <NavigationContainer>
       <StatusBar style="light" />
@@ -67,3 +85,12 @@ export default function App() {
     </NavigationContainer>
   );
 }
+
+const loadingStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#060612",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
