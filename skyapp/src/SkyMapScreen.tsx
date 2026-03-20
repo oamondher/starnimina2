@@ -8,10 +8,7 @@ import {
   Modal,
   TouchableOpacity,
   ScrollView,
-  Animated,
-  Easing,
 } from "react-native";
-import Svg, { Circle, Line, Text as SvgText, Ellipse, G, Defs, RadialGradient, Stop } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import { STARS, Star, spectColor } from "./data/stars";
 import { DEEP_SKY_OBJECTS, DeepSkyObject } from "./data/galaxies";
@@ -210,7 +207,7 @@ export default function SkyMapScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* SVG Star Map */}
+      {/* Star Map rendered with pure Views */}
       <View
         style={StyleSheet.absoluteFill}
         {...panResponder.panHandlers}
@@ -221,178 +218,316 @@ export default function SkyMapScreen() {
           }
         }}
       >
-        <Svg width={W} height={H}>
-          {/* ── Milky Way band ── */}
-          {MILKY_WAY.map((pt, i) => {
-            const x = raToX(pt.ra, centerRa, zoom);
-            const y = decToY(pt.dec, centerDec, zoom);
-            if (x < -200 || x > W + 200 || y < -200 || y > H + 200) return null;
-            return (
-              <Ellipse
-                key={`mw-${i}`}
-                cx={x}
-                cy={y}
-                rx={60 * zoom}
-                ry={30 * zoom}
-                fill="rgba(140,150,200,0.04)"
+        {/* ── Milky Way band (soft glow blobs) ── */}
+        {MILKY_WAY.map((pt, i) => {
+          const x = raToX(pt.ra, centerRa, zoom);
+          const y = decToY(pt.dec, centerDec, zoom);
+          if (x < -200 || x > W + 200 || y < -200 || y > H + 200) return null;
+          const r = 60 * zoom;
+          return (
+            <View
+              key={`mw-${i}`}
+              style={{
+                position: "absolute",
+                left: x - r,
+                top: y - r * 0.5,
+                width: r * 2,
+                height: r,
+                borderRadius: r,
+                backgroundColor: "rgba(140,150,200,0.04)",
+              }}
+            />
+          );
+        })}
+
+        {/* ── RA grid lines ── */}
+        {showGrid && Array.from({ length: 24 }, (_, i) => {
+          const x = raToX(i, centerRa, zoom);
+          if (x < -50 || x > W + 50) return null;
+          return (
+            <React.Fragment key={`ra-${i}`}>
+              <View
+                style={{
+                  position: "absolute",
+                  left: x,
+                  top: 0,
+                  width: 0.5,
+                  height: H,
+                  backgroundColor: "rgba(100,130,200,0.08)",
+                }}
               />
-            );
-          })}
-
-          {/* ── RA/Dec grid ── */}
-          {showGrid && Array.from({ length: 24 }, (_, i) => {
-            const x = raToX(i, centerRa, zoom);
-            if (x < -50 || x > W + 50) return null;
-            return (
-              <G key={`ra-${i}`}>
-                <Line x1={x} y1={0} x2={x} y2={H} stroke="rgba(100,130,200,0.08)" strokeWidth={0.5} />
-                <SvgText x={x + 3} y={16} fill="rgba(100,130,200,0.25)" fontSize={9} fontFamily="SpaceMono">
-                  {i}h
-                </SvgText>
-              </G>
-            );
-          })}
-          {showGrid && Array.from({ length: 13 }, (_, i) => {
-            const dec = -90 + i * 15;
-            const y = decToY(dec, centerDec, zoom);
-            if (y < -20 || y > H + 20) return null;
-            return (
-              <G key={`dec-${i}`}>
-                <Line x1={0} y1={y} x2={W} y2={y} stroke="rgba(100,130,200,0.08)" strokeWidth={0.5} />
-                <SvgText x={4} y={y - 3} fill="rgba(100,130,200,0.25)" fontSize={9} fontFamily="SpaceMono">
-                  {dec > 0 ? `+${dec}°` : `${dec}°`}
-                </SvgText>
-              </G>
-            );
-          })}
-
-          {/* ── Constellation lines ── */}
-          {showConstellations && CONSTELLATION_LINES.map(([id1, id2], i) => {
-            const s1 = STARS.find(s => s.id === id1);
-            const s2 = STARS.find(s => s.id === id2);
-            if (!s1 || !s2) return null;
-            const x1 = raToX(s1.ra, centerRa, zoom);
-            const y1 = decToY(s1.dec, centerDec, zoom);
-            const x2 = raToX(s2.ra, centerRa, zoom);
-            const y2 = decToY(s2.dec, centerDec, zoom);
-            // Skip if both endpoints are off-screen
-            if ((x1 < -50 && x2 < -50) || (x1 > W + 50 && x2 > W + 50)) return null;
-            if ((y1 < -50 && y2 < -50) || (y1 > H + 50 && y2 > H + 50)) return null;
-            // Skip wrap-around lines
-            if (Math.abs(x1 - x2) > W * 0.7) return null;
-            return (
-              <Line
-                key={`cl-${i}`}
-                x1={x1} y1={y1} x2={x2} y2={y2}
-                stroke="rgba(100,150,255,0.15)"
-                strokeWidth={0.8}
-              />
-            );
-          })}
-
-          {/* ── Constellation labels ── */}
-          {showConstellations && CONSTELLATION_LABELS.map((c, i) => {
-            const x = raToX(c.ra, centerRa, zoom);
-            const y = decToY(c.dec, centerDec, zoom);
-            if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return null;
-            return (
-              <SvgText
-                key={`cn-${i}`}
-                x={x} y={y}
-                fill="rgba(130,160,220,0.25)"
-                fontSize={11 * Math.min(zoom, 2)}
-                fontFamily="Playfair-Italic"
-                textAnchor="middle"
+              <Text
+                style={{
+                  position: "absolute",
+                  left: x + 3,
+                  top: 4,
+                  color: "rgba(100,130,200,0.25)",
+                  fontSize: 9,
+                  fontFamily: "SpaceMono",
+                }}
               >
-                {c.name}
-              </SvgText>
-            );
-          })}
+                {i}h
+              </Text>
+            </React.Fragment>
+          );
+        })}
 
-          {/* ── Faint background stars ── */}
-          {FAINT_STARS.map((s, i) => {
-            const x = raToX(s.ra, centerRa, zoom);
-            const y = decToY(s.dec, centerDec, zoom);
-            if (x < -5 || x > W + 5 || y < -5 || y > H + 5) return null;
-            const r = Math.max(0.3, (6 - s.mag) * 0.3) * Math.min(zoom * 0.5, 1.5);
-            return (
-              <Circle
-                key={`fs-${i}`}
-                cx={x} cy={y} r={r}
-                fill={spectColor(s.spect)}
-                opacity={Math.max(0.1, (6 - s.mag) / 6)}
+        {/* ── Dec grid lines ── */}
+        {showGrid && Array.from({ length: 13 }, (_, i) => {
+          const dec = -90 + i * 15;
+          const y = decToY(dec, centerDec, zoom);
+          if (y < -20 || y > H + 20) return null;
+          return (
+            <React.Fragment key={`dec-${i}`}>
+              <View
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: y,
+                  width: W,
+                  height: 0.5,
+                  backgroundColor: "rgba(100,130,200,0.08)",
+                }}
               />
-            );
-          })}
+              <Text
+                style={{
+                  position: "absolute",
+                  left: 4,
+                  top: y - 14,
+                  color: "rgba(100,130,200,0.25)",
+                  fontSize: 9,
+                  fontFamily: "SpaceMono",
+                }}
+              >
+                {dec > 0 ? `+${dec}°` : `${dec}°`}
+              </Text>
+            </React.Fragment>
+          );
+        })}
 
-          {/* ── Deep sky objects ── */}
-          {showDSO && DEEP_SKY_OBJECTS.map((dso) => {
-            const x = raToX(dso.ra, centerRa, zoom);
-            const y = decToY(dso.dec, centerDec, zoom);
-            if (x < -30 || x > W + 30 || y < -30 || y > H + 30) return null;
-            const size = Math.max(4, Math.min(25, dso.size / 10 * zoom));
-            return (
-              <G key={`dso-${dso.id}`}>
-                {dso.type === "galaxy" ? (
-                  <Ellipse cx={x} cy={y} rx={size * 1.5} ry={size * 0.6}
-                    fill={dsoColor(dso.type)} opacity={0.5} />
-                ) : dso.type === "nebula" ? (
-                  <Ellipse cx={x} cy={y} rx={size} ry={size * 0.8}
-                    fill={dsoColor(dso.type)} opacity={0.4} />
-                ) : (
-                  <Circle cx={x} cy={y} r={size * 0.7}
-                    fill="none" stroke={dsoColor(dso.type)} strokeWidth={0.8}
-                    strokeDasharray="2,2" opacity={0.5} />
-                )}
-                {zoom >= 1.2 && (
-                  <SvgText
-                    x={x} y={y + size + 10}
-                    fill={dsoColor(dso.type)}
-                    fontSize={8 * Math.min(zoom, 2)}
-                    fontFamily="SpaceMono"
-                    textAnchor="middle"
-                    opacity={0.7}
-                  >
-                    {dso.name}
-                  </SvgText>
-                )}
-              </G>
-            );
-          })}
+        {/* ── Constellation lines (rendered as thin rotated views) ── */}
+        {showConstellations && CONSTELLATION_LINES.map(([id1, id2], i) => {
+          const s1 = STARS.find(s => s.id === id1);
+          const s2 = STARS.find(s => s.id === id2);
+          if (!s1 || !s2) return null;
+          const x1 = raToX(s1.ra, centerRa, zoom);
+          const y1 = decToY(s1.dec, centerDec, zoom);
+          const x2 = raToX(s2.ra, centerRa, zoom);
+          const y2 = decToY(s2.dec, centerDec, zoom);
+          if ((x1 < -50 && x2 < -50) || (x1 > W + 50 && x2 > W + 50)) return null;
+          if ((y1 < -50 && y2 < -50) || (y1 > H + 50 && y2 > H + 50)) return null;
+          if (Math.abs(x1 - x2) > W * 0.7) return null;
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const len = Math.sqrt(dx * dx + dy * dy);
+          const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+          const cx = (x1 + x2) / 2;
+          const cy = (y1 + y2) / 2;
+          return (
+            <View
+              key={`cl-${i}`}
+              style={{
+                position: "absolute",
+                left: cx - len / 2,
+                top: cy - 0.4,
+                width: len,
+                height: 0.8,
+                backgroundColor: "rgba(100,150,255,0.15)",
+                transform: [{ rotate: `${angle}deg` }],
+              }}
+            />
+          );
+        })}
 
-          {/* ── Bright stars ── */}
-          {STARS.map((star) => {
-            const x = raToX(star.ra, centerRa, zoom);
-            const y = decToY(star.dec, centerDec, zoom);
-            if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return null;
-            const r = magToRadius(star.mag, zoom);
-            const color = spectColor(star.spect);
-            return (
-              <G key={`s-${star.id}`}>
-                {/* Glow for bright stars */}
-                {star.mag < 1.5 && (
-                  <Circle cx={x} cy={y} r={r * 3} fill={color} opacity={0.08} />
-                )}
-                {star.mag < 0.5 && (
-                  <Circle cx={x} cy={y} r={r * 5} fill={color} opacity={0.04} />
-                )}
-                {/* Star dot */}
-                <Circle cx={x} cy={y} r={r} fill={color} opacity={Math.min(1, (6 - star.mag) / 5)} />
-                {/* Label */}
-                {showLabels && zoom >= 0.8 && star.mag < (zoom > 2 ? 3.5 : 2.5) && (
-                  <SvgText
-                    x={x + r + 4} y={y + 3}
-                    fill="rgba(255,255,255,0.6)"
-                    fontSize={Math.min(11, 9 * zoom)}
-                    fontFamily="Playfair-Regular"
-                  >
-                    {star.name}
-                  </SvgText>
-                )}
-              </G>
-            );
-          })}
-        </Svg>
+        {/* ── Constellation labels ── */}
+        {showConstellations && CONSTELLATION_LABELS.map((c, i) => {
+          const x = raToX(c.ra, centerRa, zoom);
+          const y = decToY(c.dec, centerDec, zoom);
+          if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return null;
+          return (
+            <Text
+              key={`cn-${i}`}
+              style={{
+                position: "absolute",
+                left: x - 40,
+                top: y - 8,
+                width: 80,
+                textAlign: "center",
+                color: "rgba(130,160,220,0.25)",
+                fontSize: 11 * Math.min(zoom, 2),
+                fontFamily: "Playfair-Italic",
+              }}
+            >
+              {c.name}
+            </Text>
+          );
+        })}
+
+        {/* ── Faint background stars ── */}
+        {FAINT_STARS.map((s, i) => {
+          const x = raToX(s.ra, centerRa, zoom);
+          const y = decToY(s.dec, centerDec, zoom);
+          if (x < -5 || x > W + 5 || y < -5 || y > H + 5) return null;
+          const r = Math.max(0.3, (6 - s.mag) * 0.3) * Math.min(zoom * 0.5, 1.5);
+          const rad = Math.max(0.5, r);
+          return (
+            <View
+              key={`fs-${i}`}
+              style={{
+                position: "absolute",
+                left: x - rad,
+                top: y - rad,
+                width: rad * 2,
+                height: rad * 2,
+                borderRadius: rad,
+                backgroundColor: spectColor(s.spect),
+                opacity: Math.max(0.1, (6 - s.mag) / 6),
+              }}
+            />
+          );
+        })}
+
+        {/* ── Deep sky objects ── */}
+        {showDSO && DEEP_SKY_OBJECTS.map((dso) => {
+          const x = raToX(dso.ra, centerRa, zoom);
+          const y = decToY(dso.dec, centerDec, zoom);
+          if (x < -30 || x > W + 30 || y < -30 || y > H + 30) return null;
+          const size = Math.max(4, Math.min(25, dso.size / 10 * zoom));
+          const color = dsoColor(dso.type);
+          return (
+            <React.Fragment key={`dso-${dso.id}`}>
+              {dso.type === "galaxy" ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    left: x - size * 1.5,
+                    top: y - size * 0.6,
+                    width: size * 3,
+                    height: size * 1.2,
+                    borderRadius: size,
+                    backgroundColor: color,
+                    opacity: 0.5,
+                  }}
+                />
+              ) : dso.type === "nebula" ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    left: x - size,
+                    top: y - size * 0.8,
+                    width: size * 2,
+                    height: size * 1.6,
+                    borderRadius: size,
+                    backgroundColor: color,
+                    opacity: 0.4,
+                  }}
+                />
+              ) : (
+                <View
+                  style={{
+                    position: "absolute",
+                    left: x - size * 0.7,
+                    top: y - size * 0.7,
+                    width: size * 1.4,
+                    height: size * 1.4,
+                    borderRadius: size * 0.7,
+                    borderWidth: 0.8,
+                    borderColor: color,
+                    borderStyle: "dashed",
+                    opacity: 0.5,
+                  }}
+                />
+              )}
+              {zoom >= 1.2 && (
+                <Text
+                  style={{
+                    position: "absolute",
+                    left: x - 30,
+                    top: y + size + 2,
+                    width: 60,
+                    textAlign: "center",
+                    color: color,
+                    fontSize: 8 * Math.min(zoom, 2),
+                    fontFamily: "SpaceMono",
+                    opacity: 0.7,
+                  }}
+                >
+                  {dso.name}
+                </Text>
+              )}
+            </React.Fragment>
+          );
+        })}
+
+        {/* ── Bright stars ── */}
+        {STARS.map((star) => {
+          const x = raToX(star.ra, centerRa, zoom);
+          const y = decToY(star.dec, centerDec, zoom);
+          if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return null;
+          const r = magToRadius(star.mag, zoom);
+          const color = spectColor(star.spect);
+          return (
+            <React.Fragment key={`s-${star.id}`}>
+              {/* Glow for bright stars */}
+              {star.mag < 1.5 && (
+                <View
+                  style={{
+                    position: "absolute",
+                    left: x - r * 3,
+                    top: y - r * 3,
+                    width: r * 6,
+                    height: r * 6,
+                    borderRadius: r * 3,
+                    backgroundColor: color,
+                    opacity: 0.08,
+                  }}
+                />
+              )}
+              {star.mag < 0.5 && (
+                <View
+                  style={{
+                    position: "absolute",
+                    left: x - r * 5,
+                    top: y - r * 5,
+                    width: r * 10,
+                    height: r * 10,
+                    borderRadius: r * 5,
+                    backgroundColor: color,
+                    opacity: 0.04,
+                  }}
+                />
+              )}
+              {/* Star dot */}
+              <View
+                style={{
+                  position: "absolute",
+                  left: x - r,
+                  top: y - r,
+                  width: r * 2,
+                  height: r * 2,
+                  borderRadius: r,
+                  backgroundColor: color,
+                  opacity: Math.min(1, (6 - star.mag) / 5),
+                }}
+              />
+              {/* Label */}
+              {showLabels && zoom >= 0.8 && star.mag < (zoom > 2 ? 3.5 : 2.5) && (
+                <Text
+                  style={{
+                    position: "absolute",
+                    left: x + r + 4,
+                    top: y - 6,
+                    color: "rgba(255,255,255,0.6)",
+                    fontSize: Math.min(11, 9 * zoom),
+                    fontFamily: "Playfair-Regular",
+                  }}
+                >
+                  {star.name}
+                </Text>
+              )}
+            </React.Fragment>
+          );
+        })}
       </View>
 
       {/* ── Top HUD ── */}
