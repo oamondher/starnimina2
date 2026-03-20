@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import {
   Animated,
   Dimensions,
   Image,
+  Easing,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -21,7 +22,166 @@ import { API_BASE } from "../config";
 
 type Props = { navigation: StackNavigationProp<RootStackParamList, "FindStar"> };
 
-const { width: W } = Dimensions.get("window");
+const { width: W, height: H } = Dimensions.get("window");
+
+/* ── Deterministic random  ── */
+function seededRng(seed: number) {
+  const x = Math.sin(seed + 1) * 10000;
+  return x - Math.floor(x);
+}
+
+/* ── Star catalog — bright + faint ── */
+interface StarDot {
+  x: number; y: number; size: number; opacity: number;
+  twinkleSpeed: number; color: string;
+}
+
+function generateStars(count: number, w: number, h: number): StarDot[] {
+  const COLORS = [
+    "rgba(200,210,255,", // blue-white (A/B type)
+    "rgba(255,245,230,", // warm white (F/G type)
+    "rgba(255,210,160,", // gold (K type)
+    "rgba(255,180,140,", // orange-red (M type)
+    "rgba(230,235,255,", // cool white
+  ];
+  const stars: StarDot[] = [];
+  for (let i = 0; i < count; i++) {
+    const brightness = seededRng(i * 7.3);
+    // some bright, mostly faint
+    const isBright = brightness < 0.08;
+    const isMedium = brightness < 0.25;
+    stars.push({
+      x: seededRng(i * 3.7) * w,
+      y: seededRng(i * 11.1) * h * 1.8, // taller than screen for scrolling
+      size: isBright ? 2.0 + seededRng(i * 2.1) * 1.5
+          : isMedium ? 1.2 + seededRng(i * 5.3) * 0.8
+          : 0.5 + seededRng(i * 9.9) * 0.7,
+      opacity: isBright ? 0.8 + seededRng(i * 4.1) * 0.2
+             : isMedium ? 0.4 + seededRng(i * 6.2) * 0.3
+             : 0.15 + seededRng(i * 8.8) * 0.25,
+      twinkleSpeed: 2000 + seededRng(i * 13.7) * 4000,
+      color: COLORS[Math.floor(seededRng(i * 17.3) * COLORS.length)],
+    });
+  }
+  return stars;
+}
+
+/* ── Twinkling star component ── */
+const TwinklingStar = React.memo(({ star }: { star: StarDot }) => {
+  const anim = useRef(new Animated.Value(star.opacity)).current;
+
+  useEffect(() => {
+    const twinkle = Animated.loop(
+      Animated.sequence([
+        Animated.timing(anim, {
+          toValue: star.opacity * 0.3,
+          duration: star.twinkleSpeed,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(anim, {
+          toValue: star.opacity,
+          duration: star.twinkleSpeed,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    twinkle.start();
+    return () => twinkle.stop();
+  }, []);
+
+  return (
+    <Animated.View
+      style={{
+        position: "absolute",
+        left: star.x,
+        top: star.y,
+        width: star.size,
+        height: star.size,
+        borderRadius: star.size / 2,
+        backgroundColor: star.color + "1)",
+        opacity: anim,
+        // glow for bright stars
+        ...(star.size > 2 ? {
+          shadowColor: star.color + "1)",
+          shadowOffset: { width: 0, height: 0 },
+          shadowOpacity: 0.8,
+          shadowRadius: 4,
+        } : {}),
+      }}
+    />
+  );
+});
+
+/* ── Shooting star component ── */
+const ShootingStar = React.memo(({ delay }: { delay: number }) => {
+  const pos = useRef(new Animated.ValueXY({ x: -50, y: -50 })).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const shoot = () => {
+      const startX = Math.random() * W * 0.6 + W * 0.2;
+      const startY = Math.random() * H * 0.3;
+      const endX = startX + 120 + Math.random() * 100;
+      const endY = startY + 80 + Math.random() * 60;
+      pos.setValue({ x: startX, y: startY });
+
+      Animated.sequence([
+        Animated.delay(delay + Math.random() * 8000),
+        Animated.parallel([
+          Animated.timing(opacity, { toValue: 0.9, duration: 100, useNativeDriver: true }),
+          Animated.timing(pos, {
+            toValue: { x: endX, y: endY },
+            duration: 600,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }),
+        Animated.delay(6000 + Math.random() * 12000),
+      ]).start(() => shoot());
+    };
+    shoot();
+    return () => { pos.stopAnimation(); opacity.stopAnimation(); };
+  }, []);
+
+  return (
+    <Animated.View
+      style={{
+        position: "absolute",
+        width: 40,
+        height: 1.5,
+        backgroundColor: "#fff",
+        borderRadius: 1,
+        opacity,
+        transform: [
+          { translateX: pos.x },
+          { translateY: pos.y },
+          { rotate: "35deg" },
+        ],
+        shadowColor: "#fff",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.8,
+        shadowRadius: 6,
+      }}
+    />
+  );
+});
+
+/* ── Star field background ── */
+const StarFieldBackground = React.memo(() => {
+  const stars = useMemo(() => generateStars(120, W, H * 1.8), []);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {stars.map((s, i) => (
+        <TwinklingStar key={i} star={s} />
+      ))}
+      <ShootingStar delay={2000} />
+      <ShootingStar delay={9000} />
+    </View>
+  );
+});
 
 export default function FindStarScreen({ navigation }: Props) {
   const [code, setCode] = useState("");
@@ -35,7 +195,7 @@ export default function FindStarScreen({ navigation }: Props) {
   useEffect(() => {
     Animated.timing(fadeIn, {
       toValue: 1,
-      duration: 600,
+      duration: 800,
       useNativeDriver: true,
     }).start();
   }, []);
@@ -140,10 +300,15 @@ export default function FindStarScreen({ navigation }: Props) {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {/* Sky gradient */}
       <LinearGradient
-        colors={["#060612", "#0a0a2e", "#060612"]}
+        colors={["#010209", "#040818", "#030612", "#02040c", "#060a14"]}
+        locations={[0, 0.15, 0.4, 0.7, 1]}
         style={StyleSheet.absoluteFill}
       />
+
+      {/* Twinkling stars + shooting stars */}
+      <StarFieldBackground />
 
       <Animated.View style={{ flex: 1, opacity: fadeIn }}>
         <ScrollView

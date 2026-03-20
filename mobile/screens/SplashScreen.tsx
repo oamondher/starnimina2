@@ -10,7 +10,7 @@ import {
   Image,
   Platform,
 } from "react-native";
-import { Video, ResizeMode } from "expo-av";
+import { Video, ResizeMode, AVPlaybackStatus } from "expo-av";
 import { LinearGradient } from "expo-linear-gradient";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
@@ -28,6 +28,8 @@ const CAPTIONS = [
 
 export default function SplashScreen({ navigation }: Props) {
   const [captionIdx, setCaptionIdx] = useState(0);
+  const navigatingRef = useRef(false); // Guard against double navigation
+  const videoRef = useRef<Video>(null);
 
   const logoScale = useRef(new Animated.Value(0)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
@@ -38,6 +40,7 @@ export default function SplashScreen({ navigation }: Props) {
   const glowAnim = useRef(new Animated.Value(0)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const lineWidth = useRef(new Animated.Value(0)).current;
+  const glowAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     Animated.timing(overlayOpacity, {
@@ -58,12 +61,14 @@ export default function SplashScreen({ navigation }: Props) {
       Animated.timing(lineWidth, { toValue: 1, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
     ]).start();
 
-    Animated.loop(
+    const glowLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(glowAnim, { toValue: 1, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         Animated.timing(glowAnim, { toValue: 0, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
-    ).start();
+    );
+    glowAnimRef.current = glowLoop;
+    glowLoop.start();
 
     const showCaption = (idx: number) => {
       setCaptionIdx(idx);
@@ -92,16 +97,49 @@ export default function SplashScreen({ navigation }: Props) {
       }, 1500 + CAPTIONS.length * 3000 - 1000)
     );
 
-    return () => timers.forEach(clearTimeout);
+    return () => {
+      timers.forEach(clearTimeout);
+      glowLoop.stop(); // Stop the infinite animation loop
+    };
   }, []);
 
-  const handleEnter = () => {
-    navigation.replace("FindStar");
+  const handleEnter = async () => {
+    // Guard: prevent double navigation (Android can fire multiple touch events)
+    if (navigatingRef.current) return;
+    navigatingRef.current = true;
+
+    try {
+      // Stop all animations first
+      glowAnimRef.current?.stop();
+
+      // Stop and unload the video BEFORE navigating
+      // This prevents expo-av from crashing during unmount cleanup
+      if (videoRef.current) {
+        try {
+          await videoRef.current.stopAsync();
+          await videoRef.current.unloadAsync();
+        } catch {
+          // Video might already be released — that's fine
+        }
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
+
+    // Small delay for native cleanup, then navigate
+    setTimeout(() => {
+      try {
+        navigation.replace("FindStar");
+      } catch {
+        // Navigation might fail if component unmounted
+      }
+    }, 50);
   };
 
   return (
     <View style={styles.container}>
       <Video
+        ref={videoRef}
         source={require("../assets/splash-video.mp4")}
         style={StyleSheet.absoluteFill}
         resizeMode={ResizeMode.COVER}
@@ -177,7 +215,7 @@ export default function SplashScreen({ navigation }: Props) {
         </Animated.View>
       </View>
 
-      <TouchableOpacity style={styles.touchArea} activeOpacity={1} onPress={handleEnter} />
+      {/* Removed full-screen touchArea — it caused double navigation on Android */}
     </View>
   );
 }
@@ -192,7 +230,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     zIndex: 10,
   },
-  touchArea: { ...StyleSheet.absoluteFillObject, zIndex: 5 },
 
   logoWrap: {
     alignItems: "center",
