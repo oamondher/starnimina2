@@ -4,6 +4,7 @@
 # All node_modules (reinstalled by EAS servers)
 node_modules/
 mobile/node_modules/
+skyapp/node_modules/
 
 # Git history (not needed for build)
 .git/
