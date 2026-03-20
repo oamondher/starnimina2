@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendCertificateEmail } from "@/lib/email";
-import { generateCertificatePDF, generateStarMapPDF, generateBinaryCardPDF } from "@/lib/pdf";
+import { generateCertificatePDF, generateStarMapPDF, generateKeepsakeCardPDF } from "@/lib/pdf";
 
 /**
  * GET /api/cron/certificates
@@ -41,14 +41,14 @@ export async function GET(req: NextRequest) {
   for (const reg of pending) {
     try {
       // Generate PDFs
-      const [certPdf, mapPdf, binaryCardPdf] = await Promise.all([
+      const [certPdf, mapPdf, keepsakeCardPdf] = await Promise.all([
         generateCertificatePDF(reg as never),
         generateStarMapPDF(reg as never),
-        generateBinaryCardPDF(reg as never),
+        generateKeepsakeCardPDF(reg as never),
       ]);
 
       // Send the email with attachments
-      await sendCertificateEmail(reg as never, certPdf, mapPdf, binaryCardPdf ?? undefined);
+      await sendCertificateEmail(reg as never, certPdf, mapPdf, keepsakeCardPdf);
 
       // Mark as sent
       await prisma.registration.update({

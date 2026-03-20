@@ -18,26 +18,87 @@ const SkyViewer = dynamic(() => import("@/components/SkyViewer"), {
   ),
 });
 
-const AUDIO_SRC = "/media/sky-ambient.mp3";
+const AUDIO_SRC = "/media/diff_style-space-vessel-background-noise-350616.mp3";
 
 export default function SkyViewPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [muted, setMuted] = useState(true);
-  const [volume, setVolume] = useState(0.35);
+  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useState(0.45);
   const [hasInteracted, setHasInteracted] = useState(false);
 
   // Create audio element once
   useEffect(() => {
     const audio = new Audio(AUDIO_SRC);
     audio.loop = true;
-    audio.volume = 0;        // start silent
+    audio.volume = 0;        // start silent, will fade in
     audio.preload = "auto";
     audioRef.current = audio;
+
+    // Auto-play: browsers require a user gesture, so try immediately
+    // and also listen for the first interaction as fallback
+    const tryAutoPlay = () => {
+      if (audioRef.current && !hasInteracted) {
+        audioRef.current.play().then(() => {
+          // Fade in to medium volume
+          const target = 0.45;
+          const steps = 30;
+          const stepMs = 1200 / steps;
+          let step = 0;
+          const iv = setInterval(() => {
+            step++;
+            const t = step / steps;
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            if (audioRef.current) audioRef.current.volume = Math.min(1, target * ease);
+            if (step >= steps) clearInterval(iv);
+          }, stepMs);
+          setHasInteracted(true);
+        }).catch(() => {
+          // Autoplay blocked — wait for first interaction
+        });
+      }
+    };
+
+    // Try immediately
+    tryAutoPlay();
+
+    // Fallback: on first user interaction, start playing
+    const onInteraction = () => {
+      if (audioRef.current && audioRef.current.paused) {
+        audioRef.current.play().then(() => {
+          const target = 0.45;
+          const steps = 30;
+          const stepMs = 1200 / steps;
+          let step = 0;
+          const iv = setInterval(() => {
+            step++;
+            const t = step / steps;
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            if (audioRef.current) audioRef.current.volume = Math.min(1, target * ease);
+            if (step >= steps) clearInterval(iv);
+          }, stepMs);
+          setHasInteracted(true);
+        }).catch(() => {});
+      }
+      // Remove listeners after first interaction
+      document.removeEventListener("click", onInteraction);
+      document.removeEventListener("touchstart", onInteraction);
+      document.removeEventListener("keydown", onInteraction);
+      document.removeEventListener("scroll", onInteraction);
+    };
+
+    document.addEventListener("click", onInteraction, { once: true });
+    document.addEventListener("touchstart", onInteraction, { once: true });
+    document.addEventListener("keydown", onInteraction, { once: true });
+    document.addEventListener("scroll", onInteraction, { once: true });
 
     return () => {
       audio.pause();
       audio.src = "";
       audioRef.current = null;
+      document.removeEventListener("click", onInteraction);
+      document.removeEventListener("touchstart", onInteraction);
+      document.removeEventListener("keydown", onInteraction);
+      document.removeEventListener("scroll", onInteraction);
     };
   }, []);
 
@@ -104,7 +165,7 @@ export default function SkyViewPage() {
         <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm border border-amber-400/20 rounded-full px-3 py-1.5">
           <Star className="w-3.5 h-3.5 text-amber-400" fill="currentColor" />
           <span className="text-xs font-light tracking-wider text-white/90">
-            StarNomina <span className="text-amber-400">Sky</span>
+            Star4you <span className="text-amber-400">Sky</span>
           </span>
         </div>
       </div>

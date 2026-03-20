@@ -556,28 +556,26 @@ function OrderDetailDrawer({
               </div>
             </div>
 
-            {/* Binary Card — only for binary packages */}
-            {order.secondStarId && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-white/80 flex items-center gap-1.5"><Heart className="w-3.5 h-3.5 text-pink-400" /> Binary Card</p>
-                <div className="flex gap-2">
-                  <a
-                    href={`/api/admin/binarycard/${order.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 flex items-center justify-center gap-2 text-xs font-semibold bg-pink-400/10 border border-pink-400/30 text-pink-400 rounded-lg py-2.5 hover:bg-pink-400/20 transition-all"
-                  >
-                    <Download className="w-3.5 h-3.5" /> PDF
-                  </a>
-                  <button
-                    onClick={() => downloadAsPng(`/api/admin/binarycard/${order.id}`, `BinaryCard-${order.registrationCode}`)}
-                    className="flex-1 flex items-center justify-center gap-2 text-xs font-semibold bg-indigo-400/10 border border-indigo-400/30 text-indigo-400 rounded-lg py-2.5 hover:bg-indigo-400/20 transition-all"
-                  >
-                    <Image className="w-3.5 h-3.5" /> PNG
-                  </button>
-                </div>
+            {/* Keepsake Card — for all packages */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-white/80 flex items-center gap-1.5"><Heart className="w-3.5 h-3.5 text-pink-400" /> Keepsake Card</p>
+              <div className="flex gap-2">
+                <a
+                  href={`/api/admin/keepsakecard/${order.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 flex items-center justify-center gap-2 text-xs font-semibold bg-pink-400/10 border border-pink-400/30 text-pink-400 rounded-lg py-2.5 hover:bg-pink-400/20 transition-all"
+                >
+                  <Download className="w-3.5 h-3.5" /> PDF
+                </a>
+                <button
+                  onClick={() => downloadAsPng(`/api/admin/keepsakecard/${order.id}`, `KeepsakeCard-${order.registrationCode}`)}
+                  className="flex-1 flex items-center justify-center gap-2 text-xs font-semibold bg-indigo-400/10 border border-indigo-400/30 text-indigo-400 rounded-lg py-2.5 hover:bg-indigo-400/20 transition-all"
+                >
+                  <Image className="w-3.5 h-3.5" /> PNG
+                </button>
               </div>
-            )}
+            </div>
           </Section>
         </div>
       </div>

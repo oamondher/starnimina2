@@ -371,7 +371,7 @@ export default function CertificatePreview({
     ctx.font = `bold ${W * 0.032}px Georgia, 'Playfair Display', serif`;
     ctx.fillStyle = c.accent;
     ctx.textAlign = "center";
-    ctx.fillText("★ StarNomina ★", headerX, y);
+    ctx.fillText("★ Star4you ★", headerX, y);
 
     y += H * 0.018;
     ctx.font = `${W * 0.011}px 'Helvetica Neue', sans-serif`;
@@ -782,13 +782,13 @@ export default function CertificatePreview({
     setShadow(4);
     ctx.font = `italic ${W * 0.01}px Georgia, serif`;
     ctx.fillStyle = hex2rgba(c.dim, 0.5);
-    ctx.fillText("Authorized by the StarNomina Registry", headerX, botY);
+    ctx.fillText("Authorized by the Star4you Registry", headerX, botY);
 
     /* ═══════════ FOOTER ═══════════ */
     const footY = H * 0.985;
     ctx.font = `${W * 0.007}px 'Helvetica Neue', sans-serif`;
     ctx.fillStyle = hex2rgba(c.dim, 0.35);
-    ctx.fillText("StarNomina.tn  ·  All rights reserved  ·  © " + new Date().getFullYear(), headerX, footY);
+    ctx.fillText("Star4you.tn  ·  All rights reserved  ·  © " + new Date().getFullYear(), headerX, footY);
     clearShadow();
 
     /* (Logo is drawn next to brand name above) */

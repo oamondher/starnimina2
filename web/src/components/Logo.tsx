@@ -11,7 +11,7 @@ interface LogoProps {
 }
 
 /**
- * StarNomina Logo — a celestial compass rose / starburst emblem.
+ * Star4you Logo — a celestial compass rose / starburst emblem.
  * Renders as inline SVG. Can be used in Navbar, Footer, & Certificate.
  */
 export default function Logo({
@@ -132,7 +132,7 @@ export default function Logo({
             className="font-playfair font-bold tracking-wide"
             style={{ color, fontSize: size * 0.45, lineHeight: 1 }}
           >
-            StarNomina
+            Star4you
           </span>
           <span
             className="tracking-[0.25em] uppercase"
@@ -147,7 +147,7 @@ export default function Logo({
 }
 
 /**
- * Draw the StarNomina logo directly on a Canvas2D context.
+ * Draw the Star4you logo directly on a Canvas2D context.
  * Used by CertificatePreview.
  */
 export function drawLogoOnCanvas(

@@ -21,7 +21,7 @@ export default function MobilePage() {
       <div className="relative z-10 max-w-5xl mx-auto px-4 pt-28 pb-20">
         <div className="text-center mb-16">
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="font-playfair text-5xl font-bold mb-6">
-            The <span className="text-yellow-400">StarNomina App</span>
+            The <span className="text-yellow-400">Star4you App</span>
           </motion.h1>
           <p className="text-gray-300 text-xl max-w-2xl mx-auto">
             Find your named star instantly using augmented reality. Available free on iOS and Android.
@@ -127,7 +127,7 @@ export default function MobilePage() {
           <h2 className="font-playfair text-3xl font-bold mb-4">How to Use the App</h2>
           <div className="grid md:grid-cols-3 gap-6 mt-8">
             {[
-              { step: "1", title: "Buy a Star", desc: "Complete your order on StarNomina.tn and receive your registration code by email." },
+              { step: "1", title: "Buy a Star", desc: "Complete your order on Star4you.tn and receive your registration code by email." },
               { step: "2", title: "Enter Your Code", desc: "Open the app and enter the registration code from your certificate." },
               { step: "3", title: "Point at the Sky", desc: "Enable AR mode, point your phone at the sky, and find your star in seconds!" },
             ].map((s) => (
@@ -144,7 +144,7 @@ export default function MobilePage() {
 
         <div className="text-center mt-16 bg-gradient-to-r from-indigo-900/50 to-purple-900/50 rounded-3xl p-12 border border-white/10">
           <Download className="w-12 h-12 text-yellow-400 mx-auto mb-4" />
-          <h2 className="font-playfair text-3xl font-bold mb-4">Download StarNomina Free</h2>
+          <h2 className="font-playfair text-3xl font-bold mb-4">Download Star4you Free</h2>
           <p className="text-gray-400 mb-8">Available on iOS and Android. Free to download — you just need your registration code.</p>
           <div className="flex gap-4 justify-center">
             <Link href="/#packages" className="bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3 rounded-full hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all">

@@ -45,19 +45,19 @@ export default function Footer() {
   const socialLinks = [
     {
       name: "Instagram",
-      href: "https://instagram.com/starnomina",
+      href: "https://instagram.com/star4you",
       icon: InstagramIcon,
       hoverColor: "hover:text-pink-400 hover:border-pink-400/40 hover:bg-pink-400/10",
     },
     {
       name: "Facebook",
-      href: "https://facebook.com/starnomina",
+      href: "https://facebook.com/star4you",
       icon: FacebookIcon,
       hoverColor: "hover:text-blue-400 hover:border-blue-400/40 hover:bg-blue-400/10",
     },
     {
       name: "TikTok",
-      href: "https://tiktok.com/@starnomina",
+      href: "https://tiktok.com/@star4you",
       icon: TikTokIcon,
       hoverColor: "hover:text-cyan-300 hover:border-cyan-300/40 hover:bg-cyan-300/10",
     },
@@ -78,9 +78,9 @@ export default function Footer() {
           {/* Brand + Social */}
           <div className="md:col-span-2 space-y-5">
             <Link href="/" className="flex items-center gap-3 group">
-              <Logo size={32} color="#d4a84c" glowColor="#ffd97a" />
+              <img src="/media/logo4you.png" alt="Star4you" className="h-9 w-auto" />
               <span className="text-xl font-bold bg-gradient-to-r from-yellow-200 to-yellow-400 bg-clip-text text-transparent group-hover:from-yellow-300 group-hover:to-yellow-500 transition-all">
-                StarNomina
+                Star4you
               </span>
             </Link>
             <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
@@ -110,7 +110,7 @@ export default function Footer() {
 
             {/* Contact email */}
             <a
-              href="mailto:contact@starnomina.tn"
+              href="mailto:contact@star4you.tn"
               className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-yellow-400 transition-colors group"
             >
               <MailIcon className="w-4 h-4 group-hover:text-yellow-400 transition-colors" />
@@ -172,7 +172,7 @@ export default function Footer() {
         {/* ── Bottom bar ── */}
         <div className="border-t border-white/[0.06] pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <p className="text-gray-500 text-sm">
-            © {new Date().getFullYear()} StarNomina. {t("footer.rights")}
+            © {new Date().getFullYear()} Star4you. {t("footer.rights")}
           </p>
 
           {/* Payment badges */}

@@ -14,7 +14,7 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
 import { playTap, playWhoosh } from "../sounds";
 
-type Props = { navigation: StackNavigationProp<RootStackParamList, "Home"> };
+type Props = { navigation: StackNavigationProp<RootStackParamList, "Splash"> };
 
 const { width, height } = Dimensions.get("window");
 
@@ -249,7 +249,7 @@ export default function HomeScreen({ navigation }: Props) {
         </Animated.View>
 
         <Animated.Text style={[styles.brand, { opacity: titleOpacity, transform: [{ translateY: titleY }] }]}>
-          STARNOMINA
+          STAR4YOU
         </Animated.Text>
 
         <Animated.Text style={[styles.tagline, { opacity: titleOpacity, transform: [{ translateY: titleY }] }]}>
@@ -265,7 +265,7 @@ export default function HomeScreen({ navigation }: Props) {
           <TouchableOpacity
             style={styles.primaryButton}
             activeOpacity={0.85}
-            onPress={() => { playTap(); navigation.navigate("Lookup"); }}
+            onPress={() => { playTap(); navigation.navigate("FindStar"); }}
           >
             <LinearGradient colors={["#FFD700", "#FFA500"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonGradient}>
               <Text style={styles.primaryBtnEmoji}>🔭</Text>
@@ -351,9 +351,9 @@ export default function HomeScreen({ navigation }: Props) {
         <View style={styles.footer}>
           <Text style={styles.footerText}>Don&apos;t have a star yet?</Text>
           <TouchableOpacity style={styles.footerCta}>
-            <Text style={styles.footerCtaText}>🌟 Visit starnomina.tn</Text>
+            <Text style={styles.footerCtaText}>🌟 Visit star4you.tn</Text>
           </TouchableOpacity>
-          <Text style={styles.copyright}>© 2026 StarNomina · International Star Registry</Text>
+          <Text style={styles.copyright}>© 2026 Star4you · International Star Registry</Text>
         </View>
       </ScrollView>
     </View>

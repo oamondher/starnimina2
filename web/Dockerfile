@@ -1,5 +1,5 @@
 # ============================================================
-#  StarNomina — Multi-stage Production Dockerfile
+#  Star4you — Multi-stage Production Dockerfile
 #  Next.js 16 + Prisma + SQLite + PDFKit + canvas
 # ============================================================
 

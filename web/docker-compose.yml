@@ -1,5 +1,5 @@
 # ============================================================
-#  StarNomina — Docker Compose (Production)
+#  Star4you — Docker Compose (Production)
 #  Run:  docker compose up -d --build
 # ============================================================
 
@@ -9,18 +9,18 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: starnomina-app
+    container_name: star4you-app
     restart: unless-stopped
     env_file: .env
     environment:
-      - DATABASE_URL=file:/app/data/starnomina.db
+      - DATABASE_URL=file:/app/data/star4you.db
       - HOSTNAME=0.0.0.0
       - PORT=3000
     volumes:
       # Persist SQLite database outside the container
-      - starnomina-data:/app/data
+      - star4you-data:/app/data
     networks:
-      - starnomina-net
+      - star4you-net
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/"]
       interval: 30s
@@ -31,7 +31,7 @@ services:
   # ---- Nginx Reverse Proxy + SSL ----
   nginx:
     image: nginx:alpine
-    container_name: starnomina-nginx
+    container_name: star4you-nginx
     restart: unless-stopped
     ports:
       - "80:80"
@@ -45,12 +45,12 @@ services:
       app:
         condition: service_healthy
     networks:
-      - starnomina-net
+      - star4you-net
 
   # ---- Certbot (Let's Encrypt SSL) ----
   certbot:
     image: certbot/certbot
-    container_name: starnomina-certbot
+    container_name: star4you-certbot
     volumes:
       - certbot-etc:/etc/letsencrypt
       - certbot-var:/var/lib/letsencrypt
@@ -60,10 +60,10 @@ services:
     depends_on:
       - nginx
     networks:
-      - starnomina-net
+      - star4you-net
 
 volumes:
-  starnomina-data:
+  star4you-data:
     driver: local
   certbot-etc:
     driver: local
@@ -73,5 +73,5 @@ volumes:
     driver: local
 
 networks:
-  starnomina-net:
+  star4you-net:
     driver: bridge

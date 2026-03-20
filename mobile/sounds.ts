@@ -2,7 +2,7 @@ import { Audio } from "expo-av";
 import { Platform } from "react-native";
 
 /**
- * Sound effects manager for StarNomina.
+ * Sound effects manager for Star4you.
  * Uses synthesized tones — no external audio files needed.
  */
 

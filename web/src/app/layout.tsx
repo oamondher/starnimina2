@@ -20,15 +20,15 @@ const notoArabic = Noto_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "StarNomina — Name a Star, Gift Forever",
+  title: "Star4you — Name a Star, Gift Forever",
   description:
     "Name a star after someone you love. Receive a personalized certificate, star map, and access to our AR Star Finder app. Official Star Registry entry included.",
   keywords: ["name a star", "star registration", "star gift", "star certificate", "binary star", "constellation"],
   openGraph: {
-    title: "StarNomina — Name a Star, Gift Forever",
+    title: "Star4you — Name a Star, Gift Forever",
     description: "A unique personalized gift: name a star after someone special.",
     type: "website",
-    url: "https://starnomina.tn",
+    url: "https://star4you.tn",
   },
 };
 

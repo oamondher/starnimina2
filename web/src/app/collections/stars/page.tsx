@@ -298,7 +298,7 @@ export default function StarsCollectionPage() {
             </motion.h2>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
               {
                 img: "/media/star-map-preview.png",
@@ -307,17 +307,22 @@ export default function StarsCollectionPage() {
                 desc: t("incl.cert.desc"),
               },
               {
-                img: "/media/hero-image.png",
+                img: "/media/Gemini_Generated_Image_l11h4jl11h4jl11h.png",
+                icon: Heart,
+                title: t("incl.card.title"),
+                desc: t("incl.card.desc"),
+              },
+              {
+                img: "/media/unnamed.jpg",
                 icon: Smartphone,
                 title: t("incl.app.title"),
                 desc: t("incl.app.desc"),
               },
               {
-                img: null,
+                img: "/media/prodacut.jpeg",
                 icon: Package,
                 title: t("incl.gift.title"),
                 desc: t("incl.gift.desc"),
-                emoji: "📦",
               },
             ].map((item, i) => (
               <motion.div
@@ -328,20 +333,14 @@ export default function StarsCollectionPage() {
                 transition={{ delay: i * 0.15 }}
                 className="group bg-white/[0.03] rounded-2xl border border-white/[0.06] hover:border-white/15 transition-all overflow-hidden"
               >
-                {/* Image or emoji */}
-                <div className="relative h-48 overflow-hidden bg-gradient-to-b from-white/[0.02] to-transparent">
-                  {item.img ? (
-                    <Image
-                      src={item.img}
-                      alt={item.title}
-                      fill
-                      className="object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <span className="text-7xl group-hover:scale-110 transition-transform">{item.emoji}</span>
-                    </div>
-                  )}
+                {/* Image */}
+                <div className="relative h-56 overflow-hidden bg-gradient-to-b from-white/[0.02] to-transparent">
+                  <Image
+                    src={item.img}
+                    alt={item.title}
+                    fill
+                    className="object-contain opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c24] to-transparent" />
                   <div className="absolute bottom-4 left-4">
                     <div className="w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center">
@@ -408,7 +407,7 @@ export default function StarsCollectionPage() {
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-b-2xl z-10" />
                   <Image
                     src="/media/star-map-preview.png"
-                    alt="StarNomina App"
+                    alt="Star4you App"
                     width={256}
                     height={500}
                     className="w-full h-full object-cover opacity-80"

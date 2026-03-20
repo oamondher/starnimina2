@@ -54,7 +54,7 @@ async function test() {
     doc.fontSize(12).fillColor("#ffffff").font("Helvetica-Bold").text(reg.star.ra.toFixed(4) + " h", 80, 290);
     
     // QR Code
-    const qrDataUrl = await QRCode.toDataURL("https://starnomina.tn/lookup", {
+    const qrDataUrl = await QRCode.toDataURL("https://star4you.tn/lookup", {
       width: 100, margin: 1,
       color: { dark: "#f5c842", light: "#00000000" },
       errorCorrectionLevel: "M",

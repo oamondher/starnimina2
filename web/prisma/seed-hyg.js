@@ -25,7 +25,7 @@ const GZ_URLS = [
 function downloadGz(url) {
   return new Promise((resolve, reject) => {
     const client = url.startsWith("https") ? https : http;
-    client.get(url, { headers: { "User-Agent": "StarNomina/1.0" } }, (res) => {
+    client.get(url, { headers: { "User-Agent": "Star4you/1.0" } }, (res) => {
       if (res.statusCode === 301 || res.statusCode === 302) {
         return downloadGz(res.headers.location).then(resolve).catch(reject);
       }

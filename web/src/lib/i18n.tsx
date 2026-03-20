@@ -2,7 +2,7 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from "react";
 
 /* ================================================================
-   i18n system for StarNomina
+   i18n system for Star4you
    Supports: English ("en") and Arabic – Tunisian accent ("ar")
    ================================================================ */
 
@@ -66,13 +66,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "hiw.step3.desc": "Receive your digital certificate instantly. Use our AR app to point your phone at the sky and find your star.",
 
     /* ─── Why Us ─── */
-    "why.label": "Why StarNomina",
+    "why.label": "Why Star4you",
     "why.title": "Real Science, Real Stars",
     "why.subtitle": "Every star in our database is a real celestial object from the HYG v3 astronomical catalog",
     "why.visible.title": "Always Visible",
     "why.visible.desc": "Stars selected for your location — visible every clear night from your horizon, all year round.",
     "why.registry.title": "Official Registry",
-    "why.registry.desc": "Permanently recorded in the StarNomina Registry. Look up any star anytime online or via our app.",
+    "why.registry.desc": "Permanently recorded in the Star4you Registry. Look up any star anytime online or via our app.",
     "why.delivery.title": "Instant Delivery",
     "why.delivery.desc": "Receive your personalized PDF certificate within 20 minutes. Physical gift set ships same day.",
     "why.ar.title": "AR Star Finder",
@@ -100,8 +100,10 @@ const translations: Record<Lang, Record<string, string>> = {
     "incl.title": "All Packages Include",
     "incl.cert.title": "4K Certificate & Star Map",
     "incl.cert.desc": "A stunning personalized certificate rendered in 4K with your star's name, coordinates, and dedication — plus a detailed star map.",
-    "incl.app.title": "StarNomina AR App",
-    "incl.app.desc": "Download our free iOS & Android app. Enter your code to see your star in real-time using augmented reality — any night, anywhere.",
+    "incl.app.title": "Factsheet & App",
+    "incl.app.desc": "A handy info sheet with tips to locate your star, plus our free app that guides your phone to find it in the sky — anytime, anywhere.",
+    "incl.card.title": "Keepsake Card",
+    "incl.card.desc": "A beautifully designed personal card with your star name, dedication, and an inspirational quote — a timeless memento to treasure.",
     "incl.gift.title": "Premium Gift Set",
     "incl.gift.desc": "All documents in an elegant presentation folder — beautifully packaged and ready to gift. Ships worldwide same day.",
 
@@ -120,7 +122,7 @@ const translations: Record<Lang, Record<string, string>> = {
 
     /* ─── Reviews ─── */
     "reviews.label": "Loved by Thousands",
-    "reviews.title": "Customers ❤️ StarNomina",
+    "reviews.title": "Customers ❤️ Star4you",
     "reviews.subtitle": "Read some of our more than 10,000 verified reviews",
 
     /* ─── CTA ─── */
@@ -133,7 +135,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.label": "Got Questions?",
     "faq.title": "Questions & Answers",
     "faq.q1": "How is it possible to name a star?",
-    "faq.a1": "StarNomina records your named star in the StarNomina Registry — a permanent global database of named stars, accessible online and via our app. The stars are real objects from the HYG v3 astronomical catalog.",
+    "faq.a1": "Star4you records your named star in the Star4you Registry — a permanent global database of named stars, accessible online and via our app. The stars are real objects from the HYG v3 astronomical catalog.",
     "faq.q2": "Can I personalize the certificate?",
     "faq.a2": "Absolutely! Customize the certificate with the star's name, a personal dedication, message, an important date, and your choice of four stunning 4K certificate designs — Classic Gold, Modern Dark, Romantic Rose, or Cosmic Blue.",
     "faq.q3": "When will I receive the certificate?",
@@ -141,7 +143,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.q4": "Can the star be seen with the naked eye?",
     "faq.a4": "Yes — all our stars are visible with the naked eye (magnitude 6.5 or brighter), and we select stars that are visible from your specific location year-round.",
     "faq.q5": "How do I find my star in the sky?",
-    "faq.a5": "Use the StarNomina App! Enter your registration code and augmented reality will guide your phone directly to your star at any time, from anywhere on Earth. You can also use our interactive Stellarium-quality sky viewer on the web.",
+    "faq.a5": "Use the Star4you App! Enter your registration code and augmented reality will guide your phone directly to your star at any time, from anywhere on Earth. You can also use our interactive Stellarium-quality sky viewer on the web.",
 
     /* ─── Footer ─── */
     "footer.desc": "The official star naming registry. Gift the universe — name a star after someone special.",
@@ -161,7 +163,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "footer.rights": "All rights reserved.",
     "footer.followUs": "Follow Us",
     "footer.contactUs": "Get in Touch",
-    "footer.email": "contact@starnomina.tn",
+    "footer.email": "contact@star4you.tn",
     "footer.emailLabel": "Email Us",
     "footer.newsletter": "Subscribe to our newsletter for exclusive offers",
     "footer.newsletterPlaceholder": "Your email address",
@@ -443,7 +445,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── COD Storytelling — Chat dialogue ─── */
     "order.codStoryTitle": "Your Star Gift Journey",
     "order.codStoryIntro": "Meet the team that will bring your star to life",
-    "order.chat1Sami": "Hi! I'm Sami, your star specialist. I'll personally register \"{star}\" in the StarNomina Registry — forever, searchable, and officially yours.",
+    "order.chat1Sami": "Hi! I'm Sami, your star specialist. I'll personally register \"{star}\" in the Star4you Registry — forever, searchable, and officially yours.",
     "order.chat2Nour": "Hello! I'm Nour, the gift artisan. I'll handcraft your premium set — a 4K certificate, personalized star map, and factsheet, all beautifully packaged.",
     "order.chat3Sami": "Once you place your order, I'll call you personally within 24 hours to confirm everything and answer any questions.",
     "order.chat4You": "That sounds amazing! I'd love that.",
@@ -470,13 +472,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codFarewellMehdi": "I'll see you soon with your star gift! Have your excitement ready.",
     "order.codFinalTitle": "Your Star is Registered!",
     "order.codFinalDesc": "Sami will call you at {phone} within 24 hours to confirm your delivery. Your star shines tonight!",
-    "order.codFinalNote": "Check your email for a confirmation. Look up your star anytime at starnomina.tn/lookup",
+    "order.codFinalNote": "Check your email for a confirmation. Look up your star anytime at star4you.tn/lookup",
 
     /* ─── Misc ─── */
     "lang.switch": "العربية 🇹🇳",
 
     /* ─── Auth ─── */
-    "auth.signInTitle": "Sign in to StarNomina",
+    "auth.signInTitle": "Sign in to Star4you",
     "auth.signInDesc": "Track your orders, view certificates, and manage your stars",
     "auth.continueGoogle": "Continue with Google",
     "auth.errorLinked": "This email is already linked to another account.",
@@ -505,7 +507,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── Video Showcase ─── */
     "showcase.label": "See It in Action",
     "showcase.title": "Experience the Magic",
-    "showcase.subtitle": "Watch how StarNomina brings the universe closer — from naming to finding your star",
+    "showcase.subtitle": "Watch how Star4you brings the universe closer — from naming to finding your star",
     "showcase.v1.title": "Name Your Star",
     "showcase.v1.desc": "Choose from 8,900+ real stars and personalize your certificate",
     "showcase.v2.title": "Find It in the Sky",
@@ -602,13 +604,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "hiw.step3.desc": "تحصل على الشهادة الرقمية فورا. استعمل تطبيقتنا بالواقع المعزز باش تصوّب تلفونك للسماء وتلقى نجمتك.",
 
     /* ─── Why Us ─── */
-    "why.label": "علاش StarNomina",
+    "why.label": "علاش Star4you",
     "why.title": "علم حقيقي، نجوم حقيقية",
     "why.subtitle": "كل نجمة في قاعدة البيانات متاعنا هي جرم سماوي حقيقي من كتالوج HYG v3 الفلكي",
     "why.visible.title": "دايمًا مرئية",
     "why.visible.desc": "نجوم مختارة حسب موقعك — تبان كل ليلة صافية من الأفق، طول العام.",
     "why.registry.title": "سجل رسمي",
-    "why.registry.desc": "مسجلة بشكل دائم في سجل StarNomina. ابحث على أي نجمة في أي وقت أونلاين ولا بالتطبيقة.",
+    "why.registry.desc": "مسجلة بشكل دائم في سجل Star4you. ابحث على أي نجمة في أي وقت أونلاين ولا بالتطبيقة.",
     "why.delivery.title": "توصيل فوري",
     "why.delivery.desc": "تحصل على شهادتك PDF الشخصية في 20 دقيقة. مجموعة الهدايا تتشحن نفس اليوم.",
     "why.ar.title": "باحث النجوم AR",
@@ -636,8 +638,10 @@ const translations: Record<Lang, Record<string, string>> = {
     "incl.title": "كل الباقات تشمل",
     "incl.cert.title": "شهادة 4K و خريطة نجوم",
     "incl.cert.desc": "شهادة شخصية رائعة بدقة 4K فيها اسم نجمتك، الإحداثيات، والإهداء — مع خريطة نجوم مفصلة.",
-    "incl.app.title": "تطبيقة StarNomina AR",
-    "incl.app.desc": "حمّل تطبيقتنا المجانية iOS و Android. ادخل الكود متاعك وشوف نجمتك بالواقع المعزز — أي ليلة، أي بلاصة.",
+    "incl.app.title": "ورقة معلومات وتطبيقة",
+    "incl.app.desc": "ورقة فيها نصائح باش تلقى نجمتك، وتطبيقة مجانية توريك وينها في السماء — أي وقت، أي بلاصة.",
+    "incl.card.title": "بطاقة تذكارية",
+    "incl.card.desc": "بطاقة شخصية مصممة بعناية تحمل اسم نجمك وإهداءك واقتباس ملهم — ذكرى خالدة تحتفظ بها.",
     "incl.gift.title": "مجموعة هدايا فاخرة",
     "incl.gift.desc": "كل الوثائق في ملف أنيق — معلبة بشكل جميل وجاهزة كهدية. شحن عالمي نفس اليوم.",
 
@@ -656,7 +660,7 @@ const translations: Record<Lang, Record<string, string>> = {
 
     /* ─── Reviews ─── */
     "reviews.label": "يحبّونا الآلاف",
-    "reviews.title": "عملاؤنا ❤️ StarNomina",
+    "reviews.title": "عملاؤنا ❤️ Star4you",
     "reviews.subtitle": "اقرا شوية من أكثر من 10,000 تقييم موثق",
 
     /* ─── CTA ─── */
@@ -669,7 +673,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.label": "عندك أسئلة؟",
     "faq.title": "أسئلة و أجوبة",
     "faq.q1": "كيفاش ينجم يتسمّى نجم؟",
-    "faq.a1": "StarNomina تسجّل نجمتك في سجل StarNomina — قاعدة بيانات عالمية دائمة للنجوم المسماة، متاحة أونلاين وبالتطبيقة. النجوم حقيقية من كتالوج HYG v3 الفلكي.",
+    "faq.a1": "Star4you تسجّل نجمتك في سجل Star4you — قاعدة بيانات عالمية دائمة للنجوم المسماة، متاحة أونلاين وبالتطبيقة. النجوم حقيقية من كتالوج HYG v3 الفلكي.",
     "faq.q2": "ينجم نخصّص الشهادة؟",
     "faq.a2": "أكيد! خصّص الشهادة باسم النجمة، إهداء شخصي، رسالة، تاريخ مهم، واختار من أربع تصاميم شهادات 4K رائعة — ذهبي كلاسيكي، أسود عصري، وردي رومانسي، أو أزرق كوني.",
     "faq.q3": "وقتاش نحصل على الشهادة؟",
@@ -677,7 +681,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.q4": "النجمة تتبان بالعين المجردة؟",
     "faq.a4": "إي — كل نجومنا تتبان بالعين المجردة (قدر 6.5 ولا أقل)، ونختاروا نجوم تتبان من موقعك طول العام.",
     "faq.q5": "كيفاش نلقى نجمتي في السماء؟",
-    "faq.a5": "استعمل تطبيقة StarNomina! ادخل كود التسجيل والواقع المعزز يوجّه تلفونك مباشرة لنجمتك في أي وقت، من أي بلاصة في الدنيا. تنجم زادة تستعمل العارض التفاعلي بجودة Stellarium على الويب.",
+    "faq.a5": "استعمل تطبيقة Star4you! ادخل كود التسجيل والواقع المعزز يوجّه تلفونك مباشرة لنجمتك في أي وقت، من أي بلاصة في الدنيا. تنجم زادة تستعمل العارض التفاعلي بجودة Stellarium على الويب.",
 
     /* ─── Footer ─── */
     "footer.desc": "السجل الرسمي لتسمية النجوم. اهدي الكون — سمّي نجمة باسم شخص مميز.",
@@ -697,7 +701,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "footer.rights": "جميع الحقوق محفوظة.",
     "footer.followUs": "تابعنا",
     "footer.contactUs": "تواصل معانا",
-    "footer.email": "contact@starnomina.tn",
+    "footer.email": "contact@star4you.tn",
     "footer.emailLabel": "راسلنا",
     "footer.newsletter": "اشترك في النشرة الإخبارية للعروض الحصرية",
     "footer.newsletterPlaceholder": "عنوان بريدك الإلكتروني",
@@ -806,7 +810,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── COD Storytelling — Chat dialogue (AR) ─── */
     "order.codStoryTitle": "رحلة هدية نجمتك",
     "order.codStoryIntro": "تعرّف على الفريق اللي باش يحقّقلك نجمتك",
-    "order.chat1Sami": "أهلا! أنا سامي، متخصص النجوم متاعك. باش نسجّل \"{star}\" شخصيًا في سجل StarNomina — للأبد، يتنجم يتبحث فيه، ورسميًا ملكك.",
+    "order.chat1Sami": "أهلا! أنا سامي، متخصص النجوم متاعك. باش نسجّل \"{star}\" شخصيًا في سجل Star4you — للأبد، يتنجم يتبحث فيه، ورسميًا ملكك.",
     "order.chat2Nour": "أهلا! أنا نور، حرفيّة الهدايا. باش نصنعلك مجموعة فاخرة — شهادة 4K، خريطة نجوم مخصصة، ومعلومات النجمة، الكل معلّب بعناية.",
     "order.chat3Sami": "كيف ما تعمل الطلبية، باش نتصلّ بيك شخصياً في أقل من 24 ساعة باش نأكّد كل شيء ونجاوب على أي سؤال.",
     "order.chat4You": "ياسر يجنن! نحب هكاكة.",
@@ -833,7 +837,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codFarewellMehdi": "باش نشوفك قريب مع هدية نجمتك! جهّز الفرحة.",
     "order.codFinalTitle": "نجمتك تسجّلت!",
     "order.codFinalDesc": "سامي باش يتصل بيك على {phone} في أقل من 24 ساعة باش يأكد التوصيل. نجمتك تضوّي الليلة!",
-    "order.codFinalNote": "تفقّد إيميلك للتأكيد. تنجم تبحث على نجمتك في أي وقت على starnomina.tn/lookup",
+    "order.codFinalNote": "تفقّد إيميلك للتأكيد. تنجم تبحث على نجمتك في أي وقت على star4you.tn/lookup",
 
     /* ─── Step names ─── */
     "step.name": "الاسم",
@@ -1003,7 +1007,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "lang.switch": "English 🇬🇧",
 
     /* ─── Auth (AR) ─── */
-    "auth.signInTitle": "ادخل لحسابك في StarNomina",
+    "auth.signInTitle": "ادخل لحسابك في Star4you",
     "auth.signInDesc": "تابع طلبياتك، شوف الشهادات، وأدير نجومك",
     "auth.continueGoogle": "واصل بحساب Google",
     "auth.errorLinked": "هالإيميل مربوط بحساب آخر.",
@@ -1032,7 +1036,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── Video Showcase ─── */
     "showcase.label": "شوف كيفاش تخدم",
     "showcase.title": "عيش التجربة",
-    "showcase.subtitle": "شوف كيفاش StarNomina تقرّبلك الكون — من التسمية حتى تلقى نجمتك",
+    "showcase.subtitle": "شوف كيفاش Star4you تقرّبلك الكون — من التسمية حتى تلقى نجمتك",
     "showcase.v1.title": "سمّي نجمتك",
     "showcase.v1.desc": "اختار من أكثر من 8,900 نجمة حقيقية وخصّص شهادتك",
     "showcase.v2.title": "لقاها في السما",

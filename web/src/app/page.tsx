@@ -283,17 +283,28 @@ export default function Home() {
             <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>{t("incl.title")}</h2>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { emoji: "📜", title: t("incl.cert.title"), desc: t("incl.cert.desc") },
-              { emoji: "📱", title: t("incl.app.title"), desc: t("incl.app.desc") },
-              { emoji: "📦", title: t("incl.gift.title"), desc: t("incl.gift.desc") },
+              { emoji: "📜", image: null, title: t("incl.cert.title"), desc: t("incl.cert.desc") },
+              { emoji: null, image: "/media/Gemini_Generated_Image_l11h4jl11h4jl11h.png", title: t("incl.card.title"), desc: t("incl.card.desc") },
+              { emoji: null, image: "/media/unnamed.jpg", title: t("incl.app.title"), desc: t("incl.app.desc") },
+              { emoji: null, image: "/media/prodacut.jpeg", title: t("incl.gift.title"), desc: t("incl.gift.desc") },
             ].map((item, i) => (
               <div
                 key={item.title}
                 className="group bg-white/[0.03] rounded-2xl p-8 border border-white/[0.06] hover:border-white/15 transition-all text-center"
               >
-                <div className="text-5xl mb-5 group-hover:scale-110 transition-transform">{item.emoji}</div>
+                {item.image ? (
+                  <div className="mb-5 group-hover:scale-105 transition-transform overflow-hidden rounded-xl">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="w-full rounded-xl object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="text-5xl mb-5 group-hover:scale-110 transition-transform">{item.emoji}</div>
+                )}
                 <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-xl font-bold mb-3`}>{item.title}</h3>
                 <p className="text-gray-400 leading-relaxed text-sm">{item.desc}</p>
               </div>

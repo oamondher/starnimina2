@@ -18,8 +18,8 @@ import { API_BASE } from "../config";
 import { playSuccess, playTap, playTwinkle } from "../sounds";
 
 type Props = {
-  navigation: StackNavigationProp<RootStackParamList, "StarDetail">;
-  route: RouteProp<RootStackParamList, "StarDetail">;  
+  navigation: StackNavigationProp<RootStackParamList, "StarDashboard">;
+  route: RouteProp<RootStackParamList, "StarDashboard">;  
 };
 
 const { width } = Dimensions.get("window");

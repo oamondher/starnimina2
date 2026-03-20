@@ -210,7 +210,7 @@ export default function ExploreScreen({ navigation }: Props) {
           Name a real star in the night sky! Get a personalized certificate, constellation map, and AR tracking.
         </Text>
         <TouchableOpacity style={styles.upsellBtn} onPress={() => playTap()}>
-          <Text style={styles.upsellBtnText}>Visit starnomina.tn →</Text>
+          <Text style={styles.upsellBtnText}>Visit star4you.tn →</Text>
         </TouchableOpacity>
       </LinearGradient>
     </ScrollView>

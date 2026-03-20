@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "StarNomina",
+    "name": "Star4you",
     "slug": "starnomina",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,13 +15,13 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow StarNomina to access your camera for the AR Star Finder feature."
+          "cameraPermission": "Allow Star4you to access your camera for the AR Star Finder feature."
         }
       ],
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow StarNomina to use your location to calculate your star's position in the sky."
+          "locationAlwaysAndWhenInUsePermission": "Allow Star4you to use your location to calculate your star's position in the sky."
         }
       ],
       [
@@ -33,7 +33,7 @@
       ]
     ],
     "android": {
-      "package": "com.starnomina.app",
+      "package": "com.star4you.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#060612",
@@ -52,7 +52,7 @@
       ]
     },
     "extra": {
-      "apiUrl": "https://starnomina.tn",
+      "apiUrl": "https://star4you.tn",
       "eas": {
         "projectId": "edba51b3-8347-4f02-800d-88f567d66988"
       }

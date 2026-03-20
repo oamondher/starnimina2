@@ -22,6 +22,7 @@ import { playTap, playSuccess, playTwinkle } from "../sounds";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "SkyView">;
+  route: { params?: { highlightRa?: number; highlightDec?: number; highlightName?: string } };
 };
 
 const { width: W, height: H } = Dimensions.get("window");
@@ -125,13 +126,24 @@ interface VisibleStar extends CatalogStar {
   displaySize: number;
 }
 
-export default function SkyViewScreen({ navigation }: Props) {
+export default function SkyViewScreen({ navigation, route }: Props) {
+  // Highlight target star (from StarDashboard)
+  const highlightRa = route.params?.highlightRa;
+  const highlightDec = route.params?.highlightDec;
+  const highlightName = route.params?.highlightName;
+  const hasTarget = highlightRa !== undefined && highlightDec !== undefined;
+
   // Sensor state
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
   const [deviceAz, setDeviceAz] = useState(0);
   const [deviceAlt, setDeviceAlt] = useState(45);
   const [ready, setReady] = useState(false);
   const [selectedStar, setSelectedStar] = useState<VisibleStar | null>(null);
+  const [targetLocked, setTargetLocked] = useState(false);
+
+  // Target guide animation
+  const targetPulse = useRef(new Animated.Value(1)).current;
+  const targetGlow = useRef(new Animated.Value(0)).current;
 
   // Smoothed sensor refs
   const azRef = useRef(0);
@@ -203,6 +215,65 @@ export default function SkyViewScreen({ navigation }: Props) {
       clearInterval(loop);
     };
   }, [loc]);
+
+  /* ── Target star guide pulse animation ── */
+  useEffect(() => {
+    if (!hasTarget) return;
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(targetPulse, { toValue: 1.3, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(targetPulse, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    ).start();
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(targetGlow, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(targetGlow, { toValue: 0, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    ).start();
+  }, [hasTarget]);
+
+  /* ── Compute target star position ── */
+  const targetInfo = useMemo(() => {
+    if (!hasTarget || !loc) return null;
+    const now = new Date();
+    const { alt, az } = raDecToAltAz(highlightRa!, highlightDec!, loc.lat, loc.lon, now);
+
+    let dAz = az - deviceAz;
+    if (dAz > 180) dAz -= 360;
+    if (dAz < -180) dAz += 360;
+    const dAlt = alt - deviceAlt;
+
+    const screenX = W / 2 + (dAz / HALF_FOV) * (W / 2);
+    const screenY = H / 2 - (dAlt / HALF_FOV) * (H / 2);
+    const dist = angDist(deviceAz, deviceAlt, az, alt);
+    const onScreen = screenX > -50 && screenX < W + 50 && screenY > -50 && screenY < H + 50;
+
+    // Direction guidance
+    let guidance = "";
+    if (dist > 5) {
+      const parts: string[] = [];
+      if (dAlt > 10) parts.push("UP ↑");
+      else if (dAlt < -10) parts.push("DOWN ↓");
+      if (dAz > 10) parts.push("RIGHT →");
+      else if (dAz < -10) parts.push("LEFT ←");
+      guidance = parts.join(" · ") || "Almost there…";
+    } else {
+      guidance = "⭐ STAR FOUND!";
+    }
+
+    return { alt, az, screenX, screenY, dist, onScreen, guidance };
+  }, [hasTarget, loc, deviceAz, deviceAlt, highlightRa, highlightDec]);
+
+  // Track lock-on
+  useEffect(() => {
+    if (targetInfo && targetInfo.dist < 5 && !targetLocked) {
+      setTargetLocked(true);
+      playSuccess();
+    } else if (targetInfo && targetInfo.dist >= 10) {
+      setTargetLocked(false);
+    }
+  }, [targetInfo?.dist, targetLocked]);
 
   /* ── Compute visible stars ── */
   const visibleStars = useMemo(() => {
@@ -473,6 +544,80 @@ export default function SkyViewScreen({ navigation }: Props) {
         <View style={[styles.crosshairLine, styles.crosshairV]} />
         <View style={styles.crosshairDot} />
       </View>
+
+      {/* ═══ Target Star Guide ═══ */}
+      {hasTarget && targetInfo && (
+        <>
+          {/* Target reticle on screen */}
+          {targetInfo.onScreen && (
+            <View
+              style={[
+                styles.targetContainer,
+                { left: targetInfo.screenX - 35, top: targetInfo.screenY - 35 },
+              ]}
+              pointerEvents="none"
+            >
+              {/* Outer pulse ring */}
+              <Animated.View
+                style={[
+                  styles.targetOuterRing,
+                  {
+                    borderColor: targetLocked ? "#4ade80" : "#FFD700",
+                    transform: [{ scale: targetPulse }],
+                    opacity: targetGlow.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.7] }),
+                  },
+                ]}
+              />
+              {/* Inner circle */}
+              <View
+                style={[
+                  styles.targetInnerCircle,
+                  { borderColor: targetLocked ? "#4ade80" : "#FFD700" },
+                ]}
+              />
+              {/* Center dot */}
+              <View
+                style={[
+                  styles.targetDot,
+                  { backgroundColor: targetLocked ? "#4ade80" : "#FFD700" },
+                ]}
+              />
+              {/* Corner marks */}
+              <View style={[styles.targetCorner, { top: -4, left: -4, borderTopWidth: 2, borderLeftWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
+              <View style={[styles.targetCorner, { top: -4, right: -4, borderTopWidth: 2, borderRightWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
+              <View style={[styles.targetCorner, { bottom: -4, left: -4, borderBottomWidth: 2, borderLeftWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
+              <View style={[styles.targetCorner, { bottom: -4, right: -4, borderBottomWidth: 2, borderRightWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
+              {/* Star name label */}
+              <Text style={[styles.targetLabel, { color: targetLocked ? "#4ade80" : "#FFD700" }]}>
+                {highlightName ?? "Your Star"}
+              </Text>
+            </View>
+          )}
+
+          {/* Direction guide overlay */}
+          <View style={styles.guideOverlay} pointerEvents="none">
+            <LinearGradient
+              colors={["rgba(0,0,0,0.7)", "rgba(0,0,0,0.4)", "transparent"]}
+              style={styles.guideGradient}
+            >
+              <Text style={styles.guideStarName}>🔭 {highlightName ?? "Your Star"}</Text>
+              <Text style={[styles.guideDirection, { color: targetLocked ? "#4ade80" : "#FFD700" }]}>
+                {targetInfo.guidance}
+              </Text>
+              <Text style={styles.guideDistance}>
+                {targetInfo.dist < 5
+                  ? "✨ Star is in your view!"
+                  : `${targetInfo.dist.toFixed(0)}° away · Alt: ${targetInfo.alt.toFixed(1)}° · Az: ${targetInfo.az.toFixed(0)}°`}
+              </Text>
+              {targetInfo.alt < 0 && (
+                <Text style={styles.guideBelowHorizon}>
+                  ⚠️ Star is below the horizon right now
+                </Text>
+              )}
+            </LinearGradient>
+          </View>
+        </>
+      )}
 
       {/* ═══ Star Detail Modal ═══ */}
       {selectedStar && (
@@ -987,5 +1132,92 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "bold",
     letterSpacing: 0.5,
+  },
+
+  /* ── Target Star Guide ── */
+  targetContainer: {
+    position: "absolute",
+    width: 70,
+    height: 70,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  targetOuterRing: {
+    position: "absolute",
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    borderWidth: 2,
+  },
+  targetInnerCircle: {
+    position: "absolute",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+  },
+  targetDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    shadowColor: "#FFD700",
+    shadowOpacity: 1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 5,
+  },
+  targetCorner: {
+    position: "absolute",
+    width: 14,
+    height: 14,
+  },
+  targetLabel: {
+    position: "absolute",
+    top: 78,
+    fontSize: 11,
+    fontWeight: "bold",
+    letterSpacing: 1,
+    textAlign: "center",
+    width: 140,
+    left: -35,
+    textShadowColor: "rgba(0,0,0,0.9)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  guideOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  guideGradient: {
+    paddingTop: Platform.OS === "android" ? 80 : 100,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    alignItems: "center",
+  },
+  guideStarName: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
+    letterSpacing: 1,
+    marginBottom: 6,
+  },
+  guideDirection: {
+    fontSize: 18,
+    fontWeight: "bold",
+    letterSpacing: 2,
+    marginBottom: 4,
+  },
+  guideDistance: {
+    color: "rgba(255,255,255,0.5)",
+    fontSize: 11,
+    letterSpacing: 0.5,
+  },
+  guideBelowHorizon: {
+    color: "#f87171",
+    fontSize: 12,
+    marginTop: 6,
+    fontWeight: "600",
   },
 });

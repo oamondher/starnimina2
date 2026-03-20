@@ -1,0 +1,27 @@
+# Node modules (reinstalled on EAS servers)
+node_modules/
+
+# Git
+.git/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Unused Grok video files
+assets/grok-video-*.mp4
+
+# Unused large images
+assets/Gemini_Generated_Image_ouitgmouitgmouit.png
+assets/star-map-2026-03-18.png
+
+# Build artifacts
+*.tgz
+*.log
+
+# TypeScript cache
+*.tsbuildinfo

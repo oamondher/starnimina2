@@ -15,7 +15,7 @@ const SESSION_MAX_AGE = 24 * 60 * 60; // 24 hours in seconds
 
 /** Sign data with HMAC-SHA256 */
 function sign(data: string): string {
-  const secret = process.env.ADMIN_SESSION_SECRET ?? "starnomina-admin-secret-change-me";
+  const secret = process.env.ADMIN_SESSION_SECRET ?? "star4you-admin-secret-change-me";
   return crypto.createHmac("sha256", secret).update(data).digest("hex");
 }
 
@@ -136,5 +136,5 @@ export async function clearAdminSession(): Promise<void> {
 
 /** Generate a TOTP setup URI for Google Authenticator */
 export function getTOTPSetupURI(secret: string): string {
-  return `otpauth://totp/StarNomina:Admin?secret=${secret}&issuer=StarNomina&digits=6&period=30`;
+  return `otpauth://totp/Star4you:Admin?secret=${secret}&issuer=Star4you&digits=6&period=30`;
 }

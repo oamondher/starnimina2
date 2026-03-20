@@ -67,7 +67,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Star className="w-4 h-4 text-yellow-400" />
             </div>
             <div>
-              <span className="font-bold text-sm">StarNomina</span>
+              <span className="font-bold text-sm">Star4you</span>
               <span className="text-[10px] text-gray-500 block -mt-0.5">Admin Console</span>
             </div>
           </Link>

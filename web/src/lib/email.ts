@@ -77,7 +77,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
       If you have any questions, simply reply to this email.
     </p>
     <div class="footer">
-      <p>© ${new Date().getFullYear()} StarNomina. All rights reserved.</p>
+      <p>© ${new Date().getFullYear()} Star4you. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -86,7 +86,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
   await transporter.sendMail({
     from: process.env.EMAIL_FROM,
     to: reg.buyerEmail,
-    subject: `⭐ Order Confirmed — "${reg.starName}" | StarNomina`,
+    subject: `⭐ Order Confirmed — "${reg.starName}" | Star4you`,
     html,
   });
 }
@@ -167,11 +167,11 @@ export async function sendCertificateEmail(
       <a href="${lookupUrl}" class="btn" style="background: rgba(255,255,255,0.1); color: #fff;">🔭 Star Registry</a>
     </div>
     <p style="text-align:center; color: #aaa; font-size:13px;">
-      Download the <strong>StarNomina App</strong> on iOS or Android to find your star in the sky using augmented reality.
+      Download the <strong>Star4you App</strong> on iOS or Android to find your star in the sky using augmented reality.
     </p>
     <div class="footer">
-      <p>© ${new Date().getFullYear()} StarNomina. All rights reserved.</p>
-      <p>Your star is registered forever in the StarNomina registry.</p>
+      <p>© ${new Date().getFullYear()} Star4you. All rights reserved.</p>
+      <p>Your star is registered forever in the Star4you registry.</p>
     </div>
   </div>
 </body>
@@ -180,19 +180,19 @@ export async function sendCertificateEmail(
   // Build attachment list
   const attachments: { filename: string; content: Buffer; contentType: string }[] = [];
   if (certificatePdf) {
-    attachments.push({ filename: `StarNomina-Certificate-${reg.registrationCode}.pdf`, content: certificatePdf, contentType: "application/pdf" });
+    attachments.push({ filename: `Star4you-Certificate-${reg.registrationCode}.pdf`, content: certificatePdf, contentType: "application/pdf" });
   }
   if (starMapPdf) {
-    attachments.push({ filename: `StarNomina-StarMap-${reg.registrationCode}.pdf`, content: starMapPdf, contentType: "application/pdf" });
+    attachments.push({ filename: `Star4you-StarMap-${reg.registrationCode}.pdf`, content: starMapPdf, contentType: "application/pdf" });
   }
   if (binaryCardPdf) {
-    attachments.push({ filename: `StarNomina-BinaryCard-${reg.registrationCode}.pdf`, content: binaryCardPdf, contentType: "application/pdf" });
+    attachments.push({ filename: `Star4you-KeepsakeCard-${reg.registrationCode}.pdf`, content: binaryCardPdf, contentType: "application/pdf" });
   }
 
   await transporter.sendMail({
     from: process.env.EMAIL_FROM,
     to: reg.buyerEmail,
-    subject: `📜 Your Certificate & Star Map — "${reg.starName}" | StarNomina`,
+    subject: `📜 Your Certificate & Star Map — "${reg.starName}" | Star4you`,
     html,
     attachments,
   });

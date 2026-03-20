@@ -20,7 +20,7 @@ import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
 import { playTap, playSuccess, playError } from "../sounds";
 
-type Props = { navigation: StackNavigationProp<RootStackParamList, "Lookup"> };
+type Props = { navigation: StackNavigationProp<RootStackParamList, "FindStar"> };
 
 const { width } = Dimensions.get("window");
 
@@ -119,10 +119,10 @@ export default function LookupScreen({ navigation }: Props) {
         return;
       }
       playSuccess();
-      navigation.navigate("StarDetail", { code: trimmed });
+      navigation.navigate("StarDashboard", { code: trimmed });
     } catch {
       playError();
-      Alert.alert("Connection Error", "Could not reach the StarNomina registry. Please check your internet connection.");
+      Alert.alert("Connection Error", "Could not reach the Star4you registry. Please check your internet connection.");
     } finally {
       setLoading(false);
     }

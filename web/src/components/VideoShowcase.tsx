@@ -140,7 +140,7 @@ export default function VideoShowcase() {
 
   const videos = [
     {
-      src: "/media/showcase-1.mp4",
+      src: "/media/WhatsApp Video 2026-03-19 at 21.52.26.mp4",
       title: t("showcase.v1.title"),
       desc: t("showcase.v1.desc"),
     },

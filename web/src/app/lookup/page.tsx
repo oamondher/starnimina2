@@ -495,7 +495,7 @@ function LookupInner() {
                   <div className="flex-1 text-center md:text-left">
                     <h3 className="text-white font-bold text-lg mb-1">Find your star in the real sky</h3>
                     <p className="text-gray-400 text-sm">
-                      Download the <span className="text-yellow-400 font-semibold">StarNomina</span> app, enter code{" "}
+                      Download the <span className="text-yellow-400 font-semibold">Star4you</span> app, enter code{" "}
                       <span className="font-mono text-white bg-white/5 px-1.5 py-0.5 rounded">{result.registrationCode}</span>
                       {" "}and point your phone at the sky to find your star using augmented reality.
                     </p>

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  StarNomina — One-Command VPS Deployment Script
+#  Star4you — One-Command VPS Deployment Script
 #  
 #  Usage (on your OxaHost VPS):
 #    curl -fsSL https://raw.githubusercontent.com/YOUR_REPO/deploy.sh | bash
@@ -31,15 +31,15 @@ err()  { echo -e "${RED}[✗]${NC} $1" >&2; }
 step() { echo -e "\n${CYAN}━━━ $1 ━━━${NC}"; }
 
 # ── Configuration ───────────────────────────────────────────
-DOMAIN="${DOMAIN:-starnomina.tn}"
+DOMAIN="${DOMAIN:-star4you.tn}"
 EMAIL="${EMAIL:-mondherouledahmed@gmail.com}"
-APP_DIR="/opt/starnomina"
+APP_DIR="/opt/star4you"
 REPO_URL="${REPO_URL:-https://github.com/oamondher/starnimina.git}"
 BRANCH="${BRANCH:-main}"
 
 echo ""
 echo -e "${CYAN}╔══════════════════════════════════════════════╗${NC}"
-echo -e "${CYAN}║       ⭐ StarNomina — Auto Deployer ⭐       ║${NC}"
+echo -e "${CYAN}║       ⭐ Star4you — Auto Deployer ⭐       ║${NC}"
 echo -e "${CYAN}╚══════════════════════════════════════════════╝${NC}"
 echo ""
 
@@ -138,7 +138,7 @@ step "5/7 — SSL Certificate (Let's Encrypt)"
 TEMP_NGINX_CONF="$APP_DIR/web/nginx/default.conf"
 
 # Check if cert already exists
-if [ -d "/etc/letsencrypt/live/$DOMAIN" ] || docker volume inspect starnomina-data_certbot-etc >/dev/null 2>&1; then
+if [ -d "/etc/letsencrypt/live/$DOMAIN" ] || docker volume inspect star4you-data_certbot-etc >/dev/null 2>&1; then
     log "SSL certificate already exists"
 else
     warn "Obtaining SSL certificate for $DOMAIN..."
@@ -152,7 +152,7 @@ server {
         root /var/www/certbot;
     }
     location / {
-        return 200 'StarNomina setup in progress...';
+        return 200 'Star4you setup in progress...';
         add_header Content-Type text/plain;
     }
 }
@@ -189,7 +189,7 @@ step "6/7 — Database Setup"
 docker compose build app
 
 # Initialize DB + seed stars using a one-off container
-docker compose run --rm -e DATABASE_URL="file:/app/data/starnomina.db" app \
+docker compose run --rm -e DATABASE_URL="file:/app/data/star4you.db" app \
     sh -c "npx prisma db push --accept-data-loss && npx prisma db seed" 2>/dev/null || {
     warn "DB already initialized or seed already run — continuing"
 }
@@ -197,14 +197,14 @@ docker compose run --rm -e DATABASE_URL="file:/app/data/starnomina.db" app \
 log "Database ready"
 
 # ── Step 7: Launch ──────────────────────────────────────────
-step "7/7 — Launching StarNomina"
+step "7/7 — Launching Star4you"
 
 cd "$APP_DIR/web"
 docker compose up -d --build
 
 echo ""
 echo -e "${GREEN}╔══════════════════════════════════════════════╗${NC}"
-echo -e "${GREEN}║       ⭐ StarNomina is LIVE! ⭐              ║${NC}"
+echo -e "${GREEN}║       ⭐ Star4you is LIVE! ⭐              ║${NC}"
 echo -e "${GREEN}╠══════════════════════════════════════════════╣${NC}"
 echo -e "${GREEN}║  Site:   https://$DOMAIN${NC}"
 echo -e "${GREEN}║  Admin:  https://$DOMAIN/admin${NC}"
