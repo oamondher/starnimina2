@@ -23,7 +23,6 @@ web/
 Thumbs.db
 
 # Root-level misc files (/ prefix = root only)
-/package.json
 /*.md
 
 # Unused large media in mobile
