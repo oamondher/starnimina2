@@ -160,13 +160,19 @@ export default function SkyViewScreen({ navigation, route }: Props) {
   /* ── Permissions ── */
   useEffect(() => {
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === "granted") {
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        setLoc({ lat: position.coords.latitude, lon: position.coords.longitude });
-      } else {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === "granted") {
+          const position = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          setLoc({ lat: position.coords.latitude, lon: position.coords.longitude });
+        } else {
+          // Fallback: Tunis
+          setLoc({ lat: 36.81, lon: 10.18 });
+        }
+      } catch (err) {
+        console.warn("Location error:", err);
         // Fallback: Tunis
         setLoc({ lat: 36.81, lon: 10.18 });
       }
@@ -177,42 +183,61 @@ export default function SkyViewScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (!loc) return;
 
-    Magnetometer.setUpdateInterval(50);
-    Accelerometer.setUpdateInterval(50);
+    let magSub: any = null;
+    let accSub: any = null;
+    let loop: ReturnType<typeof setInterval> | null = null;
 
-    const magSub = Magnetometer.addListener((data) => {
-      // Compute heading from magnetometer
-      let heading = Math.atan2(data.y, data.x) * RAD;
-      heading = (heading + 360) % 360;
-      // Smooth it
-      azRef.current = lpfAngle(azRef.current, heading, 0.15);
-    });
+    const startSensors = async () => {
+      try {
+        // Check sensor availability first
+        const magAvail = await Magnetometer.isAvailableAsync().catch(() => false);
+        const accAvail = await Accelerometer.isAvailableAsync().catch(() => false);
 
-    const accSub = Accelerometer.addListener((data) => {
-      // Pitch from accelerometer → device tilt up
-      const pitch = Math.atan2(data.y, Math.sqrt(data.x * data.x + data.z * data.z)) * RAD;
-      altRef.current = lpf(altRef.current, pitch, 0.15);
-    });
+        if (magAvail) {
+          Magnetometer.setUpdateInterval(50);
+          magSub = Magnetometer.addListener((data) => {
+            let heading = Math.atan2(data.y, data.x) * RAD;
+            heading = (heading + 360) % 360;
+            azRef.current = lpfAngle(azRef.current, heading, 0.15);
+          });
+        }
 
-    // Animation loop to push smoothed values into state at ~30fps
-    const loop = setInterval(() => {
-      setDeviceAz(azRef.current);
-      setDeviceAlt(altRef.current);
-    }, 33);
+        if (accAvail) {
+          Accelerometer.setUpdateInterval(50);
+          accSub = Accelerometer.addListener((data) => {
+            const pitch = Math.atan2(data.y, Math.sqrt(data.x * data.x + data.z * data.z)) * RAD;
+            altRef.current = lpf(altRef.current, pitch, 0.15);
+          });
+        }
 
-    setReady(true);
-    playTwinkle();
+        // Animation loop to push smoothed values into state at ~30fps
+        loop = setInterval(() => {
+          setDeviceAz(azRef.current);
+          setDeviceAlt(altRef.current);
+        }, 33);
 
-    // Entrance animations
-    Animated.parallel([
-      Animated.timing(fadeIn, { toValue: 1, duration: 800, useNativeDriver: true }),
-      Animated.spring(hudSlide, { toValue: 0, tension: 50, friction: 8, useNativeDriver: true }),
-    ]).start();
+        setReady(true);
+        playTwinkle();
+
+        // Entrance animations
+        Animated.parallel([
+          Animated.timing(fadeIn, { toValue: 1, duration: 800, useNativeDriver: true }),
+          Animated.spring(hudSlide, { toValue: 0, tension: 50, friction: 8, useNativeDriver: true }),
+        ]).start();
+      } catch (err) {
+        console.warn("Sensor init error:", err);
+        // Still show the sky view even without sensors
+        setReady(true);
+        Animated.timing(fadeIn, { toValue: 1, duration: 800, useNativeDriver: true }).start();
+      }
+    };
+
+    startSensors();
 
     return () => {
-      magSub.remove();
-      accSub.remove();
-      clearInterval(loop);
+      if (magSub) magSub.remove();
+      if (accSub) accSub.remove();
+      if (loop) clearInterval(loop);
     };
   }, [loc]);
 

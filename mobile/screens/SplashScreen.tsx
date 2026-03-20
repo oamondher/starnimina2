@@ -170,7 +170,7 @@ export default function SplashScreen({ navigation }: Props) {
 
       {/* Content */}
       <View style={styles.content}>
-        {/* Logo with glow */}
+        {/* Logo with glow + transparent frame */}
         <Animated.View
           style={[
             styles.logoWrap,
@@ -199,13 +199,24 @@ export default function SplashScreen({ navigation }: Props) {
               },
             ]}
           />
-          <Image
-            source={require("../assets/logo4you.png")}
-            style={styles.logoImage}
-            resizeMode="contain"
-          />
-          <Text style={styles.brandName}>Star4you</Text>
-          <Text style={styles.brandTagline}>Name a Star. Find it in the Sky.</Text>
+          {/* Transparent frame */}
+          <View style={styles.logoFrame}>
+            <View style={styles.logoFrameInner}>
+              {/* Corner accents */}
+              <View style={[styles.frameCorner, styles.frameCornerTL]} />
+              <View style={[styles.frameCorner, styles.frameCornerTR]} />
+              <View style={[styles.frameCorner, styles.frameCornerBL]} />
+              <View style={[styles.frameCorner, styles.frameCornerBR]} />
+              {/* Logo image */}
+              <Image
+                source={require("../assets/logo4you.png")}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
+              <Text style={styles.brandName}>Star4you</Text>
+              <Text style={styles.brandTagline}>Name a Star. Find it in the Sky.</Text>
+            </View>
+          </View>
         </Animated.View>
 
         {/* Caption */}
@@ -286,11 +297,64 @@ const styles = StyleSheet.create({
   },
   logoGlow: {
     position: "absolute",
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
     backgroundColor: "rgba(255,215,0,0.15)",
-    top: -30,
+    top: -40,
+  },
+  logoFrame: {
+    borderWidth: 1,
+    borderColor: "rgba(255,215,0,0.25)",
+    borderRadius: 24,
+    padding: 3,
+    backgroundColor: "rgba(6,6,18,0.35)",
+  },
+  logoFrameInner: {
+    borderWidth: 1,
+    borderColor: "rgba(255,215,0,0.12)",
+    borderRadius: 20,
+    paddingVertical: 28,
+    paddingHorizontal: 40,
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.2)",
+  },
+  frameCorner: {
+    position: "absolute",
+    width: 18,
+    height: 18,
+  },
+  frameCornerTL: {
+    top: -1,
+    left: -1,
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    borderColor: "rgba(255,215,0,0.6)",
+    borderTopLeftRadius: 6,
+  },
+  frameCornerTR: {
+    top: -1,
+    right: -1,
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+    borderColor: "rgba(255,215,0,0.6)",
+    borderTopRightRadius: 6,
+  },
+  frameCornerBL: {
+    bottom: -1,
+    left: -1,
+    borderBottomWidth: 2,
+    borderLeftWidth: 2,
+    borderColor: "rgba(255,215,0,0.6)",
+    borderBottomLeftRadius: 6,
+  },
+  frameCornerBR: {
+    bottom: -1,
+    right: -1,
+    borderBottomWidth: 2,
+    borderRightWidth: 2,
+    borderColor: "rgba(255,215,0,0.6)",
+    borderBottomRightRadius: 6,
   },
   logoImage: {
     width: 120,

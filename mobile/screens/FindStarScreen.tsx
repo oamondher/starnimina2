@@ -15,7 +15,6 @@ import {
   Dimensions,
   Image,
 } from "react-native";
-import { CameraView, useCameraPermissions } from "expo-camera";
 import { LinearGradient } from "expo-linear-gradient";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
@@ -26,8 +25,8 @@ type Props = { navigation: StackNavigationProp<RootStackParamList, "FindStar"> }
 
 const { width: W } = Dimensions.get("window");
 
-// Floating particles
-const PARTICLES = Array.from({ length: 25 }, (_, i) => ({
+// Reduced to 8 particles for performance
+const PARTICLES = Array.from({ length: 8 }, (_, i) => ({
   x: Math.random() * W,
   y: Math.random() * 900,
   size: Math.random() * 2.5 + 0.8,
@@ -65,7 +64,7 @@ export default function FindStarScreen({ navigation }: Props) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [CameraModule, setCameraModule] = useState<any>(null);
 
   // Animations
   const logoOpacity = useRef(new Animated.Value(0)).current;
@@ -141,22 +140,27 @@ export default function FindStarScreen({ navigation }: Props) {
   };
 
   const handleScan = async () => {
-    if (!cameraPermission?.granted) {
-      const result = await requestCameraPermission();
-      if (!result.granted) {
+    try {
+      // Lazy-load camera module only when user taps scan
+      const camModule = await import("expo-camera");
+      const { status } = await camModule.Camera.requestCameraPermissionsAsync();
+      if (status !== "granted") {
         Alert.alert("Camera Required", "Please enable camera permissions to scan your certificate.");
         return;
       }
+      setCameraModule(camModule);
+      playTap();
+      setShowScanner(true);
+    } catch (err) {
+      Alert.alert("Camera Error", "Could not access the camera. Please try entering the code manually.");
     }
-    playTap();
-    setShowScanner(true);
   };
 
   const onBarCodeScanned = (data: string) => {
     setShowScanner(false);
+    setCameraModule(null);
     // Extract code from QR data (could be URL or direct code)
     let scannedCode = data;
-    // If it's a URL, extract the code parameter
     if (data.includes("code=")) {
       const match = data.match(/code=([^&]+)/);
       if (match) scannedCode = match[1];
@@ -185,15 +189,16 @@ export default function FindStarScreen({ navigation }: Props) {
       .finally(() => setLoading(false));
   };
 
-  // QR Scanner modal
-  if (showScanner) {
+  // QR Scanner modal — camera loaded lazily
+  if (showScanner && CameraModule) {
+    const { CameraView } = CameraModule;
     return (
       <View style={styles.scannerContainer}>
         <CameraView
           style={StyleSheet.absoluteFill}
           facing="back"
           barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-          onBarcodeScanned={(result) => {
+          onBarcodeScanned={(result: any) => {
             if (result.data) onBarCodeScanned(result.data);
           }}
         />
@@ -207,7 +212,7 @@ export default function FindStarScreen({ navigation }: Props) {
           <Text style={styles.scannerText}>Point at the QR code on your certificate</Text>
           <TouchableOpacity
             style={styles.scannerCloseBtn}
-            onPress={() => setShowScanner(false)}
+            onPress={() => { setShowScanner(false); setCameraModule(null); }}
           >
             <Text style={styles.scannerCloseText}>✕ Cancel</Text>
           </TouchableOpacity>
