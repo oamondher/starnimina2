@@ -13,9 +13,9 @@ import {
 } from "react-native";
 import Svg, { Circle, Line, Text as SvgText, Ellipse, G, Defs, RadialGradient, Stop } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
-import { STARS, Star, spectColor } from "../data/stars";
-import { DEEP_SKY_OBJECTS, DeepSkyObject } from "../data/galaxies";
-import { CONSTELLATION_LINES, CONSTELLATION_LABELS } from "../data/constellations";
+import { STARS, Star, spectColor } from "./data/stars";
+import { DEEP_SKY_OBJECTS, DeepSkyObject } from "./data/galaxies";
+import { CONSTELLATION_LINES, CONSTELLATION_LABELS } from "./data/constellations";
 
 const { width: W, height: H } = Dimensions.get("window");
 
