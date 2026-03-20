@@ -2,6 +2,7 @@
 node_modules/
 skyapp/node_modules/
 mobile/node_modules/
+web/node_modules/
 .git/
 .venv/
 .venv-1/
@@ -13,3 +14,5 @@ mobile/
 *.tgz
 *.log
 *.tsbuildinfo
+dist/
+skyapp/dist/
