@@ -1,4 +1,4 @@
-# Node modules (reinstalled on EAS servers)
+# Dependencies are installed on EAS servers
 node_modules/
 
 # Git
@@ -12,16 +12,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Unused Grok video files
+# Grok video files (not used in app)
 assets/grok-video-*.mp4
-
-# Unused large images
-assets/Gemini_Generated_Image_ouitgmouitgmouit.png
-assets/star-map-2026-03-18.png
 
 # Build artifacts
 *.tgz
-*.log
-
-# TypeScript cache
-*.tsbuildinfo

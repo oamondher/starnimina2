@@ -171,14 +171,13 @@ const ShootingStar = React.memo(({ delay }: { delay: number }) => {
 
 /* ── Star field background ── */
 const StarFieldBackground = React.memo(() => {
-  const stars = useMemo(() => generateStars(120, W, H * 1.8), []);
+  const stars = useMemo(() => generateStars(50, W, H * 1.8), []);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {stars.map((s, i) => (
         <TwinklingStar key={i} star={s} />
       ))}
-      <ShootingStar delay={2000} />
-      <ShootingStar delay={9000} />
+      <ShootingStar delay={4000} />
     </View>
   );
 });
