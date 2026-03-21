@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo, useCallback } from "react";
+import React, { useRef, useState, useMemo, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   ScrollView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { RouteProp } from "@react-navigation/native";
+import { RootStackParamList } from "../App";
 import { STARS, Star, spectColor } from "./data/stars";
 import { DEEP_SKY_OBJECTS, DeepSkyObject } from "./data/galaxies";
 import { CONSTELLATION_LINES, CONSTELLATION_LABELS } from "./data/constellations";
@@ -87,10 +90,19 @@ const FAINT_STARS = generateFaintStars(500);
 
 type SelectedItem = { type: "star"; data: Star } | { type: "dso"; data: DeepSkyObject } | null;
 
-export default function SkyMapScreen() {
-  const [centerRa, setCenterRa] = useState(5.6);   // Start at Orion
-  const [centerDec, setCenterDec] = useState(0);
-  const [zoom, setZoom] = useState(1.0);
+type Props = {
+  navigation?: NativeStackNavigationProp<RootStackParamList, "SkyMap">;
+  route?: RouteProp<RootStackParamList, "SkyMap">;
+};
+
+export default function SkyMapScreen({ navigation, route }: Props = {}) {
+  const focusRA = route?.params?.focusRA;
+  const focusDec = route?.params?.focusDec;
+  const focusStarName = route?.params?.starName;
+
+  const [centerRa, setCenterRa] = useState(focusRA ?? 5.6);
+  const [centerDec, setCenterDec] = useState(focusDec ?? 0);
+  const [zoom, setZoom] = useState(focusRA != null ? 2.5 : 1.0);
   const [selected, setSelected] = useState<SelectedItem>(null);
   const [showGrid, setShowGrid] = useState(true);
   const [showConstellations, setShowConstellations] = useState(true);
@@ -532,11 +544,18 @@ export default function SkyMapScreen() {
 
       {/* ── Top HUD ── */}
       <View style={styles.hud} pointerEvents="none">
-        <Text style={styles.hudTitle}>Star4you Sky</Text>
+        <Text style={styles.hudTitle}>{focusStarName ? `Finding: ${focusStarName}` : "Star4you Sky"}</Text>
         <Text style={styles.hudCoord}>
           RA {raToHMS(centerRa)}  ·  Dec {decToDMS(centerDec)}  ·  ×{zoom.toFixed(1)}
         </Text>
       </View>
+
+      {/* ── Back button ── */}
+      {navigation && (
+        <TouchableOpacity style={{ position: "absolute", top: 50, left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", zIndex: 10 }} onPress={() => navigation.goBack()}>
+          <Text style={{ color: "#fff", fontSize: 18, fontWeight: "300" }}>←</Text>
+        </TouchableOpacity>
+      )}
 
       {/* ── Controls ── */}
       <View style={styles.controls}>
