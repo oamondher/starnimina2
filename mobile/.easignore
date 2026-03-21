@@ -15,5 +15,8 @@ Thumbs.db
 # Grok video files (not used in app)
 assets/grok-video-*.mp4
 
+# Splash video removed — now using static image
+assets/splash-video.mp4
+
 # Build artifacts
 *.tgz

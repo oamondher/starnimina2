@@ -7,9 +7,8 @@ import {
   Animated,
   Easing,
   TouchableOpacity,
-  Image,
+  ImageBackground,
 } from "react-native";
-import { Video, ResizeMode, AVPlaybackStatus } from "expo-av";
 import { LinearGradient } from "expo-linear-gradient";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
@@ -27,38 +26,29 @@ const CAPTIONS = [
 
 export default function SplashScreen({ navigation }: Props) {
   const [captionIdx, setCaptionIdx] = useState(0);
-  const videoRef = useRef<Video>(null);
   const navigatingRef = useRef(false);
 
   // Animations
-  const logoScale = useRef(new Animated.Value(0)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const titleScale = useRef(new Animated.Value(0)).current;
+  const titleOpacity = useRef(new Animated.Value(0)).current;
   const captionOpacity = useRef(new Animated.Value(0)).current;
   const captionY = useRef(new Animated.Value(20)).current;
   const btnOpacity = useRef(new Animated.Value(0)).current;
   const btnScale = useRef(new Animated.Value(0.8)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Darken overlay
-    Animated.timing(overlayOpacity, {
-      toValue: 1,
-      duration: 1500,
-      useNativeDriver: true,
-    }).start();
-
-    // Logo entrance
+    // Title entrance
     Animated.sequence([
-      Animated.delay(800),
+      Animated.delay(600),
       Animated.parallel([
-        Animated.spring(logoScale, {
+        Animated.spring(titleScale, {
           toValue: 1,
           tension: 40,
           friction: 6,
           useNativeDriver: true,
         }),
-        Animated.timing(logoOpacity, {
+        Animated.timing(titleOpacity, {
           toValue: 1,
           duration: 1000,
           useNativeDriver: true,
@@ -103,7 +93,6 @@ export default function SplashScreen({ navigation }: Props) {
         }),
       ]).start();
 
-      // Fade out after
       setTimeout(() => {
         Animated.timing(captionOpacity, {
           toValue: 0,
@@ -116,7 +105,7 @@ export default function SplashScreen({ navigation }: Props) {
     // Schedule captions
     const timers: ReturnType<typeof setTimeout>[] = [];
     CAPTIONS.forEach((_, i) => {
-      timers.push(setTimeout(() => showCaption(i), 1500 + i * 3000));
+      timers.push(setTimeout(() => showCaption(i), 1200 + i * 3000));
     });
 
     // Show button after last caption
@@ -135,75 +124,54 @@ export default function SplashScreen({ navigation }: Props) {
             useNativeDriver: true,
           }),
         ]).start();
-      }, 1500 + CAPTIONS.length * 3000 - 1000)
+      }, 1200 + CAPTIONS.length * 3000 - 1000)
     );
 
     return () => timers.forEach(clearTimeout);
   }, []);
 
-  const handleEnter = useCallback(async () => {
-    // Guard against double-tap
+  const handleEnter = useCallback(() => {
     if (navigatingRef.current) return;
     navigatingRef.current = true;
-
-    // Stop video before navigating to prevent native crash
-    try {
-      if (videoRef.current) {
-        await videoRef.current.stopAsync();
-        await videoRef.current.unloadAsync();
-      }
-    } catch (_) {
-      // Ignore cleanup errors
-    }
-
     navigation.replace("FindStar");
   }, [navigation]);
 
   return (
-    <View style={styles.container}>
-      {/* Background video */}
-      <Video
-        ref={videoRef}
-        source={require("../assets/splash-video.mp4")}
+    <ImageBackground
+      source={require("../assets/splash-bg.png")}
+      style={styles.container}
+      resizeMode="cover"
+    >
+      {/* Dark overlay gradient */}
+      <LinearGradient
+        colors={[
+          "rgba(6,6,18,0.15)",
+          "rgba(6,6,18,0.35)",
+          "rgba(6,6,18,0.55)",
+          "rgba(6,6,18,0.8)",
+        ]}
         style={StyleSheet.absoluteFill}
-        resizeMode={ResizeMode.COVER}
-        shouldPlay
-        isLooping
-        isMuted
       />
-
-      {/* Dark overlay */}
-      <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-        <LinearGradient
-          colors={[
-            "rgba(6,6,18,0.3)",
-            "rgba(6,6,18,0.5)",
-            "rgba(6,6,18,0.7)",
-            "rgba(6,6,18,0.85)",
-          ]}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
 
       {/* Content */}
       <View style={styles.content}>
-        {/* Logo with glow */}
+        {/* Brand name with glow */}
         <Animated.View
           style={[
-            styles.logoWrap,
+            styles.titleWrap,
             {
-              opacity: logoOpacity,
-              transform: [{ scale: logoScale }],
+              opacity: titleOpacity,
+              transform: [{ scale: titleScale }],
             },
           ]}
         >
           <Animated.View
             style={[
-              styles.logoGlow,
+              styles.titleGlow,
               {
                 opacity: glowAnim.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [0.15, 0.4],
+                  outputRange: [0.1, 0.35],
                 }),
                 transform: [
                   {
@@ -215,11 +183,6 @@ export default function SplashScreen({ navigation }: Props) {
                 ],
               },
             ]}
-          />
-          <Image
-            source={require("../assets/logo4you.png")}
-            style={styles.logoImage}
-            resizeMode="contain"
           />
           <Text style={styles.brandName}>Star4you</Text>
           <Text style={styles.brandTagline}>Name a Star. Find it in the Sky.</Text>
@@ -259,16 +222,12 @@ export default function SplashScreen({ navigation }: Props) {
             </LinearGradient>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={handleEnter}
-            style={styles.skipBtn}
-          >
+          <TouchableOpacity onPress={handleEnter} style={styles.skipBtn}>
             <Text style={styles.skipText}>Tap anywhere to continue</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>
-
-    </View>
+    </ImageBackground>
   );
 }
 
@@ -277,46 +236,36 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#060612",
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-  },
   content: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 32,
-    zIndex: 10,
   },
-
-  logoWrap: {
+  titleWrap: {
     alignItems: "center",
     marginBottom: 60,
   },
-  logoGlow: {
+  titleGlow: {
     position: "absolute",
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    width: 220,
+    height: 120,
+    borderRadius: 60,
     backgroundColor: "rgba(255,215,0,0.15)",
-    top: -30,
-  },
-  logoImage: {
-    width: 120,
-    height: 80,
-    marginBottom: 16,
+    top: -20,
   },
   brandName: {
     color: "#FFD700",
-    fontSize: 36,
+    fontSize: 42,
     fontWeight: "bold",
-    letterSpacing: 3,
-    marginBottom: 8,
-    textShadowColor: "rgba(255,215,0,0.3)",
+    letterSpacing: 4,
+    marginBottom: 10,
+    textShadowColor: "rgba(255,215,0,0.4)",
     textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 20,
+    textShadowRadius: 25,
   },
   brandTagline: {
-    color: "rgba(255,255,255,0.6)",
+    color: "rgba(255,255,255,0.65)",
     fontSize: 14,
     letterSpacing: 1,
     fontWeight: "300",
@@ -329,21 +278,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   captionText: {
-    color: "rgba(255,255,255,0.85)",
+    color: "rgba(255,255,255,0.9)",
     fontSize: 20,
     fontStyle: "italic",
     textAlign: "center",
     lineHeight: 30,
     letterSpacing: 0.5,
-    textShadowColor: "rgba(0,0,0,0.8)",
+    textShadowColor: "rgba(0,0,0,0.9)",
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
+    textShadowRadius: 12,
   },
   btnWrap: {
     position: "absolute",
     bottom: 80,
     alignItems: "center",
-    zIndex: 20,
   },
   enterBtn: {
     paddingVertical: 16,
