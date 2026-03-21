@@ -13,6 +13,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
+import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "Star3DView">;
@@ -103,6 +104,16 @@ export default function Star3DViewScreen({ navigation, route }: Props) {
   const infoY = useRef(new Animated.Value(40)).current;
   const ringOpacity = useRef(new Animated.Value(0)).current;
 
+  // Corona layers (multiple animated rings)
+  const corona1Scale = useRef(new Animated.Value(1)).current;
+  const corona1Opacity = useRef(new Animated.Value(0)).current;
+  const corona2Scale = useRef(new Animated.Value(1)).current;
+  const corona2Opacity = useRef(new Animated.Value(0)).current;
+  const corona3Scale = useRef(new Animated.Value(1)).current;
+  const corona3Opacity = useRef(new Animated.Value(0)).current;
+  const corona4Scale = useRef(new Animated.Value(1)).current;
+  const corona4Opacity = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
     // Continuous rotation
     Animated.loop(
@@ -143,6 +154,29 @@ export default function Star3DViewScreen({ navigation, route }: Props) {
         Animated.timing(pulse, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     ).start();
+
+    // Corona rings – staggered expanding / fading rings
+    const coronaRing = (scaleAnim: Animated.Value, opacityAnim: Animated.Value, delay: number) => {
+      const animate = () => {
+        scaleAnim.setValue(1);
+        opacityAnim.setValue(0);
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.parallel([
+            Animated.timing(scaleAnim, { toValue: 2.6, duration: 3000, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+            Animated.sequence([
+              Animated.timing(opacityAnim, { toValue: 0.35, duration: 600, easing: Easing.out(Easing.sin), useNativeDriver: true }),
+              Animated.timing(opacityAnim, { toValue: 0, duration: 2400, easing: Easing.in(Easing.sin), useNativeDriver: true }),
+            ]),
+          ]),
+        ]).start(() => animate());
+      };
+      animate();
+    };
+    coronaRing(corona1Scale, corona1Opacity, 0);
+    coronaRing(corona2Scale, corona2Opacity, 750);
+    coronaRing(corona3Scale, corona3Opacity, 1500);
+    coronaRing(corona4Scale, corona4Opacity, 2250);
   }, []);
 
   const starSize = Math.max(40, 80 - mag * 10);
@@ -205,6 +239,28 @@ export default function Star3DViewScreen({ navigation, route }: Props) {
             })}
           </Animated.View>
 
+          {/* Corona layers */}
+          {[
+            { scale: corona1Scale, opacity: corona1Opacity },
+            { scale: corona2Scale, opacity: corona2Opacity },
+            { scale: corona3Scale, opacity: corona3Opacity },
+            { scale: corona4Scale, opacity: corona4Opacity },
+          ].map((c, i) => (
+            <Animated.View
+              key={`corona-${i}`}
+              style={{
+                position: "absolute",
+                width: 100,
+                height: 100,
+                borderRadius: 50,
+                borderWidth: 1.5,
+                borderColor: starColor,
+                opacity: c.opacity,
+                transform: [{ scale: c.scale }],
+              }}
+            />
+          ))}
+
           {/* Main star */}
           <Animated.View
             style={[
@@ -264,28 +320,28 @@ export default function Star3DViewScreen({ navigation, route }: Props) {
         {/* Info cards */}
         <Animated.View style={[styles.infoSection, { opacity: infoOpacity, transform: [{ translateY: infoY }] }]}>
           {/* Registration Code */}
-          <LinearGradient colors={["rgba(255,215,0,0.06)", "rgba(255,215,0,0.02)"]} style={styles.infoCard}>
+          <LinearGradient colors={[COLORS.goldSurface, "rgba(255,184,0,0.02)"]} style={styles.infoCard}>
             <Text style={styles.infoCardLabel}>REGISTRATION CODE</Text>
             <Text style={styles.infoCardValue}>{registrationCode}</Text>
           </LinearGradient>
 
           {/* Date */}
-          <LinearGradient colors={["rgba(20,20,50,0.6)", "rgba(10,10,30,0.8)"]} style={styles.infoCard}>
+          <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={styles.infoCard}>
             <Text style={styles.infoCardLabel}>REGISTRATION DATE</Text>
-            <Text style={[styles.infoCardValue, { color: "#e5e7eb" }]}>{formattedDate}</Text>
+            <Text style={[styles.infoCardValue, { color: COLORS.textPrimary }]}>{formattedDate}</Text>
           </LinearGradient>
 
           {/* Coordinates */}
           <View style={styles.coordGrid}>
-            <LinearGradient colors={["rgba(20,20,50,0.6)", "rgba(10,10,30,0.8)"]} style={[styles.infoCard, { flex: 1 }]}>
+            <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={[styles.infoCard, { flex: 1 }]}>
               <Text style={styles.infoCardLabel}>RA</Text>
-              <Text style={[styles.infoCardValue, { color: "#e5e7eb", fontSize: 14 }]}>
+              <Text style={[styles.infoCardValue, { color: COLORS.textPrimary, fontSize: 14 }]}>
                 {Math.floor(ra)}h {Math.floor((ra - Math.floor(ra)) * 60)}m
               </Text>
             </LinearGradient>
-            <LinearGradient colors={["rgba(20,20,50,0.6)", "rgba(10,10,30,0.8)"]} style={[styles.infoCard, { flex: 1 }]}>
+            <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={[styles.infoCard, { flex: 1 }]}>
               <Text style={styles.infoCardLabel}>DEC</Text>
-              <Text style={[styles.infoCardValue, { color: "#e5e7eb", fontSize: 14 }]}>
+              <Text style={[styles.infoCardValue, { color: COLORS.textPrimary, fontSize: 14 }]}>
                 {dec >= 0 ? "+" : ""}{dec.toFixed(2)}°
               </Text>
             </LinearGradient>
@@ -293,21 +349,21 @@ export default function Star3DViewScreen({ navigation, route }: Props) {
 
           {/* More details */}
           <View style={styles.coordGrid}>
-            <LinearGradient colors={["rgba(20,20,50,0.6)", "rgba(10,10,30,0.8)"]} style={[styles.infoCard, { flex: 1 }]}>
+            <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={[styles.infoCard, { flex: 1 }]}>
               <Text style={styles.infoCardLabel}>MAGNITUDE</Text>
-              <Text style={[styles.infoCardValue, { color: "#e5e7eb", fontSize: 16 }]}>{mag.toFixed(2)}</Text>
+              <Text style={[styles.infoCardValue, { color: COLORS.textPrimary, fontSize: 16 }]}>{mag.toFixed(2)}</Text>
             </LinearGradient>
-            <LinearGradient colors={["rgba(20,20,50,0.6)", "rgba(10,10,30,0.8)"]} style={[styles.infoCard, { flex: 1 }]}>
+            <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={[styles.infoCard, { flex: 1 }]}>
               <Text style={styles.infoCardLabel}>CONSTELLATION</Text>
-              <Text style={[styles.infoCardValue, { color: "#e5e7eb", fontSize: 14 }]}>{constellation ?? "—"}</Text>
+              <Text style={[styles.infoCardValue, { color: COLORS.textPrimary, fontSize: 14 }]}>{constellation ?? "—"}</Text>
             </LinearGradient>
           </View>
 
           {/* Color */}
-          <LinearGradient colors={["rgba(20,20,50,0.4)", "rgba(10,10,30,0.6)"]} style={styles.infoCard}>
+          <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={styles.infoCard}>
             <View style={styles.colorRow}>
               <Text style={styles.infoCardLabel}>STAR COLOR</Text>
-              <View style={[styles.colorDot, { backgroundColor: starColor }]} />
+              <View style={[styles.colorDot, { backgroundColor: starColor, shadowColor: starColor, shadowOpacity: 0.8, shadowRadius: 6, elevation: 4 }]} />
               <Text style={[styles.colorSpect, { color: starColor }]}>{spect ?? "—"}</Text>
             </View>
           </LinearGradient>
@@ -332,7 +388,7 @@ export default function Star3DViewScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#020210" },
+  container: { flex: 1, backgroundColor: COLORS.spaceDark },
   content: { alignItems: "center", paddingBottom: 40 },
 
   // Star area
@@ -418,22 +474,22 @@ const styles = StyleSheet.create({
   // Name
   nameBlock: { alignItems: "center", marginBottom: 28, paddingHorizontal: 20 },
   starName: {
-    color: "#FFD700",
+    color: COLORS.gold,
     fontSize: 32,
     fontWeight: "bold",
-    letterSpacing: 2,
+    letterSpacing: 2.5,
     textAlign: "center",
     textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 20,
+    textShadowRadius: 25,
   },
   nameDivider: {
     width: 60,
     height: 1,
-    backgroundColor: "rgba(255,215,0,0.3)",
+    backgroundColor: COLORS.goldBorder,
     marginVertical: 10,
   },
   registrationLabel: {
-    color: "rgba(255,215,0,0.5)",
+    color: COLORS.goldDim,
     fontSize: 11,
     letterSpacing: 4,
     fontWeight: "bold",
@@ -442,23 +498,21 @@ const styles = StyleSheet.create({
   // Info
   infoSection: { width: W - 40, gap: 10 },
   infoCard: {
-    borderRadius: 14,
+    ...GLASS_CARD,
     padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
   },
   infoCardLabel: {
-    color: "#6b7280",
+    color: COLORS.textMuted,
     fontSize: 9,
     letterSpacing: 2,
     fontWeight: "bold",
     marginBottom: 6,
   },
   infoCardValue: {
-    color: "#FFD700",
+    color: COLORS.gold,
     fontSize: 18,
     fontWeight: "bold",
-    fontFamily: "monospace",
+    fontFamily: FONTS.mono,
     letterSpacing: 2,
   },
   coordGrid: {
@@ -485,8 +539,8 @@ const styles = StyleSheet.create({
 
   // Footer
   footer: { alignItems: "center", marginTop: 28, gap: 4 },
-  footerBrand: { color: "#FFD700", fontSize: 16, fontWeight: "bold", letterSpacing: 2 },
-  footerUrl: { color: "#4b5563", fontSize: 12 },
+  footerBrand: { color: COLORS.gold, fontSize: 16, fontWeight: "bold", letterSpacing: 2 },
+  footerUrl: { color: COLORS.textMuted, fontSize: 12 },
 
   // Back button
   backBtn: {
@@ -496,12 +550,12 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: COLORS.surfaceGlass,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: COLORS.surfaceGlassBorder,
     zIndex: 10,
   },
-  backText: { color: "#fff", fontSize: 18, fontWeight: "300" },
+  backText: { color: COLORS.white, fontSize: 18, fontWeight: "300" },
 });

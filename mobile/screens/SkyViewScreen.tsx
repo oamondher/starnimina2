@@ -19,6 +19,7 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
 import { SKY_CATALOG, CatalogStar } from "../skyCatalog";
 import { playTap, playSuccess, playTwinkle } from "../sounds";
+import { COLORS, GRADIENTS, GLASS_CARD, FONTS, NEBULA_PATCHES } from "../theme";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "SkyView">;
@@ -157,6 +158,42 @@ export default function SkyViewScreen({ navigation, route }: Props) {
   const starModalScale = useRef(new Animated.Value(0)).current;
   const starModalOpacity = useRef(new Animated.Value(0)).current;
 
+  // Reticle ring rotation animation
+  const reticleRotation = useRef(new Animated.Value(0)).current;
+
+  // Twinkle animation for very bright stars (mag < 0.5)
+  const twinkleAnim = useRef(new Animated.Value(1)).current;
+
+  /* ── Start reticle + twinkle animations once ── */
+  useEffect(() => {
+    // Reticle outer ring slow spin
+    Animated.loop(
+      Animated.timing(reticleRotation, {
+        toValue: 1,
+        duration: 8000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    ).start();
+    // Twinkle pulse for very bright stars
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(twinkleAnim, {
+          toValue: 0.5,
+          duration: 1200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(twinkleAnim, {
+          toValue: 1,
+          duration: 1200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    ).start();
+  }, []);
+
   /* ── Permissions ── */
   useEffect(() => {
     (async () => {
@@ -221,15 +258,35 @@ export default function SkyViewScreen({ navigation, route }: Props) {
     if (!hasTarget) return;
     Animated.loop(
       Animated.sequence([
-        Animated.timing(targetPulse, { toValue: 1.3, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(targetPulse, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
+        Animated.timing(targetPulse, {
+          toValue: 1.3,
+          duration: 1000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(targetPulse, {
+          toValue: 1,
+          duration: 1000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
     ).start();
     Animated.loop(
       Animated.sequence([
-        Animated.timing(targetGlow, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(targetGlow, { toValue: 0, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
+        Animated.timing(targetGlow, {
+          toValue: 1,
+          duration: 1500,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(targetGlow, {
+          toValue: 0,
+          duration: 1500,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
     ).start();
   }, [hasTarget]);
 
@@ -314,15 +371,32 @@ export default function SkyViewScreen({ navigation, route }: Props) {
     starModalScale.setValue(0.5);
     starModalOpacity.setValue(0);
     Animated.parallel([
-      Animated.spring(starModalScale, { toValue: 1, tension: 80, friction: 8, useNativeDriver: true }),
-      Animated.timing(starModalOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+      Animated.spring(starModalScale, {
+        toValue: 1,
+        tension: 80,
+        friction: 8,
+        useNativeDriver: true,
+      }),
+      Animated.timing(starModalOpacity, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }),
     ]).start();
   }, []);
 
   const closeModal = useCallback(() => {
     Animated.parallel([
-      Animated.timing(starModalScale, { toValue: 0.8, duration: 150, useNativeDriver: true }),
-      Animated.timing(starModalOpacity, { toValue: 0, duration: 150, useNativeDriver: true }),
+      Animated.timing(starModalScale, {
+        toValue: 0.8,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(starModalOpacity, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
     ]).start(() => setSelectedStar(null));
   }, []);
 
@@ -344,26 +418,76 @@ export default function SkyViewScreen({ navigation, route }: Props) {
 
   const compassDir = compassLabel(deviceAz);
 
+  // Reticle rotation interpolation
+  const reticleSpin = reticleRotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "360deg"],
+  });
+
   return (
     <View style={styles.container}>
       <StatusBar hidden />
 
-      {/* Deep space background */}
+      {/* ══════ Deep space background ══════ */}
       <LinearGradient
-        colors={["#020210", "#060620", "#0a0a30", "#060615"]}
+        colors={[...GRADIENTS.skyView]}
         style={StyleSheet.absoluteFill}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
       />
 
-      {/* Subtle grid lines */}
+      {/* Nebula patches */}
+      {NEBULA_PATCHES.map((patch, i) => (
+        <View
+          key={`neb${i}`}
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: patch.x * W,
+            top: patch.y * H,
+            width: patch.w * W,
+            height: patch.h * H,
+            borderRadius: (patch.h * H) / 2,
+            backgroundColor: patch.color,
+            opacity: patch.opacity,
+          }}
+        />
+      ))}
+
+      {/* ══════ Scope rings (replaces grid) ══════ */}
       <View style={styles.gridContainer} pointerEvents="none">
+        {/* Very subtle grid lines */}
         {[0.25, 0.5, 0.75].map((f) => (
           <View key={`h${f}`} style={[styles.gridLine, styles.gridH, { top: H * f }]} />
         ))}
         {[0.25, 0.5, 0.75].map((f) => (
           <View key={`v${f}`} style={[styles.gridLine, styles.gridV, { left: W * f }]} />
         ))}
+        {/* Concentric scope circles */}
+        <View
+          style={[
+            styles.scopeRing,
+            {
+              width: 200,
+              height: 200,
+              borderRadius: 100,
+              left: W / 2 - 100,
+              top: H / 2 - 100,
+            },
+          ]}
+        />
+        <View
+          style={[
+            styles.scopeRing,
+            {
+              width: 400,
+              height: 400,
+              borderRadius: 200,
+              left: W / 2 - 200,
+              top: H / 2 - 200,
+            },
+          ]}
+        />
       </View>
 
       {/* Horizon line */}
@@ -389,6 +513,11 @@ export default function SkyViewScreen({ navigation, route }: Props) {
         const bright = star.mag < 1.5;
         const veryBright = star.mag < 0.5;
 
+        // Glow sizes
+        const farGlowSize = star.displaySize * (veryBright ? 8 : bright ? 5 : 3);
+        const innerGlowSize = star.displaySize * (veryBright ? 4 : bright ? 3 : 1.8);
+        const spikeLen = star.displaySize * (veryBright ? 7 : 5);
+
         return (
           <TouchableOpacity
             key={star.id}
@@ -402,57 +531,102 @@ export default function SkyViewScreen({ navigation, route }: Props) {
               },
             ]}
           >
-            {/* Outer glow for bright stars */}
+            {/* Far outer glow – large, very low opacity */}
+            <View
+              style={{
+                position: "absolute",
+                width: farGlowSize,
+                height: farGlowSize,
+                borderRadius: farGlowSize / 2,
+                backgroundColor: star.color,
+                opacity: veryBright ? 0.1 : bright ? 0.06 : 0.04,
+                left: 20 - farGlowSize / 2,
+                top: 20 - farGlowSize / 2,
+              }}
+            />
+            {/* Inner glow – medium size, slightly more opacity */}
             {bright && (
               <View
-                style={[
-                  styles.starGlow,
-                  {
-                    width: star.displaySize * (veryBright ? 6 : 4),
-                    height: star.displaySize * (veryBright ? 6 : 4),
-                    borderRadius: star.displaySize * 3,
-                    backgroundColor: star.color,
-                    opacity: veryBright ? 0.15 : 0.08,
-                    left: 20 - (star.displaySize * (veryBright ? 3 : 2)),
-                    top: 20 - (star.displaySize * (veryBright ? 3 : 2)),
-                  },
-                ]}
+                style={{
+                  position: "absolute",
+                  width: innerGlowSize,
+                  height: innerGlowSize,
+                  borderRadius: innerGlowSize / 2,
+                  backgroundColor: star.color,
+                  opacity: veryBright ? 0.2 : 0.12,
+                  left: 20 - innerGlowSize / 2,
+                  top: 20 - innerGlowSize / 2,
+                }}
               />
             )}
-            {/* Diffraction spikes for very bright stars */}
-            {veryBright && (
+            {/* Diffraction spikes for bright stars (mag < 1.5) — H, V, diag45, diag-45 */}
+            {bright && (
               <>
+                {/* Horizontal spike */}
                 <View
                   style={[
                     styles.spike,
-                    styles.spikeH,
                     {
-                      width: star.displaySize * 5,
-                      left: 20 - star.displaySize * 2.5,
+                      width: spikeLen,
+                      height: 1,
+                      left: 20 - spikeLen / 2,
                       top: 19.5,
                       backgroundColor: star.color,
+                      opacity: veryBright ? 0.25 : 0.12,
                     },
                   ]}
                 />
+                {/* Vertical spike */}
                 <View
                   style={[
                     styles.spike,
-                    styles.spikeV,
                     {
-                      height: star.displaySize * 5,
-                      top: 20 - star.displaySize * 2.5,
+                      height: spikeLen,
+                      width: 1,
+                      top: 20 - spikeLen / 2,
                       left: 19.5,
                       backgroundColor: star.color,
+                      opacity: veryBright ? 0.25 : 0.12,
+                    },
+                  ]}
+                />
+                {/* Diagonal 45° spike */}
+                <View
+                  style={[
+                    styles.spike,
+                    {
+                      width: spikeLen * 0.7,
+                      height: 1,
+                      left: 20 - (spikeLen * 0.7) / 2,
+                      top: 19.5,
+                      backgroundColor: star.color,
+                      opacity: veryBright ? 0.15 : 0.07,
+                      transform: [{ rotate: "45deg" }],
+                    },
+                  ]}
+                />
+                {/* Diagonal -45° spike */}
+                <View
+                  style={[
+                    styles.spike,
+                    {
+                      width: spikeLen * 0.7,
+                      height: 1,
+                      left: 20 - (spikeLen * 0.7) / 2,
+                      top: 19.5,
+                      backgroundColor: star.color,
+                      opacity: veryBright ? 0.15 : 0.07,
+                      transform: [{ rotate: "-45deg" }],
                     },
                   ]}
                 />
               </>
             )}
-            {/* Star dot */}
-            <View
-              style={[
-                styles.starDot,
-                {
+            {/* Core dot — sharp bright center, with twinkle for very bright */}
+            {veryBright ? (
+              <Animated.View
+                style={{
+                  position: "absolute",
                   width: star.displaySize,
                   height: star.displaySize,
                   borderRadius: star.displaySize / 2,
@@ -461,9 +635,29 @@ export default function SkyViewScreen({ navigation, route }: Props) {
                   top: 20 - star.displaySize / 2,
                   shadowColor: star.color,
                   shadowRadius: star.displaySize * 2,
-                },
-              ]}
-            />
+                  shadowOpacity: 1,
+                  shadowOffset: { width: 0, height: 0 },
+                  elevation: 3,
+                  opacity: twinkleAnim,
+                }}
+              />
+            ) : (
+              <View
+                style={[
+                  styles.starDot,
+                  {
+                    width: star.displaySize,
+                    height: star.displaySize,
+                    borderRadius: star.displaySize / 2,
+                    backgroundColor: star.color,
+                    left: 20 - star.displaySize / 2,
+                    top: 20 - star.displaySize / 2,
+                    shadowColor: star.color,
+                    shadowRadius: star.displaySize * 2,
+                  },
+                ]}
+              />
+            )}
             {/* Label for bright stars */}
             {star.mag < 2.0 && (
               <Text
@@ -489,38 +683,38 @@ export default function SkyViewScreen({ navigation, route }: Props) {
         style={[styles.hudTop, { opacity: fadeIn, transform: [{ translateY: hudSlide }] }]}
         pointerEvents="box-none"
       >
-        {/* Compass */}
+        {/* Compass – glassmorphism */}
         <View style={styles.compassContainer}>
-          <LinearGradient
-            colors={["rgba(0,0,0,0.6)", "rgba(0,0,0,0.3)"]}
-            style={styles.compassBg}
-          >
+          <View style={styles.compassBg}>
             <Text style={styles.compassDir}>{compassDir}</Text>
             <Text style={styles.compassDeg}>{Math.round(deviceAz)}°</Text>
-          </LinearGradient>
+          </View>
         </View>
 
         {/* Back button */}
         <TouchableOpacity
           style={styles.backBtn}
-          onPress={() => { playTap(); navigation.goBack(); }}
+          onPress={() => {
+            playTap();
+            navigation.goBack();
+          }}
         >
           <Text style={styles.backText}>✕</Text>
         </TouchableOpacity>
       </Animated.View>
 
-      {/* Bottom HUD */}
+      {/* Bottom HUD – Telemetry Bar */}
       <Animated.View
         style={[styles.hudBottom, { opacity: fadeIn }]}
         pointerEvents="none"
       >
         <LinearGradient
-          colors={["transparent", "rgba(0,0,0,0.7)"]}
+          colors={[...GRADIENTS.hudFade]}
           style={styles.hudBottomGrad}
         >
           <View style={styles.hudRow}>
             <View style={styles.hudItem}>
-              <Text style={styles.hudLabel}>ALT</Text>
+              <Text style={styles.hudLabel}>ALTITUDE</Text>
               <Text style={styles.hudValue}>{Math.round(deviceAlt)}°</Text>
             </View>
             <View style={styles.hudDivider} />
@@ -530,7 +724,7 @@ export default function SkyViewScreen({ navigation, route }: Props) {
             </View>
             <View style={styles.hudDivider} />
             <View style={styles.hudItem}>
-              <Text style={styles.hudLabel}>FOV</Text>
+              <Text style={styles.hudLabel}>FIELD OF VIEW</Text>
               <Text style={styles.hudValue}>{FOV}°</Text>
             </View>
           </View>
@@ -538,11 +732,26 @@ export default function SkyViewScreen({ navigation, route }: Props) {
         </LinearGradient>
       </Animated.View>
 
-      {/* Crosshair */}
-      <View style={styles.crosshair} pointerEvents="none">
-        <View style={[styles.crosshairLine, styles.crosshairH]} />
-        <View style={[styles.crosshairLine, styles.crosshairV]} />
-        <View style={styles.crosshairDot} />
+      {/* ══════ Reticle – Gold Targeting Ring ══════ */}
+      <View style={styles.reticleContainer} pointerEvents="none">
+        {/* Rotating outer arc segments (4 arcs mimicking dashed circle) */}
+        <Animated.View
+          style={[styles.reticleOuter, { transform: [{ rotate: reticleSpin }] }]}
+        >
+          {/* Top arc */}
+          <View style={[styles.reticleArc, styles.reticleArcTop]} />
+          {/* Right arc */}
+          <View style={[styles.reticleArc, styles.reticleArcRight]} />
+          {/* Bottom arc */}
+          <View style={[styles.reticleArc, styles.reticleArcBottom]} />
+          {/* Left arc */}
+          <View style={[styles.reticleArc, styles.reticleArcLeft]} />
+        </Animated.View>
+        {/* Inner crosshair – thin lines */}
+        <View style={styles.reticleCrosshairH} />
+        <View style={styles.reticleCrosshairV} />
+        {/* Center dot */}
+        <View style={styles.reticleDot} />
       </View>
 
       {/* ═══ Target Star Guide ═══ */}
@@ -562,9 +771,12 @@ export default function SkyViewScreen({ navigation, route }: Props) {
                 style={[
                   styles.targetOuterRing,
                   {
-                    borderColor: targetLocked ? "#4ade80" : "#FFD700",
+                    borderColor: targetLocked ? "#4ade80" : COLORS.gold,
                     transform: [{ scale: targetPulse }],
-                    opacity: targetGlow.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.7] }),
+                    opacity: targetGlow.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.3, 0.7],
+                    }),
                   },
                 ]}
               />
@@ -572,36 +784,92 @@ export default function SkyViewScreen({ navigation, route }: Props) {
               <View
                 style={[
                   styles.targetInnerCircle,
-                  { borderColor: targetLocked ? "#4ade80" : "#FFD700" },
+                  { borderColor: targetLocked ? "#4ade80" : COLORS.gold },
                 ]}
               />
               {/* Center dot */}
               <View
                 style={[
                   styles.targetDot,
-                  { backgroundColor: targetLocked ? "#4ade80" : "#FFD700" },
+                  { backgroundColor: targetLocked ? "#4ade80" : COLORS.gold },
                 ]}
               />
               {/* Corner marks */}
-              <View style={[styles.targetCorner, { top: -4, left: -4, borderTopWidth: 2, borderLeftWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
-              <View style={[styles.targetCorner, { top: -4, right: -4, borderTopWidth: 2, borderRightWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
-              <View style={[styles.targetCorner, { bottom: -4, left: -4, borderBottomWidth: 2, borderLeftWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
-              <View style={[styles.targetCorner, { bottom: -4, right: -4, borderBottomWidth: 2, borderRightWidth: 2, borderColor: targetLocked ? "#4ade80" : "#FFD700" }]} />
+              <View
+                style={[
+                  styles.targetCorner,
+                  {
+                    top: -4,
+                    left: -4,
+                    borderTopWidth: 2,
+                    borderLeftWidth: 2,
+                    borderColor: targetLocked ? "#4ade80" : COLORS.gold,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.targetCorner,
+                  {
+                    top: -4,
+                    right: -4,
+                    borderTopWidth: 2,
+                    borderRightWidth: 2,
+                    borderColor: targetLocked ? "#4ade80" : COLORS.gold,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.targetCorner,
+                  {
+                    bottom: -4,
+                    left: -4,
+                    borderBottomWidth: 2,
+                    borderLeftWidth: 2,
+                    borderColor: targetLocked ? "#4ade80" : COLORS.gold,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.targetCorner,
+                  {
+                    bottom: -4,
+                    right: -4,
+                    borderBottomWidth: 2,
+                    borderRightWidth: 2,
+                    borderColor: targetLocked ? "#4ade80" : COLORS.gold,
+                  },
+                ]}
+              />
               {/* Star name label */}
-              <Text style={[styles.targetLabel, { color: targetLocked ? "#4ade80" : "#FFD700" }]}>
+              <Text
+                style={[
+                  styles.targetLabel,
+                  { color: targetLocked ? "#4ade80" : COLORS.gold },
+                ]}
+              >
                 {highlightName ?? "Your Star"}
               </Text>
             </View>
           )}
 
-          {/* Direction guide overlay */}
+          {/* Direction guide overlay – glassmorphism gradient */}
           <View style={styles.guideOverlay} pointerEvents="none">
             <LinearGradient
-              colors={["rgba(0,0,0,0.7)", "rgba(0,0,0,0.4)", "transparent"]}
+              colors={["rgba(13,17,23,0.85)", "rgba(13,17,23,0.5)", "transparent"]}
               style={styles.guideGradient}
             >
-              <Text style={styles.guideStarName}>🔭 {highlightName ?? "Your Star"}</Text>
-              <Text style={[styles.guideDirection, { color: targetLocked ? "#4ade80" : "#FFD700" }]}>
+              <Text style={styles.guideStarName}>
+                🔭 {highlightName ?? "Your Star"}
+              </Text>
+              <Text
+                style={[
+                  styles.guideDirection,
+                  { color: targetLocked ? "#4ade80" : COLORS.gold },
+                ]}
+              >
                 {targetInfo.guidance}
               </Text>
               <Text style={styles.guideDistance}>
@@ -619,7 +887,7 @@ export default function SkyViewScreen({ navigation, route }: Props) {
         </>
       )}
 
-      {/* ═══ Star Detail Modal ═══ */}
+      {/* ═══ Star Detail Modal – Glassmorphism Bottom Sheet ═══ */}
       {selectedStar && (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <TouchableOpacity
@@ -636,79 +904,106 @@ export default function SkyViewScreen({ navigation, route }: Props) {
               },
             ]}
           >
-            <LinearGradient
-              colors={["#0c0c28", "#08081a"]}
-              style={styles.modalGradient}
-            >
-              {/* Header */}
-              <View style={styles.modalHeader}>
-                <View style={styles.modalStarIcon}>
-                  <Text style={styles.modalStarEmoji}>✦</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.modalName}>{selectedStar.name}</Text>
-                  <Text style={styles.modalConstellation}>{selectedStar.constellation}</Text>
-                </View>
-                <TouchableOpacity onPress={closeModal} style={styles.modalCloseBtn}>
-                  <Text style={styles.modalCloseText}>✕</Text>
-                </TouchableOpacity>
+            {/* Header */}
+            <View style={styles.modalHeader}>
+              <View style={styles.modalStarIcon}>
+                <Text style={styles.modalStarEmoji}>✦</Text>
               </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalName}>{selectedStar.name}</Text>
+                <Text style={styles.modalConstellation}>
+                  {selectedStar.constellation}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={closeModal} style={styles.modalCloseBtn}>
+                <Text style={styles.modalCloseText}>✕</Text>
+              </TouchableOpacity>
+            </View>
 
-              <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
-                {/* Coordinates section */}
-                <Text style={styles.sectionTitle}>⌖ COORDINATES</Text>
-                <View style={styles.coordGrid}>
-                  <View style={styles.coordBox}>
-                    <Text style={styles.coordLabel}>Right Ascension</Text>
-                    <Text style={styles.coordValue}>{raToHMS(selectedStar.ra)}</Text>
-                    <Text style={styles.coordSub}>{selectedStar.ra.toFixed(4)}h</Text>
-                  </View>
-                  <View style={styles.coordBox}>
-                    <Text style={styles.coordLabel}>Declination</Text>
-                    <Text style={styles.coordValue}>{decToDMS(selectedStar.dec)}</Text>
-                    <Text style={styles.coordSub}>{selectedStar.dec.toFixed(4)}°</Text>
-                  </View>
-                </View>
-
-                {/* Alt/Az */}
-                <View style={styles.coordGrid}>
-                  <View style={styles.coordBox}>
-                    <Text style={styles.coordLabel}>Altitude</Text>
-                    <Text style={styles.coordValue}>{selectedStar.alt.toFixed(1)}°</Text>
-                  </View>
-                  <View style={styles.coordBox}>
-                    <Text style={styles.coordLabel}>Azimuth</Text>
-                    <Text style={styles.coordValue}>{selectedStar.az.toFixed(1)}°</Text>
-                  </View>
-                </View>
-
-                {/* Properties section */}
-                <Text style={styles.sectionTitle}>◈ PROPERTIES</Text>
-                <View style={styles.propList}>
-                  <PropRow label="Magnitude" value={selectedStar.mag.toFixed(2)} />
-                  <PropRow label="Spectral Type" value={selectedStar.spect} />
-                  {selectedStar.dist > 0 && (
-                    <PropRow label="Distance" value={`${selectedStar.dist.toFixed(1)} pc`} />
-                  )}
-                  {selectedStar.dist > 0 && (
-                    <PropRow
-                      label="Light-years"
-                      value={`${(selectedStar.dist * 3.2616).toFixed(0)} ly`}
-                    />
-                  )}
-                  <PropRow label="Constellation" value={selectedStar.constellation} />
-                </View>
-
-                {/* Color indicator */}
-                <View style={styles.colorRow}>
-                  <Text style={styles.colorLabel}>Star Color</Text>
-                  <View style={[styles.colorSwatch, { backgroundColor: selectedStar.color }]} />
-                  <Text style={[styles.colorText, { color: selectedStar.color }]}>
-                    {selectedStar.spect}
+            <ScrollView
+              style={styles.modalScroll}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Coordinates section */}
+              <Text style={styles.sectionTitle}>⌖ COORDINATES</Text>
+              <View style={styles.coordGrid}>
+                <View style={styles.coordBox}>
+                  <Text style={styles.coordLabel}>Right Ascension</Text>
+                  <Text style={styles.coordValue}>
+                    {raToHMS(selectedStar.ra)}
+                  </Text>
+                  <Text style={styles.coordSub}>
+                    {selectedStar.ra.toFixed(4)}h
                   </Text>
                 </View>
-              </ScrollView>
-            </LinearGradient>
+                <View style={styles.coordBox}>
+                  <Text style={styles.coordLabel}>Declination</Text>
+                  <Text style={styles.coordValue}>
+                    {decToDMS(selectedStar.dec)}
+                  </Text>
+                  <Text style={styles.coordSub}>
+                    {selectedStar.dec.toFixed(4)}°
+                  </Text>
+                </View>
+              </View>
+
+              {/* Alt/Az */}
+              <View style={styles.coordGrid}>
+                <View style={styles.coordBox}>
+                  <Text style={styles.coordLabel}>Altitude</Text>
+                  <Text style={styles.coordValue}>
+                    {selectedStar.alt.toFixed(1)}°
+                  </Text>
+                </View>
+                <View style={styles.coordBox}>
+                  <Text style={styles.coordLabel}>Azimuth</Text>
+                  <Text style={styles.coordValue}>
+                    {selectedStar.az.toFixed(1)}°
+                  </Text>
+                </View>
+              </View>
+
+              {/* Properties section */}
+              <Text style={styles.sectionTitle}>◈ PROPERTIES</Text>
+              <View style={styles.propList}>
+                <PropRow label="Magnitude" value={selectedStar.mag.toFixed(2)} />
+                <PropRow label="Spectral Type" value={selectedStar.spect} />
+                {selectedStar.dist > 0 && (
+                  <PropRow
+                    label="Distance"
+                    value={`${selectedStar.dist.toFixed(1)} pc`}
+                  />
+                )}
+                {selectedStar.dist > 0 && (
+                  <PropRow
+                    label="Light-years"
+                    value={`${(selectedStar.dist * 3.2616).toFixed(0)} ly`}
+                  />
+                )}
+                <PropRow label="Constellation" value={selectedStar.constellation} />
+              </View>
+
+              {/* Color indicator with glow shadow */}
+              <View style={styles.colorRow}>
+                <Text style={styles.colorLabel}>Star Color</Text>
+                <View
+                  style={[
+                    styles.colorSwatch,
+                    {
+                      backgroundColor: selectedStar.color,
+                      shadowColor: selectedStar.color,
+                      shadowOpacity: 0.9,
+                      shadowRadius: 8,
+                      shadowOffset: { width: 0, height: 0 },
+                      elevation: 6,
+                    },
+                  ]}
+                />
+                <Text style={[styles.colorText, { color: selectedStar.color }]}>
+                  {selectedStar.spect}
+                </Text>
+              </View>
+            </ScrollView>
           </Animated.View>
         </View>
       )}
@@ -733,13 +1028,13 @@ function PropRow({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#020210",
+    backgroundColor: COLORS.spaceDark,
   },
 
   /* ── Loading ── */
   loadingContainer: {
     flex: 1,
-    backgroundColor: "#020210",
+    backgroundColor: COLORS.spaceDark,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -749,8 +1044,8 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: 30,
     borderWidth: 2,
-    borderColor: "rgba(255,215,0,0.3)",
-    borderTopColor: "#FFD700",
+    borderColor: COLORS.goldVeryDim,
+    borderTopColor: COLORS.gold,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
@@ -760,32 +1055,37 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 1.5,
-    borderColor: "rgba(255,215,0,0.15)",
-    borderBottomColor: "rgba(255,215,0,0.6)",
+    borderColor: "rgba(255,184,0,0.12)",
+    borderBottomColor: COLORS.goldDim,
   },
   loadingText: {
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 16,
     fontWeight: "600",
     letterSpacing: 1,
   },
   loadingSubtext: {
-    color: "rgba(255,255,255,0.4)",
+    color: COLORS.textDim,
     fontSize: 12,
     marginTop: 8,
     letterSpacing: 0.5,
   },
 
-  /* ── Grid ── */
+  /* ── Grid / Scope Rings ── */
   gridContainer: {
     ...StyleSheet.absoluteFillObject,
   },
   gridLine: {
     position: "absolute",
-    backgroundColor: "rgba(255,255,255,0.03)",
+    backgroundColor: "rgba(255,255,255,0.015)",
   },
   gridH: { left: 0, right: 0, height: 1 },
   gridV: { top: 0, bottom: 0, width: 1 },
+  scopeRing: {
+    position: "absolute",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.025)",
+  },
 
   /* ── Horizon ── */
   horizonLine: {
@@ -811,9 +1111,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
   },
-  starGlow: {
-    position: "absolute",
-  },
   starDot: {
     position: "absolute",
     shadowOpacity: 1,
@@ -822,10 +1119,7 @@ const styles = StyleSheet.create({
   },
   spike: {
     position: "absolute",
-    opacity: 0.15,
   },
-  spikeH: { height: 1 },
-  spikeV: { width: 1 },
   starLabel: {
     position: "absolute",
     fontSize: 9,
@@ -835,39 +1129,85 @@ const styles = StyleSheet.create({
     width: 100,
   },
 
-  /* ── Crosshair ── */
-  crosshair: {
+  /* ── Reticle (Targeting Ring) ── */
+  reticleContainer: {
     position: "absolute",
-    left: W / 2 - 15,
-    top: H / 2 - 15,
-    width: 30,
-    height: 30,
+    left: W / 2 - 30,
+    top: H / 2 - 30,
+    width: 60,
+    height: 60,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  crosshairLine: {
+  reticleOuter: {
     position: "absolute",
-    backgroundColor: "rgba(255,215,0,0.25)",
+    width: 60,
+    height: 60,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  crosshairH: {
-    left: 0,
-    right: 0,
-    top: 14.5,
-    height: 1,
+  reticleArc: {
+    position: "absolute",
+    borderColor: COLORS.gold,
   },
-  crosshairV: {
+  reticleArcTop: {
     top: 0,
-    bottom: 0,
-    left: 14.5,
-    width: 1,
+    left: 20,
+    borderTopWidth: 1.5,
+    borderTopColor: COLORS.gold,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    width: 20,
+    height: 10,
   },
-  crosshairDot: {
+  reticleArcRight: {
+    top: 20,
+    right: 0,
+    borderRightWidth: 1.5,
+    borderRightColor: COLORS.gold,
+    borderTopRightRadius: 30,
+    borderBottomRightRadius: 30,
+    width: 10,
+    height: 20,
+  },
+  reticleArcBottom: {
+    bottom: 0,
+    left: 20,
+    borderBottomWidth: 1.5,
+    borderBottomColor: COLORS.gold,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    width: 20,
+    height: 10,
+  },
+  reticleArcLeft: {
+    top: 20,
+    left: 0,
+    borderLeftWidth: 1.5,
+    borderLeftColor: COLORS.gold,
+    borderTopLeftRadius: 30,
+    borderBottomLeftRadius: 30,
+    width: 10,
+    height: 20,
+  },
+  reticleCrosshairH: {
     position: "absolute",
-    left: 13,
-    top: 13,
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.5)",
+    width: 30,
+    height: 0.5,
+    backgroundColor: "rgba(255,184,0,0.35)",
+  },
+  reticleCrosshairV: {
+    position: "absolute",
+    height: 30,
+    width: 0.5,
+    backgroundColor: "rgba(255,184,0,0.35)",
+  },
+  reticleDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: COLORS.gold,
+    opacity: 0.9,
   },
 
   /* ── HUD Top ── */
@@ -892,36 +1232,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
+    backgroundColor: COLORS.surfaceGlass,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceGlassBorder,
+    borderRadius: 20,
   },
   compassDir: {
-    color: "#FFD700",
+    color: COLORS.gold,
     fontSize: 20,
     fontWeight: "bold",
     letterSpacing: 1,
   },
   compassDeg: {
-    color: "rgba(255,255,255,0.5)",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "500",
+    fontFamily: FONTS.mono,
     fontVariant: ["tabular-nums"],
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: COLORS.surfaceGlass,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: COLORS.surfaceGlassBorder,
   },
   backText: {
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 18,
     fontWeight: "300",
   },
 
-  /* ── HUD Bottom ── */
+  /* ── HUD Bottom – Telemetry Bar ── */
   hudBottom: {
     position: "absolute",
     bottom: 0,
@@ -932,6 +1277,8 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === "android" ? 20 : 40,
     paddingTop: 40,
     paddingHorizontal: 24,
+    borderTopWidth: 0.5,
+    borderTopColor: "rgba(255,255,255,0.06)",
   },
   hudRow: {
     flexDirection: "row",
@@ -939,34 +1286,37 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  hudItem: { alignItems: "center", minWidth: 70 },
+  hudItem: {
+    alignItems: "center",
+    flex: 1,
+  },
   hudLabel: {
-    color: "rgba(255,215,0,0.6)",
-    fontSize: 9,
+    color: COLORS.goldDim,
+    fontSize: 8,
     fontWeight: "700",
     letterSpacing: 2,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   hudValue: {
-    color: "#fff",
-    fontSize: 18,
+    color: COLORS.white,
+    fontSize: 20,
     fontWeight: "bold",
+    fontFamily: FONTS.mono,
     fontVariant: ["tabular-nums"],
   },
   hudDivider: {
-    width: 1,
+    width: 0.5,
     height: 30,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    marginHorizontal: 20,
+    backgroundColor: "rgba(255,255,255,0.08)",
   },
   hudHint: {
-    color: "rgba(255,255,255,0.3)",
+    color: COLORS.textDim,
     fontSize: 11,
     textAlign: "center",
     letterSpacing: 0.5,
   },
 
-  /* ── Star Modal ── */
+  /* ── Star Modal – Glassmorphism Bottom Sheet ── */
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.5)",
@@ -979,17 +1329,14 @@ const styles = StyleSheet.create({
     maxHeight: H * 0.55,
     borderRadius: 20,
     overflow: "hidden",
+    backgroundColor: "rgba(13,17,23,0.85)",
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.15)",
-    shadowColor: "#FFD700",
-    shadowOpacity: 0.15,
+    borderColor: "rgba(255,255,255,0.12)",
+    shadowColor: COLORS.gold,
+    shadowOpacity: 0.12,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 0 },
     elevation: 10,
-  },
-  modalGradient: {
-    flex: 1,
-    borderRadius: 20,
   },
   modalHeader: {
     flexDirection: "row",
@@ -997,30 +1344,30 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.05)",
+    borderBottomColor: COLORS.divider,
   },
   modalStarIcon: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "rgba(255,215,0,0.1)",
+    backgroundColor: COLORS.goldSurface,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.2)",
+    borderColor: COLORS.goldBorder,
     alignItems: "center",
     justifyContent: "center",
   },
   modalStarEmoji: {
     fontSize: 20,
-    color: "#FFD700",
+    color: COLORS.gold,
   },
   modalName: {
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 20,
     fontWeight: "bold",
     letterSpacing: 0.5,
   },
   modalConstellation: {
-    color: "rgba(255,215,0,0.6)",
+    color: COLORS.goldDim,
     fontSize: 12,
     marginTop: 2,
   },
@@ -1028,12 +1375,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: COLORS.surfaceGlass,
     alignItems: "center",
     justifyContent: "center",
   },
   modalCloseText: {
-    color: "rgba(255,255,255,0.5)",
+    color: COLORS.textSecondary,
     fontSize: 16,
   },
   modalScroll: {
@@ -1043,7 +1390,7 @@ const styles = StyleSheet.create({
 
   /* ── Sections ── */
   sectionTitle: {
-    color: "rgba(255,215,0,0.5)",
+    color: COLORS.gold,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 3,
@@ -1057,12 +1404,14 @@ const styles = StyleSheet.create({
   },
   coordBox: {
     flex: 1,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: COLORS.surfaceGlass,
     borderRadius: 10,
     padding: 10,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceGlassBorder,
   },
   coordLabel: {
-    color: "rgba(255,255,255,0.35)",
+    color: COLORS.textMuted,
     fontSize: 9,
     fontWeight: "600",
     letterSpacing: 1,
@@ -1070,14 +1419,16 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   coordValue: {
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: "bold",
+    fontFamily: FONTS.mono,
     fontVariant: ["tabular-nums"],
   },
   coordSub: {
-    color: "rgba(255,255,255,0.25)",
+    color: COLORS.textDim,
     fontSize: 10,
+    fontFamily: FONTS.mono,
     fontVariant: ["tabular-nums"],
     marginTop: 2,
   },
@@ -1091,16 +1442,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.03)",
+    borderBottomColor: COLORS.dividerLight,
   },
   propLabel: {
-    color: "rgba(255,255,255,0.4)",
+    color: COLORS.textMuted,
     fontSize: 13,
   },
   propValue: {
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 13,
     fontWeight: "600",
+    fontFamily: FONTS.mono,
     fontVariant: ["tabular-nums"],
   },
 
@@ -1113,11 +1465,13 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    backgroundColor: "rgba(255,255,255,0.03)",
+    backgroundColor: COLORS.surfaceGlass,
     borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceGlassBorder,
   },
   colorLabel: {
-    color: "rgba(255,255,255,0.4)",
+    color: COLORS.textMuted,
     fontSize: 12,
     flex: 1,
   },
@@ -1126,11 +1480,12 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: "rgba(255,255,255,0.15)",
   },
   colorText: {
     fontSize: 13,
     fontWeight: "bold",
+    fontFamily: FONTS.mono,
     letterSpacing: 0.5,
   },
 
@@ -1160,7 +1515,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    shadowColor: "#FFD700",
+    shadowColor: COLORS.gold,
     shadowOpacity: 1,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
@@ -1197,7 +1552,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   guideStarName: {
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 16,
     fontWeight: "bold",
     letterSpacing: 1,
@@ -1210,12 +1565,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   guideDistance: {
-    color: "rgba(255,255,255,0.5)",
+    color: COLORS.textSecondary,
     fontSize: 11,
+    fontFamily: FONTS.mono,
     letterSpacing: 0.5,
   },
   guideBelowHorizon: {
-    color: "#f87171",
+    color: COLORS.rose,
     fontSize: 12,
     marginTop: 6,
     fontWeight: "600",

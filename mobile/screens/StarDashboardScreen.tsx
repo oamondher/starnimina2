@@ -22,6 +22,7 @@ import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
 import { playSuccess, playTap, playTwinkle } from "../sounds";
+import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "StarDashboard">;
@@ -297,6 +298,12 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      {/* Deep space gradient background */}
+      <LinearGradient
+        colors={[COLORS.spaceDark, COLORS.spaceMid, COLORS.spaceDeep]}
+        style={[StyleSheet.absoluteFill, { zIndex: -1 }]}
+      />
+
       {/* Star visual */}
       <Animated.View style={[styles.starVisual, { transform: [{ scale: starScale }] }]}>
         <Animated.View
@@ -328,19 +335,19 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
 
       {/* ═══ SECTION 1: Coordinates ═══ */}
       <Animated.View style={{ opacity: sectionAnims[0].opacity, transform: [{ translateY: sectionAnims[0].y }] }}>
-        <LinearGradient colors={["rgba(20,20,50,0.8)", "rgba(10,10,30,0.9)"]} style={styles.section}>
+        <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={styles.section}>
           <Text style={styles.sectionTitle}>⊕ Star Coordinates</Text>
           <Text style={styles.sectionHint}>Tap any coordinate to learn what it means</Text>
           <View style={styles.coordRow}>
             <TouchableOpacity onPress={() => showCoordExplanation("ra")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-              <LinearGradient colors={["rgba(0,0,0,0.4)", "rgba(0,0,0,0.2)"]} style={styles.coordBox}>
+              <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
                 <Text style={styles.coordLabel}>RIGHT ASCENSION ⓘ</Text>
                 <Text style={styles.coordValue}>{raToHMS(data.star.ra)}</Text>
                 <Text style={styles.coordSub}>{data.star.ra.toFixed(4)}h</Text>
               </LinearGradient>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => showCoordExplanation("dec")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-              <LinearGradient colors={["rgba(0,0,0,0.4)", "rgba(0,0,0,0.2)"]} style={styles.coordBox}>
+              <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
                 <Text style={styles.coordLabel}>DECLINATION ⓘ</Text>
                 <Text style={styles.coordValue}>{decToDMS(data.star.dec)}</Text>
                 <Text style={styles.coordSub}>{data.star.dec.toFixed(4)}°</Text>
@@ -354,16 +361,16 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
               <Text style={[styles.sectionHint, { marginTop: 12 }]}>Live position from your location</Text>
               <View style={styles.coordRow}>
                 <TouchableOpacity onPress={() => showCoordExplanation("alt")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-                  <LinearGradient colors={["rgba(0,0,0,0.4)", "rgba(0,0,0,0.2)"]} style={styles.coordBox}>
+                  <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
                     <Text style={styles.coordLabel}>ALTITUDE ⓘ</Text>
-                    <Text style={[styles.coordValue, { color: currentAltAz.alt > 0 ? "#4ade80" : "#f87171" }]}>
+                    <Text style={[styles.coordValue, { color: currentAltAz.alt > 0 ? COLORS.emerald : COLORS.rose }]}>
                       {currentAltAz.alt.toFixed(1)}°
                     </Text>
                     <Text style={styles.coordSub}>{currentAltAz.alt > 0 ? "Above horizon" : "Below horizon"}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => showCoordExplanation("az")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-                  <LinearGradient colors={["rgba(0,0,0,0.4)", "rgba(0,0,0,0.2)"]} style={styles.coordBox}>
+                  <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
                     <Text style={styles.coordLabel}>AZIMUTH ⓘ</Text>
                     <Text style={styles.coordValue}>{currentAltAz.az.toFixed(1)}°</Text>
                     <Text style={styles.coordSub}>{compassLabel(currentAltAz.az)}</Text>
@@ -377,7 +384,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
 
       {/* ═══ SECTION 2: Registration Info ═══ */}
       <Animated.View style={{ opacity: sectionAnims[1].opacity, transform: [{ translateY: sectionAnims[1].y }] }}>
-        <LinearGradient colors={["rgba(255,215,0,0.06)", "rgba(10,10,30,0.8)"]} style={styles.section}>
+        <LinearGradient colors={[COLORS.goldSurface, COLORS.spaceDark]} style={styles.section}>
           <Text style={styles.sectionTitle}>📜 Registration</Text>
           <View style={styles.infoGrid}>
             <InfoRow icon="📅" label="Registration Date" value={new Date(data.registeredAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })} />
@@ -400,7 +407,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
 
       {/* ═══ SECTION 3: Your Location ═══ */}
       <Animated.View style={{ opacity: sectionAnims[2].opacity, transform: [{ translateY: sectionAnims[2].y }] }}>
-        <LinearGradient colors={["rgba(20,50,20,0.3)", "rgba(10,10,30,0.8)"]} style={styles.section}>
+        <LinearGradient colors={[COLORS.emeraldSurface, COLORS.spaceDark]} style={styles.section}>
           <Text style={styles.sectionTitle}>📍 Your Location</Text>
           {loc ? (
             <View style={styles.infoGrid}>
@@ -416,7 +423,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
       {/* ═══ SECTION 4: Tonight Visibility ═══ */}
       <Animated.View style={{ opacity: sectionAnims[3].opacity, transform: [{ translateY: sectionAnims[3].y }] }}>
         <LinearGradient
-          colors={isVisible ? ["rgba(20,50,20,0.5)", "rgba(10,30,10,0.8)"] : ["rgba(50,20,20,0.3)", "rgba(30,10,10,0.8)"]}
+          colors={isVisible ? [COLORS.emeraldSurface, COLORS.spaceDark] : [COLORS.roseSurface, COLORS.spaceDark]}
           style={styles.section}
         >
           <Text style={styles.sectionTitle}>{isVisible ? "🟢" : "🔴"} Tonight Visibility</Text>
@@ -437,7 +444,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
               </Text>
               {isVisible && (
                 <Text style={styles.visDetailText}>
-                  💡 Look towards <Text style={{ color: "#FFD700", fontWeight: "bold" }}>{compassLabel(currentAltAz.az)}</Text>, about <Text style={{ color: "#FFD700", fontWeight: "bold" }}>{currentAltAz.alt.toFixed(0)}°</Text> above the horizon.
+                  💡 Look towards <Text style={{ color: COLORS.gold, fontWeight: "bold" }}>{compassLabel(currentAltAz.az)}</Text>, about <Text style={{ color: COLORS.gold, fontWeight: "bold" }}>{currentAltAz.alt.toFixed(0)}°</Text> above the horizon.
                 </Text>
               )}
             </View>
@@ -447,14 +454,14 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
             <View style={styles.riseInfo}>
               {riseInfo.riseTime && (
                 <Text style={styles.riseText}>
-                  🌅 Next rise: <Text style={{ color: "#4ade80", fontWeight: "bold" }}>
+                  🌅 Next rise: <Text style={{ color: COLORS.emerald, fontWeight: "bold" }}>
                     {riseInfo.riseTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </Text>
                 </Text>
               )}
               {riseInfo.setTime && (
                 <Text style={styles.riseText}>
-                  🌇 Sets at: <Text style={{ color: "#f87171", fontWeight: "bold" }}>
+                  🌇 Sets at: <Text style={{ color: COLORS.rose, fontWeight: "bold" }}>
                     {riseInfo.setTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </Text>
                 </Text>
@@ -466,7 +473,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
 
       {/* ═══ SECTION 5: Visibility Alert ═══ */}
       <Animated.View style={{ opacity: sectionAnims[4].opacity, transform: [{ translateY: sectionAnims[4].y }] }}>
-        <LinearGradient colors={["rgba(99,102,241,0.1)", "rgba(10,10,30,0.8)"]} style={styles.section}>
+        <LinearGradient colors={[COLORS.lavenderSurface, "rgba(10,10,30,0.8)"]} style={styles.section}>
           <View style={styles.notifyRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.sectionTitle}>🔔 Star Rise Alerts</Text>
@@ -477,11 +484,44 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
             <Switch
               value={notifyEnabled}
               onValueChange={toggleNotifications}
-              trackColor={{ false: "rgba(255,255,255,0.1)", true: "rgba(255,215,0,0.3)" }}
-              thumbColor={notifyEnabled ? "#FFD700" : "#6b7280"}
+              trackColor={{ false: "rgba(255,255,255,0.1)", true: COLORS.lavenderSurface }}
+              thumbColor={notifyEnabled ? COLORS.lavender : COLORS.textMuted}
             />
           </View>
         </LinearGradient>
+      </Animated.View>
+
+      {/* ═══ REGISTRATION CERTIFICATE ═══ */}
+      <Animated.View style={{ opacity: sectionAnims[5].opacity, transform: [{ translateY: sectionAnims[5].y }] }}>
+        <View style={styles.certSection}>
+          <View style={styles.certHeader}>
+            <Text style={styles.certTitle}>📜 CERTIFICATE</Text>
+            <View style={styles.certBadge}>
+              <Text style={styles.certBadgeText}>✓ SAVED</Text>
+            </View>
+          </View>
+          <View style={styles.certDivider} />
+          <View style={styles.certRow}>
+            <Text style={styles.certLabel}>Star Name</Text>
+            <Text style={styles.certValue}>{data.starName}</Text>
+          </View>
+          <View style={styles.certRow}>
+            <Text style={styles.certLabel}>Code</Text>
+            <Text style={styles.certValue}>{data.registrationCode}</Text>
+          </View>
+          <View style={styles.certRow}>
+            <Text style={styles.certLabel}>Coordinates</Text>
+            <Text style={styles.certValue}>{raToHMS(data.star.ra)} / {decToDMS(data.star.dec)}</Text>
+          </View>
+          <View style={styles.certRow}>
+            <Text style={styles.certLabel}>Registered</Text>
+            <Text style={styles.certValue}>{new Date(data.registeredAt).toLocaleDateString()}</Text>
+          </View>
+          <View style={styles.certDivider} />
+          <Text style={{ color: COLORS.textMuted, fontSize: 10, textAlign: "center", letterSpacing: 1, marginTop: 4 }}>
+            INTERNATIONAL STAR REGISTRY · STAR4YOU.TN
+          </Text>
+        </View>
       </Animated.View>
 
       {/* ═══ ACTION BUTTONS ═══ */}
@@ -500,7 +540,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
             }}
             activeOpacity={0.85}
           >
-            <LinearGradient colors={["#FFD700", "#FFA500"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.actionBtnGradient}>
+            <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.actionBtnGradient}>
               <Text style={styles.actionBtnEmoji}>🔭</Text>
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionBtnText}>Find in Sky</Text>
@@ -528,10 +568,10 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
           }}
           activeOpacity={0.85}
         >
-          <LinearGradient colors={["rgba(99,102,241,0.2)", "rgba(59,62,201,0.1)"]} style={styles.actionBtnGradient}>
+          <LinearGradient colors={[COLORS.lavenderSurface, "rgba(59,62,201,0.05)"]} style={styles.actionBtnGradient}>
             <Text style={styles.actionBtnEmoji}>🌐</Text>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.actionBtnText, { color: "#a5b4fc" }]}>3D Star View</Text>
+              <Text style={[styles.actionBtnText, { color: COLORS.lavender }]}>3D Star View</Text>
               <Text style={styles.actionBtnDesc}>See your star in 3D space</Text>
             </View>
           </LinearGradient>
@@ -551,10 +591,10 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
           }}
           activeOpacity={0.85}
         >
-          <LinearGradient colors={["rgba(16,185,129,0.15)", "rgba(16,185,129,0.05)"]} style={styles.actionBtnGradient}>
+          <LinearGradient colors={[COLORS.emeraldSurface, "rgba(16,185,129,0.03)"]} style={styles.actionBtnGradient}>
             <Text style={styles.actionBtnEmoji}>📷</Text>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.actionBtnText, { color: "#34d399" }]}>AR Camera Mode</Text>
+              <Text style={[styles.actionBtnText, { color: COLORS.emerald }]}>AR Camera Mode</Text>
               <Text style={styles.actionBtnDesc}>Use camera to locate your star</Text>
             </View>
           </LinearGradient>
@@ -586,86 +626,104 @@ function InfoRow({ icon, label, value }: { icon: string; label: string; value: s
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#060612" },
+  container: { flex: 1, backgroundColor: COLORS.spaceDark },
   content: { padding: 20, paddingBottom: 40, alignItems: "center" },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#060612", gap: 12 },
-  loadingText: { color: "#9ca3af", fontSize: 14, marginTop: 8 },
-  errorText: { color: "#f87171", fontSize: 15, textAlign: "center", padding: 24 },
+  centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.spaceDark, gap: 12 },
+  loadingText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 8 },
+  errorText: { color: COLORS.rose, fontSize: 15, textAlign: "center", padding: 24 },
 
   // Star visual
   starVisual: { width: 140, height: 140, alignItems: "center", justifyContent: "center", marginTop: 10, marginBottom: 10 },
-  glowOuter: { position: "absolute", width: 130, height: 130, borderRadius: 65, backgroundColor: "#FFD700" },
-  glowInner: { position: "absolute", width: 70, height: 70, borderRadius: 35, backgroundColor: "#FFD700" },
+  glowOuter: { position: "absolute", width: 130, height: 130, borderRadius: 65, backgroundColor: COLORS.gold },
+  glowInner: { position: "absolute", width: 70, height: 70, borderRadius: 35, backgroundColor: COLORS.gold },
   starDot: {
-    width: 20, height: 20, borderRadius: 10, backgroundColor: "#FFD700",
-    shadowColor: "#FFD700", shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 20,
+    width: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.gold,
+    shadowColor: COLORS.gold, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 20,
   },
 
   // Header
   header: { alignItems: "center", marginBottom: 20, width: "100%" },
-  starName: { color: "#FFD700", fontSize: 28, fontWeight: "bold", textAlign: "center", marginBottom: 6 },
-  dedicatedTo: { color: "#d1d5db", fontSize: 15, marginBottom: 8 },
+  starName: { color: COLORS.gold, fontSize: 28, fontWeight: "bold", textAlign: "center", marginBottom: 6, letterSpacing: 2.5 },
+  dedicatedTo: { color: COLORS.textPrimary, fontSize: 15, marginBottom: 8 },
   codeBadge: {
-    backgroundColor: "rgba(255,215,0,0.08)", borderRadius: 20,
+    ...GLASS_CARD_GOLD, borderRadius: 20,
     paddingHorizontal: 16, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(255,215,0,0.2)",
   },
-  registrationCode: { color: "#FFD700", fontFamily: "monospace", fontSize: 13, letterSpacing: 2 },
+  registrationCode: { color: COLORS.gold, fontFamily: FONTS.mono, fontSize: 13, letterSpacing: 2 },
 
-  // Sections
+  // Sections – glassmorphism
   section: {
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
-    borderRadius: 18, padding: 18, marginBottom: 14, width: W - 40,
+    ...GLASS_CARD,
+    padding: 18, marginBottom: 14, width: W - 40,
   },
-  sectionTitle: { color: "#FFD700", fontWeight: "bold", fontSize: 14, marginBottom: 4, letterSpacing: 1 },
-  sectionHint: { color: "#6b7280", fontSize: 10, marginBottom: 10, letterSpacing: 0.5 },
+  sectionTitle: { color: COLORS.gold, fontWeight: "bold", fontSize: 13, marginBottom: 4, letterSpacing: 2 },
+  sectionHint: { color: COLORS.textMuted, fontSize: 10, marginBottom: 10, letterSpacing: 0.5 },
 
   // Coordinates
   coordRow: { flexDirection: "row", gap: 10, marginBottom: 4 },
   coordBoxTouch: { flex: 1 },
   coordBox: {
     borderRadius: 12, padding: 14,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.05)",
+    backgroundColor: COLORS.surfaceGlass,
+    borderWidth: 1, borderColor: COLORS.surfaceGlassBorder,
   },
-  coordLabel: { color: "#6b7280", fontSize: 9, marginBottom: 6, letterSpacing: 1.5, fontWeight: "bold" },
-  coordValue: { color: "#fff", fontFamily: "monospace", fontSize: 15, fontWeight: "bold" },
-  coordSub: { color: "rgba(255,255,255,0.3)", fontSize: 10, fontFamily: "monospace", marginTop: 2 },
+  coordLabel: { color: COLORS.textMuted, fontSize: 9, marginBottom: 6, letterSpacing: 1.5, fontWeight: "bold" },
+  coordValue: { color: COLORS.white, fontFamily: FONTS.mono, fontSize: 15, fontWeight: "bold" },
+  coordSub: { color: COLORS.textDim, fontSize: 10, fontFamily: FONTS.mono, marginTop: 2 },
 
   // Info grid
   infoGrid: { gap: 2 },
   infoRow: {
     flexDirection: "row", alignItems: "center",
     paddingVertical: 8, borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.04)", gap: 10,
+    borderBottomColor: COLORS.dividerLight, gap: 10,
   },
   infoIcon: { fontSize: 14, width: 22, textAlign: "center" },
-  infoLabel: { color: "#6b7280", fontSize: 13, flex: 1 },
-  infoValue: { color: "#e5e7eb", fontSize: 13, fontWeight: "bold", maxWidth: "50%", textAlign: "right" },
-  infoText: { color: "#6b7280", fontSize: 13 },
+  infoLabel: { color: COLORS.textMuted, fontSize: 13, flex: 1 },
+  infoValue: { color: COLORS.textPrimary, fontSize: 13, fontWeight: "bold", fontFamily: FONTS.mono, maxWidth: "50%", textAlign: "right" },
+  infoText: { color: COLORS.textMuted, fontSize: 13 },
 
   // Visibility
   visibilityBadge: {
     alignSelf: "flex-start", paddingHorizontal: 16, paddingVertical: 8,
     borderRadius: 20, marginVertical: 8,
   },
-  visibleBadge: { backgroundColor: "rgba(74,222,128,0.15)", borderWidth: 1, borderColor: "rgba(74,222,128,0.3)" },
-  notVisibleBadge: { backgroundColor: "rgba(248,113,113,0.1)", borderWidth: 1, borderColor: "rgba(248,113,113,0.2)" },
+  visibleBadge: { backgroundColor: COLORS.emeraldSurface, borderWidth: 1, borderColor: COLORS.emeraldDim },
+  notVisibleBadge: { backgroundColor: COLORS.roseSurface, borderWidth: 1, borderColor: "rgba(251,113,133,0.2)" },
   visibilityText: { fontSize: 14, fontWeight: "bold", letterSpacing: 1 },
-  visibleText: { color: "#4ade80" },
-  notVisibleText: { color: "#f87171" },
+  visibleText: { color: COLORS.emerald },
+  notVisibleText: { color: COLORS.rose },
   visibilityDetails: { marginTop: 8, gap: 4 },
-  visDetailText: { color: "#9ca3af", fontSize: 13, lineHeight: 20 },
+  visDetailText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20 },
   riseInfo: { marginTop: 10, gap: 4 },
-  riseText: { color: "#9ca3af", fontSize: 13, lineHeight: 20 },
+  riseText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20 },
 
-  // Notification
+  // Notification – lavender accent
   notifyRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  notifyDesc: { color: "#6b7280", fontSize: 12, marginTop: 4, lineHeight: 18 },
+  notifyDesc: { color: COLORS.textMuted, fontSize: 12, marginTop: 4, lineHeight: 18 },
+
+  // Registration Certificate
+  certSection: {
+    borderWidth: 2, borderColor: COLORS.goldBorder, borderRadius: 18,
+    padding: 20, marginBottom: 14, width: W - 40,
+    backgroundColor: COLORS.goldSurface,
+  },
+  certHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  certTitle: { color: COLORS.gold, fontSize: 14, fontWeight: "bold", letterSpacing: 2 },
+  certBadge: {
+    backgroundColor: COLORS.goldVeryDim, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
+    borderWidth: 1, borderColor: COLORS.goldBorder,
+  },
+  certBadgeText: { color: COLORS.gold, fontSize: 10, fontWeight: "bold", letterSpacing: 2 },
+  certDivider: { width: "100%", height: 1, backgroundColor: COLORS.goldBorder, marginVertical: 10 },
+  certRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
+  certLabel: { color: COLORS.textMuted, fontSize: 12 },
+  certValue: { color: COLORS.gold, fontSize: 12, fontWeight: "bold", fontFamily: FONTS.mono, letterSpacing: 1 },
 
   // Action buttons
   actionBtn: {
-    marginBottom: 12, borderRadius: 18, overflow: "hidden",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
+    marginBottom: 12, overflow: "hidden",
+    ...GLASS_CARD,
     elevation: 5, width: W - 40,
   },
   actionBtnGradient: {
@@ -673,15 +731,15 @@ const styles = StyleSheet.create({
     paddingVertical: 18, paddingHorizontal: 20, gap: 14,
   },
   actionBtnEmoji: { fontSize: 28 },
-  actionBtnText: { color: "#000", fontWeight: "bold", fontSize: 16 },
+  actionBtnText: { color: COLORS.spaceDark, fontWeight: "bold", fontSize: 16 },
   actionBtnDesc: { color: "rgba(0,0,0,0.5)", fontSize: 11, marginTop: 2 },
 
   // Footer
   siteUrl: {
     marginTop: 16, paddingVertical: 10, paddingHorizontal: 24,
-    borderRadius: 20, backgroundColor: "rgba(255,215,0,0.06)",
-    borderWidth: 1, borderColor: "rgba(255,215,0,0.15)",
+    borderRadius: 20, backgroundColor: COLORS.goldSurface,
+    borderWidth: 1, borderColor: COLORS.goldBorder,
   },
-  siteUrlText: { color: "#FFD700", fontSize: 14, fontWeight: "600" },
-  copyright: { color: "#374151", fontSize: 11, marginTop: 12, textAlign: "center" },
+  siteUrlText: { color: COLORS.gold, fontSize: 14, fontWeight: "600" },
+  copyright: { color: COLORS.textMuted, fontSize: 11, marginTop: 12, textAlign: "center" },
 });

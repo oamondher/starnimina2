@@ -10,6 +10,7 @@ import SkyViewScreen from "./screens/SkyViewScreen";
 import ARFinderScreen from "./screens/ARFinderScreen";
 import ExploreScreen from "./screens/ExploreScreen";
 import DemoDetailScreen from "./screens/DemoDetailScreen";
+import { COLORS } from "./theme";
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -44,10 +45,10 @@ export default function App() {
       <Stack.Navigator
         initialRouteName="Splash"
         screenOptions={{
-          headerStyle: { backgroundColor: "#060612" },
-          headerTintColor: "#fff",
+          headerStyle: { backgroundColor: COLORS.spaceDark },
+          headerTintColor: COLORS.white,
           headerTitleStyle: { fontWeight: "bold" },
-          cardStyle: { backgroundColor: "#060612" },
+          cardStyle: { backgroundColor: COLORS.spaceDark },
           gestureEnabled: true,
         }}
       >
@@ -59,7 +60,7 @@ export default function App() {
         <Stack.Screen
           name="ARFinder"
           component={ARFinderScreen}
-          options={{ title: "AR Star Finder", headerTransparent: true, headerTintColor: "#FFD700" }}
+          options={{ title: "AR Star Finder", headerTransparent: true, headerTintColor: COLORS.gold }}
         />
         <Stack.Screen name="Explore" component={ExploreScreen} options={{ title: "✨ Explore Stars" }} />
         <Stack.Screen name="DemoDetail" component={DemoDetailScreen} options={{ title: "Star Details" }} />

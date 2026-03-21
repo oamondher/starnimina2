@@ -19,6 +19,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
+import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
 
 type Props = { navigation: StackNavigationProp<RootStackParamList, "FindStar"> };
 
@@ -301,7 +302,7 @@ export default function FindStarScreen({ navigation }: Props) {
     >
       {/* Sky gradient */}
       <LinearGradient
-        colors={["#010209", "#040818", "#030612", "#02040c", "#060a14"]}
+        colors={[COLORS.spaceDark, "#080C15", COLORS.spaceMid, "#070B14", COLORS.spaceDeep]}
         locations={[0, 0.15, 0.4, 0.7, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -354,7 +355,7 @@ export default function FindStarScreen({ navigation }: Props) {
             activeOpacity={0.85}
           >
             <LinearGradient
-              colors={loading ? ["#9ca3af", "#6b7280"] : ["#FFD700", "#FFA500"]}
+              colors={loading ? [COLORS.textSecondary, COLORS.textMuted] : [...GRADIENTS.goldBtn]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.buttonGradient}
@@ -397,7 +398,7 @@ export default function FindStarScreen({ navigation }: Props) {
             activeOpacity={0.85}
           >
             <LinearGradient
-              colors={["#0a0a3e", "#0d1b4e"]}
+              colors={[COLORS.spaceMid, COLORS.spaceDeep]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.exploreBtnGradient}
@@ -432,7 +433,7 @@ export default function FindStarScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#060612" },
+  container: { flex: 1, backgroundColor: COLORS.spaceDark },
   content: { padding: 24, paddingTop: 60, paddingBottom: 40 },
 
   // Scanner
@@ -444,14 +445,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
   },
   scannerFrame: { width: 250, height: 250, borderRadius: 8 },
-  scannerCorner: { position: "absolute", width: 40, height: 40, borderColor: "#FFD700" },
-  scannerText: { color: "#fff", fontSize: 14, marginTop: 24, textAlign: "center" },
+  scannerCorner: { position: "absolute", width: 40, height: 40, borderColor: COLORS.gold },
+  scannerText: { color: COLORS.white, fontSize: 14, marginTop: 24, textAlign: "center" },
   scannerCloseBtn: {
     marginTop: 32, paddingVertical: 12, paddingHorizontal: 32,
-    backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 30,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    backgroundColor: COLORS.surfaceGlass, borderRadius: 30,
+    borderWidth: 1, borderColor: COLORS.surfaceGlassBorder,
   },
-  scannerCloseText: { color: "#fff", fontSize: 15, fontWeight: "600" },
+  scannerCloseText: { color: COLORS.white, fontSize: 15, fontWeight: "600" },
 
   // Logo
   logoWrap: { alignItems: "center", marginBottom: 24 },
@@ -459,16 +460,18 @@ const styles = StyleSheet.create({
 
   // Title
   title: {
-    fontFamily: "Playfair-Bold",
-    color: "#FFD700",
+    color: COLORS.gold,
     fontSize: 30,
+    fontWeight: "bold",
     textAlign: "center",
     marginBottom: 10,
-    letterSpacing: 1,
+    letterSpacing: 2,
+    textShadowColor: COLORS.goldDim,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
   },
   subtitle: {
-    fontFamily: "Playfair-Regular",
-    color: "#9ca3af",
+    color: COLORS.textSecondary,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
@@ -477,31 +480,29 @@ const styles = StyleSheet.create({
 
   // Input
   inputWrap: {
+    ...GLASS_CARD_GOLD,
     marginBottom: 16,
-    borderRadius: 18,
     padding: 18,
-    borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.15)",
-    backgroundColor: "rgba(255,215,0,0.03)",
   },
   inputLabel: {
-    fontFamily: "SpaceMono",
-    color: "#6b7280",
+    fontFamily: FONTS.mono,
+    color: COLORS.textMuted,
     fontSize: 10,
     letterSpacing: 2,
     marginBottom: 8,
+    fontWeight: "bold",
   },
   input: {
     backgroundColor: "rgba(0,0,0,0.3)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: COLORS.surfaceGlassBorder,
     borderRadius: 12,
     paddingHorizontal: 18,
     paddingVertical: 16,
-    color: "#fff",
+    color: COLORS.white,
     fontSize: 20,
     letterSpacing: 3,
-    fontFamily: "SpaceMono",
+    fontFamily: FONTS.mono,
     textAlign: "center",
   },
 
@@ -509,19 +510,18 @@ const styles = StyleSheet.create({
   button: { marginBottom: 16, borderRadius: 50, overflow: "hidden", elevation: 6 },
   buttonDisabled: { opacity: 0.7 },
   buttonGradient: { paddingVertical: 18, alignItems: "center", justifyContent: "center" },
-  buttonText: { fontFamily: "Playfair-SemiBold", color: "#000", fontSize: 17 },
+  buttonText: { color: COLORS.spaceDark, fontSize: 17, fontWeight: "bold", letterSpacing: 1 },
 
   divider: { flexDirection: "row", alignItems: "center", marginVertical: 16, gap: 12 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.08)" },
-  dividerText: { fontFamily: "SpaceMono", color: "#4b5563", fontSize: 10, letterSpacing: 4 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: COLORS.divider },
+  dividerText: { fontFamily: FONTS.mono, color: COLORS.textMuted, fontSize: 10, letterSpacing: 4 },
 
   scanButton: {
+    ...GLASS_CARD,
     marginBottom: 8,
-    borderRadius: 18,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(99,102,241,0.2)",
-    backgroundColor: "rgba(99,102,241,0.06)",
+    borderColor: COLORS.lavenderBorder,
+    backgroundColor: COLORS.lavenderSurface,
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 18,
@@ -529,14 +529,13 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   scanBtnEmoji: { fontSize: 28 },
-  scanBtnTitle: { fontFamily: "Playfair-SemiBold", color: "#fff", fontSize: 15 },
-  scanBtnDesc: { color: "rgba(160,160,210,0.6)", fontSize: 12, marginTop: 2 },
+  scanBtnTitle: { color: COLORS.white, fontSize: 15, fontWeight: "600" },
+  scanBtnDesc: { color: COLORS.lavenderDim, fontSize: 12, marginTop: 2 },
 
   exploreButton: {
-    borderRadius: 18,
+    ...GLASS_CARD,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(100,100,255,0.2)",
+    borderColor: COLORS.lavenderBorder,
     elevation: 5,
   },
   exploreBtnGradient: {
@@ -547,26 +546,23 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   exploreBtnEmoji: { fontSize: 32 },
-  exploreBtnTitle: { fontFamily: "Playfair-SemiBold", color: "#fff", fontSize: 16 },
-  exploreBtnDesc: { color: "rgba(180,180,255,0.5)", fontSize: 12, marginTop: 2 },
-  exploreBtnArrow: { color: "rgba(180,180,255,0.5)", fontSize: 20 },
+  exploreBtnTitle: { color: COLORS.white, fontSize: 16, fontWeight: "600" },
+  exploreBtnDesc: { color: COLORS.lavenderDim, fontSize: 12, marginTop: 2 },
+  exploreBtnArrow: { color: COLORS.lavenderDim, fontSize: 20 },
 
   // Hint
   hint: {
-    borderRadius: 18,
+    ...GLASS_CARD_GOLD,
     padding: 18,
     marginTop: 24,
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.1)",
-    backgroundColor: "rgba(255,215,0,0.03)",
   },
-  hintTitle: { fontFamily: "Playfair-SemiBold", color: "#FFD700", marginBottom: 8, fontSize: 14 },
-  hintText: { color: "#6b7280", fontSize: 13, lineHeight: 20 },
-  hintCode: { fontFamily: "SpaceMono", color: "#FFD700" },
+  hintTitle: { color: COLORS.gold, marginBottom: 8, fontSize: 14, fontWeight: "bold" },
+  hintText: { color: COLORS.textMuted, fontSize: 13, lineHeight: 20 },
+  hintCode: { fontFamily: FONTS.mono, color: COLORS.gold },
 
   // Footer
   footer: { alignItems: "center", marginTop: 8, gap: 6 },
-  footerText: { color: "#4b5563", fontSize: 13 },
-  footerLink: { fontFamily: "Playfair-SemiBold", color: "#FFD700", fontSize: 14 },
+  footerText: { color: COLORS.textMuted, fontSize: 13 },
+  footerLink: { color: COLORS.gold, fontSize: 14, fontWeight: "bold" },
 });
