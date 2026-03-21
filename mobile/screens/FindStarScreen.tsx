@@ -20,6 +20,7 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
 import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
+import { isDemoCode, DEMO_CODE } from "../demoMode";
 
 type Props = { navigation: StackNavigationProp<RootStackParamList, "FindStar"> };
 
@@ -204,6 +205,11 @@ export default function FindStarScreen({ navigation }: Props) {
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
       Alert.alert("Enter Code", "Please enter your star registration code.");
+      return;
+    }
+    // Demo mode — bypass API
+    if (isDemoCode(trimmed)) {
+      navigation.navigate("StarDashboard", { code: DEMO_CODE });
       return;
     }
     setLoading(true);
@@ -411,6 +417,57 @@ export default function FindStarScreen({ navigation }: Props) {
               <Text style={styles.exploreBtnArrow}>→</Text>
             </LinearGradient>
           </TouchableOpacity>
+
+          {/* Explore Famous Stars — available to everyone */}
+          <TouchableOpacity
+            style={[styles.exploreButton, { marginTop: 12 }]}
+            onPress={() => navigation.navigate("Explore")}
+            activeOpacity={0.85}
+          >
+            <LinearGradient
+              colors={[COLORS.goldSurface, "rgba(255,184,0,0.02)"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.exploreBtnGradient}
+            >
+              <Text style={styles.exploreBtnEmoji}>✨</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.exploreBtnTitle}>Explore Famous Stars</Text>
+                <Text style={styles.exploreBtnDesc}>Sirius, Polaris, Betelgeuse & more — no code needed</Text>
+              </View>
+              <Text style={styles.exploreBtnArrow}>→</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          {/* Star Facts & Constellation Guide — available to everyone */}
+          <TouchableOpacity
+            style={[styles.exploreButton, { marginTop: 12 }]}
+            onPress={() => navigation.navigate("StarFacts")}
+            activeOpacity={0.85}
+          >
+            <LinearGradient
+              colors={["rgba(232,121,249,0.08)", "rgba(232,121,249,0.02)"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.exploreBtnGradient}
+            >
+              <Text style={styles.exploreBtnEmoji}>💡</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.exploreBtnTitle}>Star Facts & Guide</Text>
+                <Text style={styles.exploreBtnDesc}>Daily facts & constellation guide</Text>
+              </View>
+              <Text style={styles.exploreBtnArrow}>→</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          {/* Demo code hint */}
+          <View style={[styles.hint, { marginTop: 24, borderColor: COLORS.lavenderBorder, backgroundColor: COLORS.lavenderSurface }]}>
+            <Text style={[styles.hintTitle, { color: COLORS.lavender }]}>🧪 Demo Mode</Text>
+            <Text style={styles.hintText}>
+              Want to try the full experience? Enter the code:{"\n"}
+              <Text style={[styles.hintCode, { color: COLORS.lavender }]}>DEMO-2026</Text>
+            </Text>
+          </View>
 
           {/* Hint */}
           <View style={styles.hint}>

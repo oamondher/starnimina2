@@ -23,6 +23,7 @@ import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
 import { playSuccess, playTap, playTwinkle } from "../sounds";
 import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
+import { isDemoCode, DEMO_LOOKUP_RESPONSE } from "../demoMode";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "StarDashboard">;
@@ -176,6 +177,14 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
 
   // Fetch star data
   useEffect(() => {
+    // Demo mode — use local mock data
+    if (isDemoCode(code)) {
+      setData(DEMO_LOOKUP_RESPONSE as any);
+      playSuccess();
+      runEntranceAnimations();
+      setLoading(false);
+      return;
+    }
     fetch(`${API_BASE}/api/lookup?code=${encodeURIComponent(code)}`)
       .then((r) => r.json())
       .then((d) => {
@@ -596,6 +605,52 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
             <View style={{ flex: 1 }}>
               <Text style={[styles.actionBtnText, { color: COLORS.emerald }]}>AR Camera Mode</Text>
               <Text style={styles.actionBtnDesc}>Use camera to locate your star</Text>
+            </View>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        {/* Downloads — Certificate, Map, Card */}
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => {
+            playTap();
+            navigation.navigate("Downloads", {
+              starName: data.starName,
+              registrationCode: data.registrationCode,
+              registeredAt: data.registeredAt,
+              ra: data.star.ra,
+              dec: data.star.dec,
+              mag: data.star.mag,
+              constellation: data.star.constellation,
+              spect: data.star.spect,
+              dedicatedTo: data.dedicatedTo,
+            });
+          }}
+          activeOpacity={0.85}
+        >
+          <LinearGradient colors={[COLORS.goldSurface, "rgba(255,184,0,0.03)"]} style={styles.actionBtnGradient}>
+            <Text style={styles.actionBtnEmoji}>📥</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.actionBtnText, { color: COLORS.gold }]}>Downloads</Text>
+              <Text style={styles.actionBtnDesc}>Certificate, Star Map & Star Card</Text>
+            </View>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        {/* Star Facts */}
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => {
+            playTap();
+            navigation.navigate("StarFacts");
+          }}
+          activeOpacity={0.85}
+        >
+          <LinearGradient colors={["rgba(232,121,249,0.08)", "rgba(232,121,249,0.02)"]} style={styles.actionBtnGradient}>
+            <Text style={styles.actionBtnEmoji}>💡</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.actionBtnText, { color: "#E879F9" }]}>Star Facts & Guide</Text>
+              <Text style={styles.actionBtnDesc}>Daily facts & constellation guide</Text>
             </View>
           </LinearGradient>
         </TouchableOpacity>

@@ -14,6 +14,7 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
 import { DEMO_STARS, DemoStar } from "../demoStars";
 import { playTap, playTwinkle } from "../sounds";
+import { COLORS, GRADIENTS, GLASS_CARD, FONTS } from "../theme";
 
 type Props = { navigation: StackNavigationProp<RootStackParamList, "Explore"> };
 
@@ -106,7 +107,7 @@ function StarCard({ star, index, navigation }: { star: DemoStar; index: number; 
         }}
       >
         <LinearGradient
-          colors={["rgba(20,20,50,0.9)", "rgba(10,10,30,0.95)"]}
+          colors={[COLORS.surfaceGlass, COLORS.spaceDark]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.card}
@@ -201,7 +202,7 @@ export default function ExploreScreen({ navigation }: Props) {
 
       {/* Upsell */}
       <LinearGradient
-        colors={["rgba(255,215,0,0.08)", "rgba(255,215,0,0.02)"]}
+        colors={[COLORS.goldSurface, "rgba(255,184,0,0.02)"]}
         style={styles.upsell}
       >
         <Text style={styles.upsellEmoji}>⭐</Text>
@@ -218,34 +219,32 @@ export default function ExploreScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#060612" },
+  container: { flex: 1, backgroundColor: COLORS.spaceDark },
   content: { paddingBottom: 40 },
 
   header: { alignItems: "center", paddingTop: 20, paddingHorizontal: 24, paddingBottom: 20 },
   headerEmoji: { fontSize: 48, marginBottom: 8 },
-  headerTitle: { color: "#FFD700", fontSize: 26, fontWeight: "bold", textAlign: "center", marginBottom: 8 },
-  headerSubtitle: { color: "#9ca3af", fontSize: 14, textAlign: "center", lineHeight: 21 },
+  headerTitle: { color: COLORS.gold, fontSize: 26, fontWeight: "bold", textAlign: "center", marginBottom: 8, letterSpacing: 1 },
+  headerSubtitle: { color: COLORS.textSecondary, fontSize: 14, textAlign: "center", lineHeight: 21 },
 
   tip: {
     marginHorizontal: 20,
     marginBottom: 20,
-    backgroundColor: "rgba(99,102,241,0.1)",
+    backgroundColor: COLORS.lavenderSurface,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "rgba(99,102,241,0.2)",
+    borderColor: COLORS.lavenderBorder,
   },
-  tipText: { color: "#a5b4fc", fontSize: 13, textAlign: "center", lineHeight: 19 },
+  tipText: { color: COLORS.lavender, fontSize: 13, textAlign: "center", lineHeight: 19 },
 
   starList: { paddingHorizontal: 16, gap: 12 },
 
   card: {
+    ...GLASS_CARD,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 18,
     padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
     gap: 14,
     overflow: "hidden",
   },
@@ -257,11 +256,11 @@ const styles = StyleSheet.create({
   },
 
   cardInfo: { flex: 1, gap: 3 },
-  cardName: { fontSize: 18, fontWeight: "bold" },
-  cardProper: { color: "#6b7280", fontSize: 12, fontStyle: "italic" },
+  cardName: { fontSize: 18, fontWeight: "bold", letterSpacing: 0.5 },
+  cardProper: { color: COLORS.textMuted, fontSize: 12, fontStyle: "italic" },
   cardMeta: { flexDirection: "row", gap: 10, marginTop: 4 },
-  cardMetaText: { color: "#9ca3af", fontSize: 11 },
-  cardArrow: { color: "#4b5563", fontSize: 28, fontWeight: "300" },
+  cardMetaText: { color: COLORS.textSecondary, fontSize: 11, fontFamily: FONTS.mono },
+  cardArrow: { color: COLORS.textMuted, fontSize: 28, fontWeight: "300" },
 
   upsell: {
     marginHorizontal: 16,
@@ -270,18 +269,18 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.15)",
+    borderColor: COLORS.goldBorder,
   },
   upsellEmoji: { fontSize: 36, marginBottom: 8 },
-  upsellTitle: { color: "#FFD700", fontSize: 20, fontWeight: "bold", marginBottom: 8 },
-  upsellText: { color: "#9ca3af", fontSize: 13, textAlign: "center", lineHeight: 20, marginBottom: 16 },
+  upsellTitle: { color: COLORS.gold, fontSize: 20, fontWeight: "bold", marginBottom: 8, letterSpacing: 1 },
+  upsellText: { color: COLORS.textSecondary, fontSize: 13, textAlign: "center", lineHeight: 20, marginBottom: 16 },
   upsellBtn: {
-    backgroundColor: "rgba(255,215,0,0.12)",
+    backgroundColor: COLORS.goldSurface,
     borderRadius: 30,
     paddingVertical: 12,
     paddingHorizontal: 28,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.3)",
+    borderColor: COLORS.goldBorder,
   },
-  upsellBtnText: { color: "#FFD700", fontWeight: "600", fontSize: 14 },
+  upsellBtnText: { color: COLORS.gold, fontWeight: "600", fontSize: 14 },
 });

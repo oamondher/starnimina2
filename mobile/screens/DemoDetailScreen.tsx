@@ -15,6 +15,7 @@ import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
 import { DEMO_STARS, DemoStar } from "../demoStars";
 import { playSuccess, playTap, playTwinkle } from "../sounds";
+import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "DemoDetail">;
@@ -189,7 +190,7 @@ export default function DemoDetailScreen({ navigation, route }: Props) {
 
       {/* Coordinates panel */}
       <Animated.View style={{ opacity: coordOpacity, transform: [{ translateX: coordSlide }] }}>
-        <LinearGradient colors={["rgba(20,20,50,0.8)", "rgba(10,10,30,0.9)"]} style={styles.coordPanel}>
+        <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={styles.coordPanel}>
           <Text style={styles.coordTitle}>⊕ STELLAR COORDINATES</Text>
           <View style={styles.coordGrid}>
             {[
@@ -212,7 +213,7 @@ export default function DemoDetailScreen({ navigation, route }: Props) {
 
       {/* Fun fact */}
       <Animated.View style={{ opacity: factOpacity, transform: [{ translateY: factY }] }}>
-        <LinearGradient colors={["rgba(255,215,0,0.06)", "rgba(255,215,0,0.02)"]} style={styles.factCard}>
+        <LinearGradient colors={[COLORS.goldSurface, "rgba(255,184,0,0.02)"]} style={styles.factCard}>
           <Text style={styles.factEmoji}>💡</Text>
           <Text style={styles.factTitle}>Fun Fact</Text>
           <Text style={styles.factText}>{star.funFact}</Text>
@@ -234,7 +235,7 @@ export default function DemoDetailScreen({ navigation, route }: Props) {
             });
           }}
         >
-          <LinearGradient colors={["#FFD700", "#FFA500"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.arBtnGradient}>
+          <LinearGradient colors={[...GRADIENTS.goldBtn]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.arBtnGradient}>
             <Text style={styles.arBtnEmoji}>🔭</Text>
             <Text style={styles.arBtnText}>Find {star.name} in the Sky (AR)</Text>
           </LinearGradient>
@@ -253,10 +254,10 @@ export default function DemoDetailScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#060612" },
+  container: { flex: 1, backgroundColor: COLORS.spaceDark },
   content: { paddingBottom: 40, alignItems: "center" },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#060612" },
-  error: { color: "#f87171", fontSize: 16 },
+  centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.spaceDark },
+  error: { color: COLORS.rose, fontSize: 16 },
 
   // Hero
   heroWrap: { width: 200, height: 200, alignItems: "center", justifyContent: "center", marginTop: 24, marginBottom: 8 },
@@ -272,50 +273,49 @@ const styles = StyleSheet.create({
 
   // Name
   nameSection: { alignItems: "center", paddingHorizontal: 24, marginBottom: 20 },
-  starName: { fontSize: 34, fontWeight: "bold", textAlign: "center", marginBottom: 4 },
-  properName: { color: "#6b7280", fontSize: 15, fontStyle: "italic", marginBottom: 10 },
-  badge: { backgroundColor: "rgba(255,215,0,0.1)", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(255,215,0,0.25)", marginBottom: 14 },
-  badgeText: { color: "#FFD700", fontSize: 11, fontWeight: "bold", letterSpacing: 2 },
-  description: { color: "#d1d5db", fontSize: 15, textAlign: "center", lineHeight: 23 },
+  starName: { fontSize: 34, fontWeight: "bold", textAlign: "center", marginBottom: 4, letterSpacing: 1.5 },
+  properName: { color: COLORS.textMuted, fontSize: 15, fontStyle: "italic", marginBottom: 10 },
+  badge: {
+    ...GLASS_CARD_GOLD,
+    paddingHorizontal: 16, paddingVertical: 6, marginBottom: 14,
+  },
+  badgeText: { color: COLORS.gold, fontSize: 11, fontWeight: "bold", letterSpacing: 2 },
+  description: { color: COLORS.textPrimary, fontSize: 15, textAlign: "center", lineHeight: 23 },
 
   // Coordinates
   coordPanel: {
+    ...GLASS_CARD,
     marginHorizontal: 16,
     marginBottom: 16,
-    borderRadius: 18,
     padding: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
   },
-  coordTitle: { color: "#FFD700", fontSize: 12, fontWeight: "bold", letterSpacing: 3, textAlign: "center", marginBottom: 16 },
+  coordTitle: { color: COLORS.gold, fontSize: 12, fontWeight: "bold", letterSpacing: 3, textAlign: "center", marginBottom: 16 },
   coordGrid: { gap: 10 },
   coordRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  coordIcon: { color: "#4b5563", fontSize: 16, width: 22, textAlign: "center" },
-  coordLabel: { color: "#6b7280", fontSize: 11, letterSpacing: 1, flex: 1 },
-  coordValue: { fontSize: 14, fontWeight: "bold", fontFamily: "monospace" },
+  coordIcon: { color: COLORS.textMuted, fontSize: 16, width: 22, textAlign: "center" },
+  coordLabel: { color: COLORS.textMuted, fontSize: 11, letterSpacing: 1, flex: 1 },
+  coordValue: { fontSize: 14, fontWeight: "bold", fontFamily: FONTS.mono },
 
   // Fun fact
   factCard: {
+    ...GLASS_CARD_GOLD,
     marginHorizontal: 16,
     marginBottom: 24,
-    borderRadius: 18,
     padding: 20,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.12)",
   },
   factEmoji: { fontSize: 28, marginBottom: 6 },
-  factTitle: { color: "#FFD700", fontSize: 14, fontWeight: "bold", marginBottom: 8, letterSpacing: 1 },
-  factText: { color: "#d1d5db", fontSize: 14, textAlign: "center", lineHeight: 22 },
+  factTitle: { color: COLORS.gold, fontSize: 14, fontWeight: "bold", marginBottom: 8, letterSpacing: 1 },
+  factText: { color: COLORS.textPrimary, fontSize: 14, textAlign: "center", lineHeight: 22 },
 
   // AR button
   arBtn: { marginHorizontal: 24, marginBottom: 16, borderRadius: 50, overflow: "hidden", elevation: 8 },
   arBtnGradient: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 18, paddingHorizontal: 24, gap: 10 },
   arBtnEmoji: { fontSize: 22 },
-  arBtnText: { color: "#000", fontWeight: "bold", fontSize: 16 },
+  arBtnText: { color: COLORS.spaceDark, fontWeight: "bold", fontSize: 16 },
 
   // Upsell
   upsell: { paddingHorizontal: 32, paddingTop: 8 },
-  upsellText: { color: "#6b7280", fontSize: 13, textAlign: "center", lineHeight: 20 },
-  upsellLink: { color: "#FFD700", fontWeight: "600" },
+  upsellText: { color: COLORS.textMuted, fontSize: 13, textAlign: "center", lineHeight: 20 },
+  upsellLink: { color: COLORS.gold, fontWeight: "600" },
 });

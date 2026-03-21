@@ -30,6 +30,15 @@
           "icon": "./assets/icon.png",
           "color": "#FFD700"
         }
+      ],
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Star4you to save your star certificate, map and card to your photo gallery.",
+          "savePhotosPermission": "Allow Star4you to save images to your gallery.",
+          "isAccessMediaLocationEnabled": true
+        }
       ]
     ],
     "android": {
@@ -54,9 +63,9 @@
     "extra": {
       "apiUrl": "https://star4you.tn",
       "eas": {
-        "projectId": "edba51b3-8347-4f02-800d-88f567d66988"
+        "projectId": "e1de2590-a953-4db7-94b6-3774c04c47fc"
       }
     },
-    "owner": "mondherouledahmed"
+    "owner": "mouledahmed"
   }
 }

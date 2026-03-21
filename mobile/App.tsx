@@ -10,6 +10,8 @@ import SkyViewScreen from "./screens/SkyViewScreen";
 import ARFinderScreen from "./screens/ARFinderScreen";
 import ExploreScreen from "./screens/ExploreScreen";
 import DemoDetailScreen from "./screens/DemoDetailScreen";
+import DownloadsScreen from "./screens/DownloadsScreen";
+import StarFactsScreen from "./screens/StarFactsScreen";
 import { COLORS } from "./theme";
 
 export type RootStackParamList = {
@@ -34,6 +36,18 @@ export type RootStackParamList = {
   ARFinder: { code: string; starName: string; ra: number; dec: number };
   Explore: undefined;
   DemoDetail: { starId: string };
+  Downloads: {
+    starName: string;
+    registrationCode: string;
+    registeredAt: string;
+    ra: number;
+    dec: number;
+    mag: number;
+    constellation: string | null;
+    spect: string | null;
+    dedicatedTo?: string;
+  };
+  StarFacts: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -64,6 +78,8 @@ export default function App() {
         />
         <Stack.Screen name="Explore" component={ExploreScreen} options={{ title: "✨ Explore Stars" }} />
         <Stack.Screen name="DemoDetail" component={DemoDetailScreen} options={{ title: "Star Details" }} />
+        <Stack.Screen name="Downloads" component={DownloadsScreen} options={{ title: "📥 Downloads" }} />
+        <Stack.Screen name="StarFacts" component={StarFactsScreen} options={{ title: "💡 Star Facts" }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
