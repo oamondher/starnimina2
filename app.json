@@ -1,3 +1,12 @@
 {
-  "expo": {}
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "03d998f4-8a28-425b-b051-1915c82eea3f"
+      }
+    },
+    "android": {
+      "package": "mondher.stars.com"
+    }
+  }
 }
