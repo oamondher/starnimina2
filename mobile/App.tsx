@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { StatusBar } from "expo-status-bar";
+import * as Notifications from "expo-notifications";
 import SplashScreen from "./screens/SplashScreen";
 import FindStarScreen from "./screens/FindStarScreen";
 import StarDashboardScreen from "./screens/StarDashboardScreen";
@@ -13,6 +14,7 @@ import DemoDetailScreen from "./screens/DemoDetailScreen";
 import DownloadsScreen from "./screens/DownloadsScreen";
 import StarFactsScreen from "./screens/StarFactsScreen";
 import { COLORS } from "./theme";
+import { refreshNotificationsIfNeeded } from "./notifications";
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -53,6 +55,22 @@ export type RootStackParamList = {
 const Stack = createStackNavigator<RootStackParamList>();
 
 export default function App() {
+  // Configure notification display when app is in foreground
+  useEffect(() => {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+        shouldShowInForeground: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      }),
+    });
+    // Auto-renew scheduled notifications if 10+ days passed
+    refreshNotificationsIfNeeded().catch(() => {});
+  }, []);
+
   return (
     <NavigationContainer>
       <StatusBar style="light" />

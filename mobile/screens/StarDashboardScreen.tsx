@@ -24,6 +24,13 @@ import { API_BASE } from "../config";
 import { playSuccess, playTap, playTwinkle } from "../sounds";
 import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
 import { isDemoCode, DEMO_LOOKUP_RESPONSE } from "../demoMode";
+import {
+  schedulePersonalizedNotifications,
+  cancelPersonalizedNotifications,
+  refreshNotificationsIfNeeded,
+  TOTAL_MESSAGES,
+  NotifUserData,
+} from "../notifications";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "StarDashboard">;
@@ -253,33 +260,38 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
     }
   };
 
+  // Auto-refresh notifications on screen mount
+  useEffect(() => {
+    refreshNotificationsIfNeeded().catch(() => {});
+  }, []);
+
   const toggleNotifications = async (val: boolean) => {
     if (val) {
-      const { status } = await Notifications.requestPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert("Notifications", "Please enable notification permissions in your phone settings.");
-        return;
-      }
-      // Schedule a check notification for when star rises
-      if (riseInfo?.riseTime) {
-        const trigger = new Date(riseInfo.riseTime);
-        if (trigger > new Date()) {
-          await Notifications.scheduleNotificationAsync({
-            content: {
-              title: "⭐ Your Star is Rising!",
-              body: `${data?.starName} is now visible in your sky. Open Star4you to find it!`,
-              sound: true,
-            },
-            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
-          });
+      if (!data) return;
+      try {
+        const userData: NotifUserData = {
+          name: data.dedicatedTo || data.starName,
+          starName: data.starName,
+          constellation: data.star.constellation || "le ciel",
+          code: data.registrationCode,
+          enabled: true,
+        };
+        const count = await schedulePersonalizedNotifications(userData);
+        setNotifyEnabled(true);
+        playSuccess();
+        Alert.alert(
+          "🔔 Notifications activées !",
+          `${data.dedicatedTo || data.starName}, tu recevras ${count} messages personnalisés sur les 14 prochains jours.\n\n💪 Motivation · 🤗 Support · 🌟 Info étoile · 💭 Sagesse · et plus...`,
+        );
+      } catch (e: any) {
+        if (e?.message === "PERMISSION_DENIED") {
+          Alert.alert("Notifications", "Active les notifications dans les paramètres de ton téléphone.");
         }
       }
-      setNotifyEnabled(true);
-      playSuccess();
-      Alert.alert("Notifications On", "You'll be notified when your star rises above the horizon.");
     } else {
-      await Notifications.cancelAllScheduledNotificationsAsync();
+      await cancelPersonalizedNotifications();
       setNotifyEnabled(false);
+      Alert.alert("Notifications désactivées", "Tu ne recevras plus de messages. Tu peux les réactiver à tout moment.");
     }
   };
 
@@ -480,14 +492,24 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
         </LinearGradient>
       </Animated.View>
 
-      {/* ═══ SECTION 5: Visibility Alert ═══ */}
+      {/* ═══ SECTION 5: Personalized Notifications ═══ */}
       <Animated.View style={{ opacity: sectionAnims[4].opacity, transform: [{ translateY: sectionAnims[4].y }] }}>
         <LinearGradient colors={[COLORS.lavenderSurface, "rgba(10,10,30,0.8)"]} style={styles.section}>
           <View style={styles.notifyRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.sectionTitle}>🔔 Star Rise Alerts</Text>
+              <Text style={styles.sectionTitle}>🔔 Messages Personnalisés</Text>
               <Text style={styles.notifyDesc}>
-                Get notified when your star rises above the horizon and becomes visible.
+                {data?.dedicatedTo || data?.starName} recevra des messages de motivation, support, infos sur son étoile et plus.
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
+                {["💪 Motivation", "🤗 Support", "🎉 Joie", "🌟 Étoile", "🔭 Astro", "💭 Sagesse"].map(tag => (
+                  <View key={tag} style={{ backgroundColor: "rgba(167,139,250,0.15)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                    <Text style={{ color: COLORS.lavender, fontSize: 10, fontWeight: "600" }}>{tag}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={{ color: COLORS.textMuted, fontSize: 10, marginTop: 6 }}>
+                {TOTAL_MESSAGES} messages uniques · 2-3 par jour · 14 jours
               </Text>
             </View>
             <Switch
