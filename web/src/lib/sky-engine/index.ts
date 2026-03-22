@@ -7,6 +7,7 @@ export {
   equatorialToHorizontal,
   sunPosition,
   moonPosition,
+  planetPositions,
   bvToRGB,
   magToSize,
   magToAlpha,
@@ -19,3 +20,5 @@ export type {
   HorizontalCoords,
   StarPickData,
 } from './types';
+export type { PlanetData, MoonData } from './astro';
+export { CONSTELLATIONS, buildConstellationLines } from './constellations';

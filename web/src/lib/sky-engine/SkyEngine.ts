@@ -1,14 +1,19 @@
 /**
- * SkyEngine — Main Stellarium-quality 3D sky rendering engine
+ * SkyEngine — Stellarium-quality 3D sky rendering engine
  *
+ * Features:
  * - Celestial sphere with spherical projection
- * - Stars with magnitude-based size and B-V color (GLSL shaders)
+ * - Stars: magnitude-based size, B-V color, twinkling, diffraction spikes (GLSL)
  * - Procedural Milky Way with noise-based structure
  * - Atmospheric scattering (Rayleigh + Mie)
- * - HDR rendering with UnrealBloomPass
- * - ACESFilmic tone mapping
+ * - Planets: VSOP87 simplified orbital mechanics (Mercury–Saturn)
+ * - Moon: disc with phase illumination, earthshine, limb darkening
+ * - Constellation lines (IAU 88 major)
+ * - Equatorial coordinate grid
+ * - HDR rendering with UnrealBloomPass + ACES Filmic tone mapping
+ * - Deep zoom: 1°–120° FOV
  * - Level-of-detail (LOD) based on FOV
- * - Smooth orbit controls for navigation
+ * - Text labels (CSS overlay for planets, Moon, constellations)
  */
 
 import * as THREE from 'three';
@@ -19,7 +24,17 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 import { buildStarCatalog, type StarCatalogData } from './catalog';
-import { sunPosition, equatorialToHorizontal, raDecToCartesian, bvToRGB, spectToBV } from './astro';
+import {
+  sunPosition,
+  equatorialToHorizontal,
+  raDecToCartesian,
+  bvToRGB,
+  spectToBV,
+  planetPositions,
+  moonPosition,
+  type PlanetData,
+  type MoonData,
+} from './astro';
 import {
   starVertexShader,
   starFragmentShader,
@@ -27,7 +42,14 @@ import {
   atmosphereFragmentShader,
   milkyWayVertexShader,
   proceduralMilkyWayFragmentShader,
+  planetVertexShader,
+  planetFragmentShader,
+  moonVertexShader,
+  moonFragmentShader,
+  gridVertexShader,
+  gridFragmentShader,
 } from './shaders';
+import { buildConstellationLines, CONSTELLATIONS } from './constellations';
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
 
 // ── Tone mapping shader ──
@@ -90,6 +112,21 @@ export class SkyEngine {
   private celestialSphere!: THREE.Group;
   private selectionRing: THREE.Mesh | null = null;
 
+  // ── Planets, Moon, Constellations, Grid ──
+  private planetPoints: THREE.Points | null = null;
+  private moonMesh: THREE.Mesh | null = null;
+  private constellationLines: THREE.LineSegments | null = null;
+  private gridLines: THREE.LineSegments | null = null;
+  private labelOverlay: HTMLDivElement | null = null;
+  private planetData: PlanetData[] = [];
+  private moonData: MoonData | null = null;
+
+  // ── Visibility toggles ──
+  private showConstellations: boolean;
+  private showGrid: boolean;
+  private showPlanets: boolean;
+  private showMoon: boolean;
+
   // ── Star picking ──
   private raycaster: THREE.Raycaster = new THREE.Raycaster();
   private mouse: THREE.Vector2 = new THREE.Vector2();
@@ -120,13 +157,17 @@ export class SkyEngine {
   constructor(options: SkyEngineOptions) {
     this.container = options.container;
     this.fov = options.fov ?? 60;
-    this.minFov = options.minFov ?? 5;
+    this.minFov = options.minFov ?? 1;        // Deep zoom down to 1°
     this.maxFov = options.maxFov ?? 120;
     this.limitingMagnitude = options.limitingMagnitude ?? 7.0;
     this.location = options.location ?? { lat: 24.77, lon: 46.74 };
     this.observationTime = options.time ?? new Date();
     this.showAtmosphere = options.showAtmosphere ?? true;
     this.showMilkyWay = options.showMilkyWay ?? true;
+    this.showConstellations = options.showConstellations ?? true;
+    this.showGrid = options.showGrid ?? false;
+    this.showPlanets = true;
+    this.showMoon = true;
     this.enablePicking = options.enablePicking ?? false;
     this.onStarClickCb = options.onStarClick ?? null;
     this.raycaster.params.Points = { threshold: 8 };
@@ -178,6 +219,11 @@ export class SkyEngine {
     this.buildStars();
     if (this.showMilkyWay) this.buildMilkyWay();
     if (this.showAtmosphere) this.buildAtmosphere();
+    this.buildConstellations();
+    this.buildGrid();
+    this.buildPlanets();
+    this.buildMoonDisc();
+    this.buildLabelOverlay();
     this.buildPostProcessing(w, h, dpr, options);
 
     // ── Scroll zoom (changes FOV) ──
@@ -304,6 +350,289 @@ export class SkyEngine {
   }
 
   // ═══════════════════════════════════════════════════════════════
+  // CONSTELLATION LINES
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildConstellations(): void {
+    const { positions, count } = buildConstellationLines(498);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+    // Alpha attribute: all lines same alpha
+    const alphas = new Float32Array(count * 2);
+    alphas.fill(1.0);
+    geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: gridVertexShader,
+      fragmentShader: gridFragmentShader,
+      uniforms: {
+        uColor: { value: new THREE.Color(0.15, 0.35, 0.65) }, // Soft blue
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    this.constellationLines = new THREE.LineSegments(geometry, material);
+    this.constellationLines.visible = this.showConstellations;
+    this.celestialSphere.add(this.constellationLines);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // EQUATORIAL GRID
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildGrid(): void {
+    const R = 496;
+    const segments: number[] = [];
+    const alphas: number[] = [];
+    const DEG = Math.PI / 180;
+
+    // RA lines every 2 hours (30°)
+    for (let raH = 0; raH < 24; raH += 2) {
+      const raRad = raH * 15 * DEG;
+      const isMajor = raH % 6 === 0;
+      for (let d = -80; d < 80; d += 2) {
+        const d1 = d * DEG;
+        const d2 = (d + 2) * DEG;
+        segments.push(
+          -R * Math.cos(d1) * Math.cos(raRad), R * Math.sin(d1), R * Math.cos(d1) * Math.sin(raRad),
+          -R * Math.cos(d2) * Math.cos(raRad), R * Math.sin(d2), R * Math.cos(d2) * Math.sin(raRad),
+        );
+        alphas.push(isMajor ? 1.0 : 0.5, isMajor ? 1.0 : 0.5);
+      }
+    }
+
+    // Dec lines every 10°
+    for (let decDeg = -80; decDeg <= 80; decDeg += 10) {
+      const decRad = decDeg * DEG;
+      const isMajor = decDeg === 0;
+      const steps = 72;
+      for (let i = 0; i < steps; i++) {
+        const ra1 = (i / steps) * 360 * DEG;
+        const ra2 = ((i + 1) / steps) * 360 * DEG;
+        segments.push(
+          -R * Math.cos(decRad) * Math.cos(ra1), R * Math.sin(decRad), R * Math.cos(decRad) * Math.sin(ra1),
+          -R * Math.cos(decRad) * Math.cos(ra2), R * Math.sin(decRad), R * Math.cos(decRad) * Math.sin(ra2),
+        );
+        alphas.push(isMajor ? 1.0 : 0.4, isMajor ? 1.0 : 0.4);
+      }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(segments), 3));
+    geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(alphas), 1));
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: gridVertexShader,
+      fragmentShader: gridFragmentShader,
+      uniforms: {
+        uColor: { value: new THREE.Color(0.2, 0.6, 0.3) }, // Green grid
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    this.gridLines = new THREE.LineSegments(geometry, material);
+    this.gridLines.visible = this.showGrid;
+    this.celestialSphere.add(this.gridLines);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // PLANETS — Point sprites from VSOP87 positions
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildPlanets(): void {
+    this.updatePlanetPositions();
+  }
+
+  private updatePlanetPositions(): void {
+    // Remove old
+    if (this.planetPoints) {
+      this.celestialSphere.remove(this.planetPoints);
+      this.planetPoints.geometry.dispose();
+      (this.planetPoints.material as THREE.Material).dispose();
+      this.planetPoints = null;
+    }
+
+    this.planetData = planetPositions(this.observationTime);
+    const count = this.planetData.length;
+    if (count === 0) return;
+
+    const SPHERE_RADIUS = 497;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const p = this.planetData[i];
+      const [x, y, z] = raDecToCartesian(p.ra, p.dec, SPHERE_RADIUS);
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+      colors[i * 3] = p.color[0];
+      colors[i * 3 + 1] = p.color[1];
+      colors[i * 3 + 2] = p.color[2];
+
+      // Size based on magnitude (planets are bright → large)
+      const flux = Math.pow(10, -0.4 * (p.mag + 1.5));
+      sizes[i] = Math.max(8, Math.min(30, Math.sqrt(flux) * 100));
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: planetVertexShader,
+      fragmentShader: planetFragmentShader,
+      uniforms: {
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+        uFov: { value: this.fov },
+      },
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    this.planetPoints = new THREE.Points(geometry, material);
+    this.planetPoints.visible = this.showPlanets;
+    this.celestialSphere.add(this.planetPoints);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // MOON — Textured disc with phase
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildMoonDisc(): void {
+    this.updateMoonPosition();
+  }
+
+  private updateMoonPosition(): void {
+    // Remove old
+    if (this.moonMesh) {
+      this.celestialSphere.remove(this.moonMesh);
+      this.moonMesh.geometry.dispose();
+      (this.moonMesh.material as THREE.Material).dispose();
+      this.moonMesh = null;
+    }
+
+    this.moonData = moonPosition(this.observationTime);
+    const SPHERE_RADIUS = 495;
+
+    // Moon disc size — roughly 8 units (visible at any zoom)
+    const moonSize = Math.max(6, 12 * (60 / Math.max(this.fov, 1)));
+    const geometry = new THREE.PlaneGeometry(moonSize, moonSize);
+    const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, SPHERE_RADIUS);
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: moonVertexShader,
+      fragmentShader: moonFragmentShader,
+      uniforms: {
+        uPhase: { value: this.moonData.phase },
+        uIllumination: { value: this.moonData.illumination },
+        uPosAngle: { value: this.moonData.posAngle * (Math.PI / 180) },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    this.moonMesh = new THREE.Mesh(geometry, material);
+    this.moonMesh.position.set(mx, my, mz);
+    this.moonMesh.lookAt(0, 0, 0);
+    this.moonMesh.visible = this.showMoon;
+    this.celestialSphere.add(this.moonMesh);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LABEL OVERLAY — CSS labels for planets, Moon, constellations
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildLabelOverlay(): void {
+    this.labelOverlay = document.createElement('div');
+    this.labelOverlay.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:10;';
+    this.container.style.position = 'relative';
+    this.container.appendChild(this.labelOverlay);
+  }
+
+  private updateLabels(): void {
+    if (!this.labelOverlay) return;
+    this.labelOverlay.innerHTML = '';
+
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+
+    // Project a 3D point to screen
+    const project = (pos: THREE.Vector3): { x: number; y: number; behind: boolean } => {
+      const v = pos.clone();
+      // Apply celestial sphere rotation
+      v.applyMatrix4(this.celestialSphere.matrixWorld);
+      v.project(this.camera);
+      return {
+        x: (v.x * 0.5 + 0.5) * w,
+        y: (-v.y * 0.5 + 0.5) * h,
+        behind: v.z > 1,
+      };
+    };
+
+    // Planet labels
+    if (this.showPlanets && this.planetData.length > 0) {
+      for (const p of this.planetData) {
+        const [x, y, z] = raDecToCartesian(p.ra, p.dec, 497);
+        const scr = project(new THREE.Vector3(x, y, z));
+        if (scr.behind || scr.x < -50 || scr.x > w + 50 || scr.y < -50 || scr.y > h + 50) continue;
+
+        const lbl = document.createElement('div');
+        lbl.textContent = `${p.symbol} ${p.name}`;
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y - 18}px;transform:translateX(-50%);color:rgba(255,230,180,0.85);font-size:11px;font-weight:600;text-shadow:0 0 6px rgba(255,200,100,0.5);white-space:nowrap;font-family:monospace;`;
+        this.labelOverlay!.appendChild(lbl);
+      }
+    }
+
+    // Moon label
+    if (this.showMoon && this.moonData) {
+      const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, 495);
+      const scr = project(new THREE.Vector3(mx, my, mz));
+      if (!scr.behind && scr.x > -50 && scr.x < w + 50 && scr.y > -50 && scr.y < h + 50) {
+        const phaseName = this.moonData.illumination < 0.05 ? 'New Moon'
+          : this.moonData.illumination < 0.35 ? (this.moonData.phase < 0.5 ? 'Crescent' : 'Crescent')
+          : this.moonData.illumination < 0.65 ? (this.moonData.phase < 0.5 ? 'First Quarter' : 'Last Quarter')
+          : this.moonData.illumination < 0.95 ? 'Gibbous'
+          : 'Full Moon';
+        const lbl = document.createElement('div');
+        lbl.textContent = `🌙 Moon · ${phaseName} · ${Math.round(this.moonData.illumination * 100)}%`;
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y - 20}px;transform:translateX(-50%);color:rgba(220,220,200,0.9);font-size:11px;font-weight:600;text-shadow:0 0 8px rgba(200,200,180,0.5);white-space:nowrap;font-family:monospace;`;
+        this.labelOverlay!.appendChild(lbl);
+      }
+    }
+
+    // Constellation labels (only when zoomed out enough)
+    if (this.showConstellations && this.fov > 15) {
+      for (const c of CONSTELLATIONS) {
+        // Use midpoint of first line as label position
+        if (c.lines.length === 0) continue;
+        const l = c.lines[0];
+        const midRa = (l[0] + l[2]) / 2;
+        const midDec = (l[1] + l[3]) / 2;
+        const [cx, cy, cz] = raDecToCartesian(midRa, midDec, 498);
+        const scr = project(new THREE.Vector3(cx, cy, cz));
+        if (scr.behind || scr.x < 0 || scr.x > w || scr.y < 0 || scr.y > h) continue;
+
+        const lbl = document.createElement('div');
+        lbl.textContent = c.name;
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 12}px;transform:translateX(-50%);color:rgba(100,160,255,0.55);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:2px;white-space:nowrap;font-family:monospace;`;
+        this.labelOverlay!.appendChild(lbl);
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
   // POST-PROCESSING — Bloom + Tone Mapping
   // ═══════════════════════════════════════════════════════════════
 
@@ -382,6 +711,17 @@ export class SkyEngine {
     const siderealRate = (2 * Math.PI) / 86164.1;
     this.celestialSphere.rotation.y = elapsed * siderealRate * 10; // 10× speed for visual effect
 
+    // Update planet FOV uniform
+    if (this.planetPoints && this.planetPoints.visible) {
+      const pMat = this.planetPoints.material as THREE.ShaderMaterial;
+      pMat.uniforms.uFov.value = this.fov;
+    }
+
+    // Update labels (throttled to ~15fps for performance)
+    if (Math.floor(elapsed * 15) !== Math.floor((elapsed - 0.016) * 15)) {
+      this.updateLabels();
+    }
+
     // Pulse selection ring
     if (this.selectionRing) {
       const pulse = 0.6 + 0.4 * Math.sin(elapsed * 3);
@@ -401,7 +741,7 @@ export class SkyEngine {
   private getLODMagnitude(): number {
     // Zoomed in → show fainter stars, zoomed out → limit bright stars
     const t = (this.fov - this.minFov) / (this.maxFov - this.minFov);
-    return 4.0 + (1 - t) * 3.0; // range: 4.0 (wide) to 7.0 (zoomed)
+    return 4.0 + (1 - t) * 5.0; // range: 4.0 (wide) to 9.0 (deep zoom)
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -410,13 +750,14 @@ export class SkyEngine {
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
-    const delta = e.deltaY * 0.01;
-    this.fov = Math.max(this.minFov, Math.min(this.maxFov, this.fov + delta));
+    // Exponential zoom for natural feel at all zoom levels
+    const zoomFactor = 1 + Math.sign(e.deltaY) * 0.08;
+    this.fov = Math.max(this.minFov, Math.min(this.maxFov, this.fov * zoomFactor));
     this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
     
-    // Adjust rotate speed based on zoom
-    this.controls.rotateSpeed = 0.1 + (this.fov / this.maxFov) * 0.4;
+    // Adjust rotate speed based on zoom (slower when zoomed in)
+    this.controls.rotateSpeed = 0.05 + (this.fov / this.maxFov) * 0.4;
   };
 
   // ── Star Picking ──
@@ -500,6 +841,9 @@ export class SkyEngine {
   /** Update observation time */
   setTime(date: Date): void {
     this.observationTime = date;
+    // Refresh planet and moon positions for new time
+    this.updatePlanetPositions();
+    this.updateMoonPosition();
   }
 
   /** Set field of view */
@@ -526,6 +870,48 @@ export class SkyEngine {
     if (this.milkyWayMesh) {
       this.milkyWayMesh.visible = show;
     }
+  }
+
+  /** Toggle constellation lines */
+  setConstellations(show: boolean): void {
+    this.showConstellations = show;
+    if (this.constellationLines) {
+      this.constellationLines.visible = show;
+    }
+  }
+
+  /** Toggle equatorial grid */
+  setGrid(show: boolean): void {
+    this.showGrid = show;
+    if (this.gridLines) {
+      this.gridLines.visible = show;
+    }
+  }
+
+  /** Toggle planets */
+  setPlanets(show: boolean): void {
+    this.showPlanets = show;
+    if (this.planetPoints) {
+      this.planetPoints.visible = show;
+    }
+  }
+
+  /** Toggle Moon */
+  setMoonVisible(show: boolean): void {
+    this.showMoon = show;
+    if (this.moonMesh) {
+      this.moonMesh.visible = show;
+    }
+  }
+
+  /** Get planet data */
+  getPlanets(): PlanetData[] {
+    return this.planetData;
+  }
+
+  /** Get moon data */
+  getMoon(): MoonData | null {
+    return this.moonData;
   }
 
   /** Update bloom strength */
@@ -666,6 +1052,11 @@ export class SkyEngine {
     this.composer.dispose();
     this.renderer.dispose();
 
+    // Remove label overlay
+    if (this.labelOverlay && this.labelOverlay.parentElement) {
+      this.labelOverlay.parentElement.removeChild(this.labelOverlay);
+    }
+
     // Remove canvas from DOM
     if (this.renderer.domElement.parentElement) {
       this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);
@@ -673,7 +1064,7 @@ export class SkyEngine {
 
     // Dispose geometries and materials
     this.scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.LineSegments) {
         obj.geometry.dispose();
         if (obj.material instanceof THREE.Material) {
           obj.material.dispose();

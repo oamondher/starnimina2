@@ -340,3 +340,151 @@ export const proceduralMilkyWayFragmentShader = /* glsl */ `
     gl_FragColor = vec4(color, 1.0);
   }
 `;
+
+// ═══════════════════════════════════════════════════════════════
+// PLANET SHADER — Disc with glow
+// ═══════════════════════════════════════════════════════════════
+
+export const planetVertexShader = /* glsl */ `
+  attribute float aSize;
+  varying vec3 vColor;
+  varying float vSize;
+
+  uniform float uPixelRatio;
+  uniform float uFov;
+
+  void main() {
+    vColor = color;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+
+    float baseFov = 60.0;
+    float zoomFactor = baseFov / max(uFov, 1.0);
+    float size = aSize * zoomFactor;
+    vSize = size;
+    gl_PointSize = max(6.0, size) * uPixelRatio;
+  }
+`;
+
+export const planetFragmentShader = /* glsl */ `
+  varying vec3 vColor;
+  varying float vSize;
+
+  void main() {
+    vec2 center = gl_PointCoord - vec2(0.5);
+    float dist = length(center) * 2.0;
+    if (dist > 1.0) discard;
+
+    // Solid disc with soft edge
+    float disc = smoothstep(1.0, 0.7, dist);
+    // Outer glow
+    float glow = exp(-dist * dist * 1.5) * 0.4;
+
+    float brightness = disc + glow;
+    vec3 color = vColor * brightness;
+
+    // HDR for bloom pickup
+    color *= 2.0;
+
+    gl_FragColor = vec4(color, brightness);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// MOON SHADER — Disc with phase illumination
+// ═══════════════════════════════════════════════════════════════
+
+export const moonVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const moonFragmentShader = /* glsl */ `
+  varying vec2 vUv;
+
+  uniform float uPhase;        // 0..1 (0 = new, 0.5 = full)
+  uniform float uIllumination; // 0..1
+  uniform float uPosAngle;     // position angle of bright limb in radians
+
+  void main() {
+    vec2 p = (vUv - 0.5) * 2.0; // -1..1
+    float r = length(p);
+    if (r > 1.0) discard;
+
+    // Surface detail (very simple craters)
+    float detail = 1.0
+      - 0.08 * smoothstep(0.0, 0.3, length(p - vec2(-0.2, 0.15)))
+      - 0.06 * smoothstep(0.0, 0.2, length(p - vec2(0.3, -0.2)))
+      - 0.05 * smoothstep(0.0, 0.25, length(p - vec2(-0.1, -0.3)))
+      - 0.04 * smoothstep(0.0, 0.15, length(p - vec2(0.15, 0.35)));
+
+    // Maria (dark regions)
+    float maria = 0.9
+      - 0.15 * smoothstep(0.0, 0.4, length(p - vec2(-0.15, 0.0)))
+      - 0.10 * smoothstep(0.0, 0.3, length(p - vec2(0.2, 0.2)));
+
+    // Phase illumination — terminator line
+    // Rotate p by position angle
+    float cosPA = cos(uPosAngle);
+    float sinPA = sin(uPosAngle);
+    vec2 rp = vec2(p.x * cosPA - p.y * sinPA, p.x * sinPA + p.y * cosPA);
+
+    // Phase determines how much of the disc is lit
+    float elongation = uPhase * 6.28318; // 0..2*PI
+    float termX = cos(elongation); // x-position of terminator
+
+    float lit;
+    if (uPhase < 0.5) {
+      // Waxing: right side lit (in our coords)
+      lit = smoothstep(-0.02, 0.02, rp.x - termX * sqrt(1.0 - rp.y * rp.y));
+    } else {
+      // Waning: left side lit
+      lit = smoothstep(-0.02, 0.02, -rp.x + termX * sqrt(1.0 - rp.y * rp.y));
+    }
+
+    // Limb darkening
+    float limb = 1.0 - 0.3 * r * r;
+
+    // Base moon color (warm grey)
+    vec3 moonColor = vec3(0.85, 0.83, 0.78) * detail * maria;
+
+    // Night side has a very faint earthshine
+    vec3 nightSide = vec3(0.02, 0.025, 0.035);
+
+    vec3 finalColor = mix(nightSide, moonColor * limb, lit);
+
+    // Soft edge
+    float edge = smoothstep(1.0, 0.95, r);
+
+    // Corona glow
+    float corona = exp(-pow(r - 1.0, 2.0) * 20.0) * 0.15 * uIllumination;
+    finalColor += vec3(0.9, 0.85, 0.7) * corona;
+
+    gl_FragColor = vec4(finalColor * 3.0, edge); // HDR for bloom
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// GRID SHADER — Equatorial / Alt-Az coordinate grid
+// ═══════════════════════════════════════════════════════════════
+
+export const gridVertexShader = /* glsl */ `
+  varying float vAlpha;
+  attribute float aAlpha;
+  void main() {
+    vAlpha = aAlpha;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const gridFragmentShader = /* glsl */ `
+  varying float vAlpha;
+  uniform vec3 uColor;
+  void main() {
+    gl_FragColor = vec4(uColor, vAlpha * 0.25);
+  }
+`;
+

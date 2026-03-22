@@ -1,11 +1,17 @@
 /**
  * Sky Engine — Astronomical math utilities
  * 
- * Coordinate conversions, sidereal time, B-V to RGB, etc.
+ * Coordinate conversions, sidereal time, B-V to RGB,
+ * planet positions (VSOP87 simplified), Moon with phases.
  */
 
 const DEG = Math.PI / 180;
 const RAD = 180 / Math.PI;
+const TWO_PI = Math.PI * 2;
+
+/* ══════════════════════════════════════════════════════════════
+   COORDINATE CONVERSIONS
+   ══════════════════════════════════════════════════════════════ */
 
 /**
  * Convert Right Ascension (hours) and Declination (degrees)
@@ -16,13 +22,13 @@ export function raDecToCartesian(
   decDeg: number,
   radius: number = 1
 ): [number, number, number] {
-  const ra = raHours * 15 * DEG; // hours → degrees → radians
+  const ra = raHours * 15 * DEG;
   const dec = decDeg * DEG;
   const cosDec = Math.cos(dec);
   return [
-    -radius * cosDec * Math.cos(ra),  // X (negated for inside-sphere view)
-    radius * Math.sin(dec),            // Y (up)
-    radius * cosDec * Math.sin(ra),    // Z
+    -radius * cosDec * Math.cos(ra),
+    radius * Math.sin(dec),
+    radius * cosDec * Math.sin(ra),
   ];
 }
 
@@ -32,10 +38,10 @@ export function raDecToCartesian(
 export function gmst(date: Date): number {
   const JD = date.getTime() / 86400000 + 2440587.5;
   const T = (JD - 2451545.0) / 36525;
-  let gmst = 280.46061837 + 360.98564736629 * (JD - 2451545.0)
+  let g = 280.46061837 + 360.98564736629 * (JD - 2451545.0)
     + 0.000387933 * T * T - T * T * T / 38710000;
-  gmst = ((gmst % 360) + 360) % 360;
-  return gmst / 15; // degrees → hours
+  g = ((g % 360) + 360) % 360;
+  return g / 15;
 }
 
 /**
@@ -57,8 +63,7 @@ export function equatorialToHorizontal(
   date: Date
 ): { alt: number; az: number } {
   const lstHours = lst(date, lonDeg);
-  const ha = (lstHours - raHours + 24) % 24 * 15; // hour angle in degrees
-
+  const ha = (lstHours - raHours + 24) % 24 * 15;
   const haRad = ha * DEG;
   const decRad = decDeg * DEG;
   const latRad = latDeg * DEG;
@@ -75,72 +80,305 @@ export function equatorialToHorizontal(
   return { alt, az };
 }
 
-/**
- * Sun position (approximate, good enough for atmospheric rendering)
- * Returns RA in hours, Dec in degrees
- */
-export function sunPosition(date: Date): { ra: number; dec: number } {
-  const JD = date.getTime() / 86400000 + 2440587.5;
-  const T = (JD - 2451545.0) / 36525;
-  
-  // Mean longitude
-  const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
-  // Mean anomaly
-  const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) % 360;
-  const Mrad = M * DEG;
-  
-  // Equation of center
-  const C = (1.914602 - 0.004817 * T) * Math.sin(Mrad)
-    + 0.019993 * Math.sin(2 * Mrad)
-    + 0.000289 * Math.sin(3 * Mrad);
-  
-  // Sun's ecliptic longitude
-  const sunLon = (L0 + C) * DEG;
-  
-  // Obliquity of ecliptic
-  const eps = (23.439291 - 0.0130042 * T) * DEG;
-  
-  // RA / Dec
-  const ra = Math.atan2(Math.cos(eps) * Math.sin(sunLon), Math.cos(sunLon));
-  const dec = Math.asin(Math.sin(eps) * Math.sin(sunLon));
-  
+/** Julian Day from Date */
+function JD(date: Date): number {
+  return date.getTime() / 86400000 + 2440587.5;
+}
+
+/** Julian centuries from J2000.0 */
+function T(date: Date): number {
+  return (JD(date) - 2451545.0) / 36525;
+}
+
+/** Obliquity of the ecliptic in radians */
+function obliquity(t: number): number {
+  return (23.439291 - 0.0130042 * t) * DEG;
+}
+
+/** Ecliptic (lon, lat) → Equatorial (RA hours, Dec degrees) */
+function eclipticToEquatorial(
+  lonRad: number,
+  latRad: number,
+  eps: number
+): { ra: number; dec: number } {
+  const sinLon = Math.sin(lonRad);
+  const cosLon = Math.cos(lonRad);
+  const sinLat = Math.sin(latRad);
+  const cosLat = Math.cos(latRad);
+  const sinEps = Math.sin(eps);
+  const cosEps = Math.cos(eps);
+
+  const ra = Math.atan2(
+    sinLon * cosEps - Math.tan(latRad) * sinEps,
+    cosLon
+  );
+  const dec = Math.asin(
+    sinLat * cosEps + cosLat * sinEps * sinLon
+  );
+
   return {
     ra: ((ra * RAD / 15) % 24 + 24) % 24,
     dec: dec * RAD,
   };
 }
 
-/**
- * Moon position (very approximate, for visual rendering only)
- */
-export function moonPosition(date: Date): { ra: number; dec: number } {
-  const JD = date.getTime() / 86400000 + 2440587.5;
-  const T = (JD - 2451545.0) / 36525;
-  
-  const L = (218.3165 + 481267.8813 * T) % 360;
-  const M = (134.9634 + 477198.8676 * T) % 360;
-  const F = (93.2721 + 483202.0175 * T) % 360;
-  
-  const lon = L + 6.289 * Math.sin(M * DEG);
-  const lat = 5.128 * Math.sin(F * DEG);
-  const eps = (23.439291 - 0.0130042 * T) * DEG;
-  
-  const lonRad = lon * DEG;
-  const latRad = lat * DEG;
-  
-  const ra = Math.atan2(
-    Math.sin(lonRad) * Math.cos(eps) - Math.tan(latRad) * Math.sin(eps),
-    Math.cos(lonRad)
-  );
-  const dec = Math.asin(
-    Math.sin(latRad) * Math.cos(eps)
-    + Math.cos(latRad) * Math.sin(eps) * Math.sin(lonRad)
-  );
-  
+/* ══════════════════════════════════════════════════════════════
+   SUN POSITION
+   ══════════════════════════════════════════════════════════════ */
+
+export function sunPosition(date: Date): { ra: number; dec: number; eclLon: number } {
+  const t = T(date);
+  const L0 = (280.46646 + 36000.76983 * t + 0.0003032 * t * t) % 360;
+  const M = (357.52911 + 35999.05029 * t - 0.0001537 * t * t) % 360;
+  const Mrad = M * DEG;
+
+  const C = (1.914602 - 0.004817 * t) * Math.sin(Mrad)
+    + 0.019993 * Math.sin(2 * Mrad)
+    + 0.000289 * Math.sin(3 * Mrad);
+
+  const sunLon = (L0 + C) * DEG;
+  const eps = obliquity(t);
+
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(sunLon), Math.cos(sunLon));
+  const dec = Math.asin(Math.sin(eps) * Math.sin(sunLon));
+
   return {
     ra: ((ra * RAD / 15) % 24 + 24) % 24,
     dec: dec * RAD,
+    eclLon: ((L0 + C) % 360 + 360) % 360,
   };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MOON POSITION + PHASE
+   ══════════════════════════════════════════════════════════════ */
+
+export interface MoonData {
+  ra: number;
+  dec: number;
+  phase: number;        // 0 = new, 0.5 = full, 1 = new
+  illumination: number; // 0–1 fraction illuminated
+  posAngle: number;     // position angle of bright limb in degrees
+  angularDiam: number;  // angular diameter in degrees
+}
+
+export function moonPosition(date: Date): MoonData {
+  const t = T(date);
+
+  // Fundamental arguments (degrees)
+  const Lp = (218.3165 + 481267.8813 * t) % 360;  // Moon mean longitude
+  const D  = (297.8502 + 445267.1115 * t) % 360;   // Mean elongation
+  const M  = (357.5291 + 35999.0503 * t) % 360;    // Sun mean anomaly
+  const Mp = (134.9634 + 477198.8676 * t) % 360;   // Moon mean anomaly
+  const F  = (93.2721 + 483202.0175 * t) % 360;    // Moon argument of latitude
+
+  const Dr = D * DEG, Mr = M * DEG, Mpr = Mp * DEG, Fr = F * DEG;
+
+  // Ecliptic longitude (major terms)
+  const lon = Lp
+    + 6.289 * Math.sin(Mpr)
+    + 1.274 * Math.sin(2 * Dr - Mpr)
+    + 0.658 * Math.sin(2 * Dr)
+    + 0.214 * Math.sin(2 * Mpr)
+    - 0.186 * Math.sin(Mr)
+    - 0.114 * Math.sin(2 * Fr);
+
+  // Ecliptic latitude
+  const lat = 5.128 * Math.sin(Fr)
+    + 0.281 * Math.sin(Mpr + Fr)
+    + 0.278 * Math.sin(Mpr - Fr);
+
+  // Distance (km) for angular size
+  const dist = 385001
+    - 20905 * Math.cos(Mpr)
+    - 3699 * Math.cos(2 * Dr - Mpr)
+    - 2956 * Math.cos(2 * Dr);
+
+  const eps = obliquity(t);
+  const { ra, dec } = eclipticToEquatorial(lon * DEG, lat * DEG, eps);
+
+  // Angular diameter (Moon physical radius ~1737 km)
+  const angularDiam = 2 * Math.atan(1737 / dist) * RAD;
+
+  // Phase calculation
+  const sun = sunPosition(date);
+  const sunLon = sun.eclLon;
+  const elongation = ((lon - sunLon) % 360 + 360) % 360;
+  const phase = elongation / 360;   // 0 = new, ~0.5 = full
+  const illumination = (1 - Math.cos(elongation * DEG)) / 2;
+
+  // Position angle of the bright limb
+  const sunRaRad = sun.ra * 15 * DEG;
+  const moonRaRad = ra * 15 * DEG;
+  const sunDecRad = sun.dec * DEG;
+  const moonDecRad = dec * DEG;
+  const posAngle = Math.atan2(
+    Math.cos(sunDecRad) * Math.sin(sunRaRad - moonRaRad),
+    Math.sin(sunDecRad) * Math.cos(moonDecRad)
+      - Math.cos(sunDecRad) * Math.sin(moonDecRad) * Math.cos(sunRaRad - moonRaRad)
+  ) * RAD;
+
+  return { ra, dec, phase, illumination, posAngle, angularDiam };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PLANET POSITIONS — VSOP87 Simplified
+   ══════════════════════════════════════════════════════════════ */
+
+export interface PlanetData {
+  name: string;
+  ra: number;
+  dec: number;
+  mag: number;
+  angularDiam: number;  // arcseconds
+  color: [number, number, number];
+  symbol: string;
+}
+
+// Orbital elements for planets at J2000.0 + rates per century
+// [a, e, I, L, longPeri, longNode] and their rates
+interface OrbitalElements {
+  a: number; e: number; I: number; L: number; w: number; O: number;
+  aR: number; eR: number; IR: number; LR: number; wR: number; OR: number;
+}
+
+const PLANET_ELEMENTS: Record<string, OrbitalElements> = {
+  Mercury: { a: 0.38710, e: 0.20563, I: 7.005, L: 252.251, w: 77.457, O: 48.331,
+             aR: 0, eR: 0.00002, IR: -0.006, LR: 149472.675, wR: 0.160, OR: -0.125 },
+  Venus:   { a: 0.72333, e: 0.00677, I: 3.395, L: 181.980, w: 131.564, O: 76.680,
+             aR: 0, eR: -0.00005, IR: -0.008, LR: 58517.816, wR: 0.030, OR: -0.278 },
+  Mars:    { a: 1.52368, e: 0.09340, I: 1.850, L: 355.453, w: 336.061, O: 49.558,
+             aR: 0, eR: 0.00008, IR: -0.013, LR: 19140.299, wR: 0.443, OR: -0.295 },
+  Jupiter: { a: 5.20260, e: 0.04849, I: 1.303, L: 34.351, w: 14.331, O: 100.464,
+             aR: 0, eR: 0.00016, IR: -0.019, LR: 3034.906, wR: 0.385, OR: 0.177 },
+  Saturn:  { a: 9.55491, e: 0.05551, I: 2.489, L: 50.077, w: 93.057, O: 113.666,
+             aR: 0, eR: -0.00035, IR: 0.003, LR: 1222.114, wR: 0.575, OR: -0.268 },
+};
+
+const PLANET_COLORS: Record<string, [number, number, number]> = {
+  Mercury: [0.75, 0.75, 0.72],
+  Venus:   [1.0, 0.95, 0.8],
+  Mars:    [1.0, 0.5, 0.3],
+  Jupiter: [1.0, 0.85, 0.6],
+  Saturn:  [1.0, 0.9, 0.65],
+};
+
+const PLANET_SYMBOLS: Record<string, string> = {
+  Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄",
+};
+
+/** Solve Kepler's equation M = E - e*sin(E) by Newton-Raphson */
+function solveKepler(M: number, e: number): number {
+  let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
+  for (let i = 0; i < 10; i++) {
+    const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    E -= dE;
+    if (Math.abs(dE) < 1e-9) break;
+  }
+  return E;
+}
+
+/** Get planet heliocentric coordinates */
+function heliocentricPosition(
+  elem: OrbitalElements,
+  t: number
+): { x: number; y: number; z: number; r: number } {
+  const a = elem.a + elem.aR * t;
+  const e = elem.e + elem.eR * t;
+  const I = (elem.I + elem.IR * t) * DEG;
+  const L = (elem.L + elem.LR * t) * DEG;
+  const w = (elem.w + elem.wR * t) * DEG;
+  const O = (elem.O + elem.OR * t) * DEG;
+
+  const M = L - w;  // Mean anomaly
+  const E = solveKepler(M, e);
+
+  // True anomaly + distance
+  const xp = a * (Math.cos(E) - e);
+  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const r = Math.sqrt(xp * xp + yp * yp);
+  const v = Math.atan2(yp, xp);
+
+  // Heliocentric ecliptic (J2000)
+  const argPeri = w - O;
+  const cosO = Math.cos(O), sinO = Math.sin(O);
+  const cosI = Math.cos(I), sinI = Math.sin(I);
+  const cosVW = Math.cos(v + argPeri), sinVW = Math.sin(v + argPeri);
+
+  return {
+    x: r * (cosO * cosVW - sinO * sinVW * cosI),
+    y: r * (sinO * cosVW + cosO * sinVW * cosI),
+    z: r * (sinVW * sinI),
+    r,
+  };
+}
+
+/** Earth's orbital elements */
+const EARTH_ELEMENTS: OrbitalElements = {
+  a: 1.00000, e: 0.01671, I: 0.000, L: 100.464, w: 102.937, O: 0,
+  aR: 0, eR: -0.00004, IR: -0.013, LR: 36000.770, wR: 0.323, OR: 0,
+};
+
+/**
+ * Calculate positions of all visible planets
+ */
+export function planetPositions(date: Date): PlanetData[] {
+  const t_val = T(date);
+  const eps = obliquity(t_val);
+
+  // Earth's heliocentric position
+  const earth = heliocentricPosition(EARTH_ELEMENTS, t_val);
+
+  const planets: PlanetData[] = [];
+
+  for (const [name, elem] of Object.entries(PLANET_ELEMENTS)) {
+    const helio = heliocentricPosition(elem, t_val);
+
+    // Geocentric ecliptic coordinates
+    const dx = helio.x - earth.x;
+    const dy = helio.y - earth.y;
+    const dz = helio.z - earth.z;
+    const geocDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+    // Ecliptic longitude/latitude
+    const eclLon = Math.atan2(dy, dx);
+    const eclLat = Math.atan2(dz, Math.sqrt(dx * dx + dy * dy));
+
+    // Equatorial coordinates
+    const { ra, dec } = eclipticToEquatorial(eclLon, eclLat, eps);
+
+    // Approximate apparent magnitude
+    // Using simplified formula: V ≈ V(1,0) + 5*log10(r*geocDist)
+    const V10: Record<string, number> = {
+      Mercury: -0.36, Venus: -4.34, Mars: -1.51, Jupiter: -9.25, Saturn: -8.88,
+    };
+    const phaseAngle = Math.acos(
+      (helio.r * helio.r + geocDist * geocDist - (earth.r ?? 1) * (earth.r ?? 1))
+      / (2 * helio.r * geocDist)
+    );
+    const mag = (V10[name] ?? 0)
+      + 5 * Math.log10(helio.r * geocDist)
+      + (name === "Venus" ? 0.01 * (phaseAngle * RAD) : 0);
+
+    // Angular diameter (arcseconds) — approximate equatorial radii in AU
+    const radiiAU: Record<string, number> = {
+      Mercury: 1.63e-5, Venus: 4.045e-5, Mars: 2.27e-5,
+      Jupiter: 4.778e-4, Saturn: 4.028e-4,
+    };
+    const angDiam = 2 * (radiiAU[name] ?? 1e-5) / geocDist * 206265;
+
+    planets.push({
+      name,
+      ra,
+      dec,
+      mag: Math.round(mag * 10) / 10,
+      angularDiam: angDiam,
+      color: PLANET_COLORS[name] ?? [1, 1, 1],
+      symbol: PLANET_SYMBOLS[name] ?? "●",
+    });
+  }
+
+  return planets;
 }
 
 /**

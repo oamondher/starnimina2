@@ -81,6 +81,10 @@ export default function SkyViewer({
   const [starCount, setStarCount] = useState(0);
   const [showAtmosphere, setShowAtmosphere] = useState(true);
   const [showMilkyWay, setShowMilkyWay] = useState(true);
+  const [showConstellationLines, setShowConstellationLines] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
+  const [showPlanets, setShowPlanets] = useState(true);
+  const [showMoonDisc, setShowMoonDisc] = useState(true);
   const [autoRotate, setAutoRotateState] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(0);
   const [showPanel, setShowPanel] = useState(true);
@@ -100,13 +104,15 @@ export default function SkyViewer({
       engine = new SkyEngineClass({
         container: containerRef.current,
         fov: 60,
-        minFov: 5,
+        minFov: 1,          // Deep zoom — Stellarium-level
         maxFov: 120,
         limitingMagnitude: 7.0,
         location: { lat: loc.lat, lon: loc.lon },
         time: time ?? new Date(),
         showAtmosphere: true,
         showMilkyWay: true,
+        showConstellations: true,
+        showGrid: false,
         bloomStrength: 0.8,
         bloomRadius: 0.4,
         bloomThreshold: 0.6,
@@ -175,6 +181,34 @@ export default function SkyViewer({
   const handleMilkyWayToggle = useCallback(() => {
     setShowMilkyWay((v) => {
       engineRef.current?.setMilkyWay(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleConstellationToggle = useCallback(() => {
+    setShowConstellationLines((v) => {
+      engineRef.current?.setConstellations(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleGridToggle = useCallback(() => {
+    setShowGrid((v) => {
+      engineRef.current?.setGrid(!v);
+      return !v;
+    });
+  }, []);
+
+  const handlePlanetsToggle = useCallback(() => {
+    setShowPlanets((v) => {
+      engineRef.current?.setPlanets(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleMoonToggle = useCallback(() => {
+    setShowMoonDisc((v) => {
+      engineRef.current?.setMoonVisible(!v);
       return !v;
     });
   }, []);
@@ -386,6 +420,10 @@ export default function SkyViewer({
                 <ToggleSwitch label="Auto-Rotate" checked={autoRotate} onChange={handleAutoRotateToggle} />
                 <ToggleSwitch label="Atmosphere" checked={showAtmosphere} onChange={handleAtmosphereToggle} />
                 <ToggleSwitch label="Milky Way" checked={showMilkyWay} onChange={handleMilkyWayToggle} />
+                <ToggleSwitch label="Constellations" checked={showConstellationLines} onChange={handleConstellationToggle} />
+                <ToggleSwitch label="Coord Grid" checked={showGrid} onChange={handleGridToggle} />
+                <ToggleSwitch label="Planets" checked={showPlanets} onChange={handlePlanetsToggle} />
+                <ToggleSwitch label="Moon" checked={showMoonDisc} onChange={handleMoonToggle} />
               </div>
 
               {/* Star count */}
