@@ -127,6 +127,13 @@ export class SkyEngine {
   private showPlanets: boolean;
   private showMoon: boolean;
 
+  // ── Look-at animation ──
+  private lookAtTarget: THREE.Vector3 | null = null;
+  private lookAtStartPos: THREE.Vector3 | null = null;
+  private lookAtProgress: number = 0;
+  private lookAtStartFov: number = 60;
+  private lookAtFov: number | null = null;
+
   // ── Star picking ──
   private raycaster: THREE.Raycaster = new THREE.Raycaster();
   private mouse: THREE.Vector2 = new THREE.Vector2();
@@ -679,8 +686,48 @@ export class SkyEngine {
 
     const elapsed = (Date.now() - this.startTime) / 1000;
 
-    // Update controls
-    this.controls.update();
+    // Update controls (skip during look-at animation)
+    if (!this.lookAtTarget) {
+      this.controls.update();
+    }
+
+    // ── Look-at animation (smooth camera pan to target star) ──
+    if (this.lookAtTarget && this.lookAtStartPos) {
+      this.lookAtProgress = Math.min(1, this.lookAtProgress + 0.018);
+      const t = this.lookAtProgress;
+      // Ease-in-out cubic
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      // Get world position of target star (accounts for celestial sphere rotation)
+      const worldTarget = this.lookAtTarget.clone()
+        .applyMatrix4(this.celestialSphere.matrixWorld)
+        .normalize();
+      // Camera at -direction * 0.01 looks toward direction
+      const targetCamPos = worldTarget.clone().multiplyScalar(-0.01);
+
+      // Interpolate camera position along the sphere surface
+      const newPos = this.lookAtStartPos.clone().lerp(targetCamPos, ease);
+      newPos.normalize().multiplyScalar(0.01);
+      this.camera.position.copy(newPos);
+      this.camera.lookAt(0, 0, 0);
+
+      // Smooth FOV zoom
+      if (this.lookAtFov !== null) {
+        this.fov = this.lookAtStartFov + (this.lookAtFov - this.lookAtStartFov) * ease;
+        this.camera.fov = this.fov;
+        this.camera.updateProjectionMatrix();
+      }
+
+      if (this.lookAtProgress >= 1) {
+        // Animation complete — highlight star with selection ring
+        this.buildSelectionRing(this.lookAtTarget.clone());
+        this.lookAtTarget = null;
+        this.lookAtStartPos = null;
+        this.lookAtFov = null;
+        this.controls.enabled = true;
+        this.controls.rotateSpeed = 0.05 + (this.fov / this.maxFov) * 0.4;
+      }
+    }
 
     // Update star uniforms
     const starMat = this.starPoints.material as THREE.ShaderMaterial;
@@ -921,10 +968,27 @@ export class SkyEngine {
     if (threshold !== undefined) this.bloomPass.threshold = threshold;
   }
 
-  /** Look at a specific RA/Dec */
+  /** Look at a specific RA/Dec (instant) */
   lookAt(raHours: number, decDeg: number): void {
     const [x, y, z] = raDecToCartesian(raHours, decDeg, 100);
     this.camera.lookAt(x, y, z);
+  }
+
+  /**
+   * Smoothly animate camera to look at a specific RA/Dec.
+   * Optionally zoom to a given FOV. Places a selection ring on arrival.
+   */
+  animateToRaDec(raHours: number, decDeg: number, zoomFov?: number): void {
+    const [x, y, z] = raDecToCartesian(raHours, decDeg, 500);
+    this.lookAtTarget = new THREE.Vector3(x, y, z); // Local coords in celestial sphere
+    this.lookAtProgress = 0;
+    this.lookAtStartPos = this.camera.position.clone();
+    this.lookAtStartFov = this.fov;
+    this.lookAtFov = zoomFov ?? null;
+
+    // Disable controls during animation to prevent interference
+    this.controls.enabled = false;
+    this.controls.autoRotate = false;
   }
 
   /** Get star count */

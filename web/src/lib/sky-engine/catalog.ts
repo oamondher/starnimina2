@@ -253,3 +253,109 @@ export async function fetchAndBuildCatalog(
   
   return buildStarCatalog(limitMag);
 }
+
+// ═══════════════════════════════════════════════════════════════
+// NAMED STARS — Searchable by name with coordinates
+// ═══════════════════════════════════════════════════════════════
+
+export interface NamedStar {
+  name: string;
+  ra: number;       // Right Ascension in hours
+  dec: number;      // Declination in degrees
+  mag: number;      // Apparent magnitude
+}
+
+/**
+ * 80+ named bright stars with their coordinates for search.
+ * Extracted from the embedded bright star catalog.
+ */
+export const NAMED_STARS: NamedStar[] = [
+  // ─── Mag < 0 (the brightest) ───
+  { name: "Sirius",          ra: 6.752,  dec: -16.72, mag: -1.46 },
+  { name: "Canopus",         ra: 6.399,  dec: -52.70, mag: -0.74 },
+  { name: "Arcturus",        ra: 14.261, dec:  19.18, mag: -0.05 },
+  { name: "Vega",            ra: 18.616, dec:  38.78, mag:  0.03 },
+  { name: "Capella",         ra: 5.278,  dec:  46.00, mag:  0.08 },
+  // ─── Mag 0–1 ───
+  { name: "Rigel",           ra: 5.242,  dec:  -8.20, mag:  0.13 },
+  { name: "Procyon",         ra: 7.655,  dec:   5.22, mag:  0.34 },
+  { name: "Betelgeuse",      ra: 5.920,  dec:   7.41, mag:  0.42 },
+  { name: "Achernar",        ra: 1.629,  dec: -57.24, mag:  0.46 },
+  { name: "Hadar",           ra: 14.064, dec: -60.37, mag:  0.61 },
+  { name: "Altair",          ra: 19.846, dec:   8.87, mag:  0.77 },
+  { name: "Acrux",           ra: 12.443, dec: -63.10, mag:  0.77 },
+  { name: "Aldebaran",       ra: 4.599,  dec:  16.51, mag:  0.85 },
+  { name: "Spica",           ra: 13.420, dec: -11.16, mag:  0.97 },
+  // ─── Mag 1–2 ───
+  { name: "Antares",         ra: 16.490, dec: -26.43, mag:  1.04 },
+  { name: "Pollux",          ra: 7.755,  dec:  28.03, mag:  1.14 },
+  { name: "Fomalhaut",       ra: 22.961, dec: -29.62, mag:  1.16 },
+  { name: "Deneb",           ra: 20.690, dec:  45.28, mag:  1.25 },
+  { name: "Mimosa",          ra: 12.795, dec: -59.69, mag:  1.25 },
+  { name: "Regulus",         ra: 10.140, dec:  11.97, mag:  1.35 },
+  { name: "Adhara",          ra: 6.977,  dec: -28.97, mag:  1.50 },
+  { name: "Castor",          ra: 7.577,  dec:  31.89, mag:  1.58 },
+  { name: "Shaula",          ra: 17.560, dec: -37.10, mag:  1.63 },
+  { name: "Bellatrix",       ra: 5.419,  dec:   6.35, mag:  1.64 },
+  { name: "Elnath",          ra: 5.438,  dec:  28.61, mag:  1.65 },
+  { name: "Miaplacidus",     ra: 9.220,  dec: -69.72, mag:  1.68 },
+  { name: "Alnilam",         ra: 5.604,  dec:  -1.20, mag:  1.69 },
+  { name: "Al Na'ir",        ra: 22.137, dec: -46.96, mag:  1.74 },
+  { name: "Alnitak",         ra: 5.679,  dec:  -1.94, mag:  1.77 },
+  { name: "Regor",           ra: 8.159,  dec: -47.34, mag:  1.78 },
+  { name: "Alioth",          ra: 12.900, dec:  55.96, mag:  1.77 },
+  { name: "Dubhe",           ra: 11.062, dec:  61.75, mag:  1.79 },
+  { name: "Mirfak",          ra: 3.405,  dec:  49.86, mag:  1.80 },
+  { name: "Wezen",           ra: 7.140,  dec: -26.39, mag:  1.84 },
+  { name: "Kaus Australis",  ra: 18.403, dec: -34.38, mag:  1.85 },
+  { name: "Sargas",          ra: 17.622, dec: -42.99, mag:  1.87 },
+  { name: "Avior",           ra: 8.376,  dec: -59.51, mag:  1.86 },
+  { name: "Mizar",           ra: 13.793, dec:  49.31, mag:  1.86 },
+  { name: "Menkalinan",      ra: 5.992,  dec:  44.95, mag:  1.90 },
+  { name: "Atria",           ra: 16.811, dec: -69.03, mag:  1.92 },
+  { name: "Alhena",          ra: 6.629,  dec:  16.40, mag:  1.93 },
+  { name: "Peacock",         ra: 20.428, dec: -56.74, mag:  1.94 },
+  { name: "Mirzam",          ra: 6.379,  dec: -17.96, mag:  1.98 },
+  { name: "Alphard",         ra: 9.460,  dec:  -8.66, mag:  1.98 },
+  // ─── Mag 2–3 ───
+  { name: "Polaris",         ra: 2.530,  dec:  89.26, mag:  2.02 },
+  { name: "Hamal",           ra: 2.120,  dec:  23.46, mag:  2.00 },
+  { name: "Diphda",          ra: 0.727,  dec: -17.99, mag:  2.02 },
+  { name: "Nunki",           ra: 18.921, dec: -26.30, mag:  2.02 },
+  { name: "Alkaid",          ra: 13.399, dec:  54.93, mag:  2.06 },
+  { name: "Saiph",           ra: 5.796,  dec:  -9.67, mag:  2.09 },
+  { name: "Alphecca",        ra: 15.578, dec:  26.71, mag:  2.23 },
+  { name: "Rasalhague",      ra: 17.582, dec:  12.56, mag:  2.08 },
+  { name: "Eltanin",         ra: 17.943, dec:  51.49, mag:  2.23 },
+  { name: "Mintaka",         ra: 5.534,  dec:  -0.30, mag:  2.23 },
+  { name: "Schedar",         ra: 0.153,  dec:  59.15, mag:  2.27 },
+  { name: "Dschubba",        ra: 16.006, dec: -22.62, mag:  2.32 },
+  { name: "Kaus Media",      ra: 17.202, dec: -43.24, mag:  2.29 },
+  { name: "Merak",           ra: 11.031, dec:  56.38, mag:  2.37 },
+  { name: "Scheat",          ra: 23.063, dec:  28.08, mag:  2.42 },
+  { name: "Caph",            ra: 21.310, dec:  62.59, mag:  2.51 },
+  { name: "Enif",            ra: 21.736, dec:   9.88, mag:  2.39 },
+  { name: "Markab",          ra: 23.079, dec:  15.21, mag:  2.49 },
+  { name: "Denebola",        ra: 11.818, dec:  14.57, mag:  2.14 },
+  { name: "Phecda",          ra: 11.897, dec:  53.69, mag:  2.44 },
+  { name: "Sabik",           ra: 17.173, dec: -15.72, mag:  2.43 },
+  { name: "Algol",           ra: 3.136,  dec:  40.96, mag:  2.12 },
+  { name: "Mirach",          ra: 2.065,  dec:  42.33, mag:  2.17 },
+  { name: "Ankaa",           ra: 0.044,  dec: -45.75, mag:  2.39 },
+  { name: "Menkent",         ra: 13.926, dec: -42.10, mag:  2.17 },
+  { name: "Aspidiske",       ra: 9.285,  dec: -59.28, mag:  2.25 },
+  { name: "Alsuhail",        ra: 9.133,  dec: -43.43, mag:  2.21 },
+  { name: "Naos",            ra: 8.060,  dec: -40.00, mag:  2.25 },
+  { name: "Sadr",            ra: 20.370, dec:  40.26, mag:  2.23 },
+  { name: "Ruchbah",         ra: 0.675,  dec:  56.54, mag:  2.23 },
+  { name: "Almach",          ra: 0.831,  dec:  29.09, mag:  2.06 },
+  { name: "Zubeneschamali",  ra: 14.848, dec: -16.04, mag:  2.75 },
+  { name: "Gienah",          ra: 12.263, dec: -17.54, mag:  2.59 },
+  { name: "Kochab",          ra: 14.845, dec:  74.16, mag:  2.08 },
+  { name: "Algenib",         ra: 0.220,  dec:  15.19, mag:  2.83 },
+  { name: "Kornephoros",     ra: 15.738, dec:   6.43, mag:  2.65 },
+  { name: "Sheratan",        ra: 1.911,  dec:  20.81, mag:  2.64 },
+  { name: "Phact",           ra: 5.661,  dec: -34.07, mag:  2.64 },
+  { name: "Porrima",         ra: 12.694, dec:  -1.45, mag:  2.74 },
+  { name: "Aludra",          ra: 7.402,  dec: -29.30, mag:  2.45 },
+];

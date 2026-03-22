@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
-import { X, MapPin, Compass, Sparkles, ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { X, MapPin, Compass, Sparkles, ExternalLink, Search } from "lucide-react";
 import type { SkyEngine } from "@/lib/sky-engine/SkyEngine";
 import type { ObserverLocation, StarPickData } from "@/lib/sky-engine/types";
+import { NAMED_STARS, type NamedStar } from "@/lib/sky-engine";
 import { cn } from "@/lib/utils";
 
 interface SkyViewerProps {
@@ -90,6 +91,57 @@ export default function SkyViewer({
   const [showPanel, setShowPanel] = useState(true);
   const [selectedStar, setSelectedStar] = useState<StarPickData | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+
+  // ── Search state ──
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  /** Searchable objects: named stars + planets + moon */
+  interface SearchableItem {
+    name: string;
+    ra: number;
+    dec: number;
+    mag: number;
+    type: 'star' | 'planet' | 'moon';
+  }
+
+  /** Filter stars/planets/moon by search query */
+  const searchResults = useMemo(() => {
+    if (searchQuery.length < 1) return [] as SearchableItem[];
+    const q = searchQuery.toLowerCase();
+
+    // Start with named stars
+    const results: SearchableItem[] = NAMED_STARS
+      .filter((s) => s.name.toLowerCase().includes(q))
+      .slice(0, 10)
+      .map((s) => ({ ...s, type: 'star' as const }));
+
+    // Add planets if they match
+    if (engineRef.current) {
+      const planets = engineRef.current.getPlanets();
+      for (const p of planets) {
+        if (p.name.toLowerCase().includes(q)) {
+          results.push({ name: `${p.symbol} ${p.name}`, ra: p.ra, dec: p.dec, mag: p.mag, type: 'planet' });
+        }
+      }
+      // Add Moon
+      const moon = engineRef.current.getMoon();
+      if (moon && 'moon'.includes(q)) {
+        results.push({ name: '\uD83C\uDF19 Moon', ra: moon.ra, dec: moon.dec, mag: -12.7, type: 'moon' });
+      }
+    }
+
+    return results.slice(0, 8);
+  }, [searchQuery]);
+
+  /** Navigate camera to a searched star/planet */
+  const handleSearchSelect = useCallback((item: { ra: number; dec: number }) => {
+    if (engineRef.current) {
+      engineRef.current.animateToRaDec(item.ra, item.dec, 15);
+    }
+    setSearchQuery("");
+    setSearchOpen(false);
+  }, []);
 
   // Initialize engine
   useEffect(() => {
@@ -366,6 +418,69 @@ export default function SkyViewer({
       {/* HUD overlay */}
       {loaded && showControls && (
         <>
+          {/* ════ Star Search Bar ════ */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 w-72 sm:w-80">
+            <div className="relative">
+              <div className="flex items-center bg-black/60 backdrop-blur-md border border-white/10 rounded-xl overflow-hidden focus-within:border-amber-400/30 transition-colors">
+                <Search className="w-4 h-4 text-white/40 ml-3 flex-shrink-0" />
+                <input
+                  type="text"
+                  placeholder="Search stars, planets..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (e.target.value.length > 0) setSearchOpen(true);
+                  }}
+                  onFocus={() => { if (searchQuery.length > 0) setSearchOpen(true); }}
+                  onBlur={() => { setTimeout(() => setSearchOpen(false), 200); }}
+                  className="w-full bg-transparent text-white/90 text-sm px-3 py-2.5 outline-none placeholder:text-white/30"
+                />
+                {searchQuery && (
+                  <button
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => { setSearchQuery(""); setSearchOpen(false); }}
+                    className="mr-3 text-white/40 hover:text-white/70 flex-shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Search dropdown */}
+              {searchOpen && searchResults.length > 0 && (
+                <div className="absolute top-full mt-1 w-full bg-black/85 backdrop-blur-lg border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.5)] max-h-80 overflow-y-auto">
+                  {searchResults.map((item, i) => (
+                    <button
+                      key={`${item.name}-${i}`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleSearchSelect(item)}
+                      className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-amber-400/10 transition-colors text-left border-b border-white/5 last:border-b-0"
+                    >
+                      <span className="text-lg flex-shrink-0">
+                        {item.type === 'planet' ? '\uD83E\uDE90' : item.type === 'moon' ? '\uD83C\uDF19' : '\u2B50'}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white text-sm font-medium truncate">{item.name}</p>
+                        <p className="text-white/40 text-[10px] font-mono">
+                          Mag {item.mag.toFixed(2)} \u00B7 RA {item.ra.toFixed(2)}h \u00B7 Dec {item.dec >= 0 ? '+' : ''}{item.dec.toFixed(1)}\u00B0
+                        </p>
+                      </div>
+                      <span className="text-amber-400/50 text-xs">\u2192</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* No results */}
+              {searchOpen && searchQuery.length > 0 && searchResults.length === 0 && (
+                <div className="absolute top-full mt-1 w-full bg-black/85 backdrop-blur-lg border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+                  <div className="px-4 py-3 text-center text-white/40 text-sm">
+                    No stars found for \u201C{searchQuery}\u201D
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
           {/* Toggle Panel Button */}
           <button
             onClick={() => setShowPanel((v) => !v)}

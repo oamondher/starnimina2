@@ -1,5 +1,6 @@
 export { SkyEngine } from './SkyEngine';
-export { buildStarCatalog, fetchAndBuildCatalog } from './catalog';
+export { buildStarCatalog, fetchAndBuildCatalog, NAMED_STARS } from './catalog';
+export type { NamedStar } from './catalog';
 export {
   raDecToCartesian,
   gmst,
