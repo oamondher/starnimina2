@@ -50,7 +50,7 @@ import {
   gridFragmentShader,
 } from './shaders';
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
-import { buildConstellationArtGroup } from './constellation-art';
+import { buildConstellationArtGroup, updateConstellationArtOpacity } from './constellation-art';
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
 
 // ── Tone mapping shader ──
@@ -777,6 +777,11 @@ export class SkyEngine {
     if (this.planetPoints && this.planetPoints.visible) {
       const pMat = this.planetPoints.material as THREE.ShaderMaterial;
       pMat.uniforms.uFov.value = this.fov;
+    }
+
+    // Update constellation art opacity based on FOV
+    if (this.constellationArtGroup && this.constellationArtGroup.visible) {
+      updateConstellationArtOpacity(this.constellationArtGroup, this.fov);
     }
 
     // Update labels (throttled to ~15fps for performance)
