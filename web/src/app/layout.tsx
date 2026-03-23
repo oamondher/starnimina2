@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     title: "Star4you — Name a Star, Gift Forever",
     description: "A unique personalized gift: name a star after someone special.",
     type: "website",
-    url: "https://star4you.tn",
+    url: "https://starnomina.tn",
   },
 };
 

@@ -22,12 +22,12 @@ const SECTIONS: Section[] = [
     titleEn: "1. Introduction & Acceptance",
     titleAr: "1. المقدمة والقبول",
     contentEn: [
-      "Welcome to Star4you (\"star4you.tn\"). By accessing or using our website, mobile application, or any of our services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please do not use our services.",
+      "Welcome to Star4you (\"starnomina.tn\"). By accessing or using our website, mobile application, or any of our services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please do not use our services.",
       "Star4you reserves the right to update or modify these terms at any time without prior notice. Continued use of our services after changes constitutes acceptance of the revised terms.",
       "These terms constitute a legally binding agreement between you (\"Customer\", \"User\") and Star4you (\"Company\", \"We\", \"Us\").",
     ],
     contentAr: [
-      "مرحبًا بك في Star4you (\"star4you.tn\"). باستخدامك لموقعنا الإلكتروني أو تطبيقنا أو أي من خدماتنا، فإنك توافق على الالتزام بهذه الشروط والأحكام. إذا كنت لا توافق على أي جزء من هذه الشروط، يرجى عدم استخدام خدماتنا.",
+      "مرحبًا بك في Star4you (\"starnomina.tn\"). باستخدامك لموقعنا الإلكتروني أو تطبيقنا أو أي من خدماتنا، فإنك توافق على الالتزام بهذه الشروط والأحكام. إذا كنت لا توافق على أي جزء من هذه الشروط، يرجى عدم استخدام خدماتنا.",
       "تحتفظ Star4you بالحق في تحديث أو تعديل هذه الشروط في أي وقت دون إشعار مسبق. يعتبر استمرار استخدام خدماتنا بعد التعديلات قبولاً للشروط المعدّلة.",
       "تشكل هذه الشروط اتفاقية ملزمة قانونيًا بينك (\"العميل\"، \"المستخدم\") وبين Star4you (\"الشركة\"، \"نحن\").",
     ],
@@ -99,7 +99,7 @@ const SECTIONS: Section[] = [
       "• Technical issues preventing access to your star registration or certificate.",
       "• Duplicate orders placed by mistake.",
       "• Service not delivered as described.",
-      "To request a refund, please contact us at contact@star4you.tn with your order number and reason. Each request will be reviewed on a case-by-case basis.",
+      "To request a refund, please contact us at contact@starnomina.tn with your order number and reason. Each request will be reviewed on a case-by-case basis.",
       "Refunds, when approved, will be processed to the original payment method within 5-10 business days.",
     ],
     contentAr: [
@@ -108,7 +108,7 @@ const SECTIONS: Section[] = [
       "• مشاكل تقنية تمنع الوصول إلى تسجيل نجمتك أو شهادتك.",
       "• طلبات مكررة تمت عن طريق الخطأ.",
       "• عدم تقديم الخدمة كما هو موصوف.",
-      "لطلب استرداد، يرجى التواصل معنا على contact@star4you.tn مع رقم الطلب والسبب. سيتم مراجعة كل طلب على حدة.",
+      "لطلب استرداد، يرجى التواصل معنا على contact@starnomina.tn مع رقم الطلب والسبب. سيتم مراجعة كل طلب على حدة.",
       "يتم معالجة المبالغ المستردة (عند الموافقة) إلى طريقة الدفع الأصلية خلال 5-10 أيام عمل.",
     ],
   },
@@ -140,12 +140,12 @@ const SECTIONS: Section[] = [
     titleEn: "7. Intellectual Property",
     titleAr: "7. الملكية الفكرية",
     contentEn: [
-      "All content on star4you.tn — including but not limited to website design, graphics, logos, star certificates, star maps, mobile application, animations, and text — is the intellectual property of Star4you and is protected by applicable copyright and trademark laws.",
+      "All content on starnomina.tn — including but not limited to website design, graphics, logos, star certificates, star maps, mobile application, animations, and text — is the intellectual property of Star4you and is protected by applicable copyright and trademark laws.",
       "Customers receive a personal, non-transferable license to use their purchased certificates and star maps for personal, non-commercial purposes.",
       "You may not reproduce, distribute, modify, or create derivative works from any Star4you content without prior written consent.",
     ],
     contentAr: [
-      "جميع المحتويات على star4you.tn — بما في ذلك على سبيل المثال لا الحصر تصميم الموقع والرسومات والشعارات وشهادات النجوم وخرائط النجوم والتطبيق والرسوم المتحركة والنصوص — هي ملكية فكرية لـ Star4you ومحمية بموجب قوانين حقوق الملكية الفكرية والعلامات التجارية المعمول بها.",
+      "جميع المحتويات على starnomina.tn — بما في ذلك على سبيل المثال لا الحصر تصميم الموقع والرسومات والشعارات وشهادات النجوم وخرائط النجوم والتطبيق والرسوم المتحركة والنصوص — هي ملكية فكرية لـ Star4you ومحمية بموجب قوانين حقوق الملكية الفكرية والعلامات التجارية المعمول بها.",
       "يحصل العملاء على ترخيص شخصي غير قابل للتحويل لاستخدام شهاداتهم وخرائط النجوم المشتراة لأغراض شخصية غير تجارية.",
       "لا يجوز لك إعادة إنتاج أو توزيع أو تعديل أو إنشاء أعمال مشتقة من أي محتوى Star4you دون موافقة خطية مسبقة.",
     ],
@@ -211,15 +211,15 @@ const SECTIONS: Section[] = [
     titleAr: "11. معلومات الاتصال",
     contentEn: [
       "For any questions, concerns, or requests regarding these Terms & Conditions, please contact us:",
-      "📧 Email: contact@star4you.tn",
-      "🌐 Website: https://star4you.tn",
+      "📧 Email: contact@starnomina.tn",
+      "🌐 Website: https://starnomina.tn",
       "📱 App: Star4you (available on Google Play)",
       "We aim to respond to all inquiries within 24-48 hours during business days.",
     ],
     contentAr: [
       "لأي استفسارات أو مخاوف أو طلبات بخصوص هذه الشروط والأحكام، يرجى التواصل معنا:",
-      "📧 البريد الإلكتروني: contact@star4you.tn",
-      "🌐 الموقع: https://star4you.tn",
+      "📧 البريد الإلكتروني: contact@starnomina.tn",
+      "🌐 الموقع: https://starnomina.tn",
       "📱 التطبيق: Star4you (متوفر على Google Play)",
       "نهدف للرد على جميع الاستفسارات خلال 24-48 ساعة خلال أيام العمل.",
     ],
@@ -362,12 +362,12 @@ export default function TermsPage() {
           </h3>
           <p className="text-gray-400 max-w-lg mx-auto">
             {isAr
-              ? "إذا كانت لديك أي أسئلة، لا تتردد في التواصل معنا على contact@star4you.tn"
-              : "If you have any questions, don't hesitate to reach out to us at contact@star4you.tn"
+              ? "إذا كانت لديك أي أسئلة، لا تتردد في التواصل معنا على contact@starnomina.tn"
+              : "If you have any questions, don't hesitate to reach out to us at contact@starnomina.tn"
             }
           </p>
           <a
-            href="mailto:contact@star4you.tn"
+            href="mailto:contact@starnomina.tn"
             className="inline-flex items-center gap-2 mt-4 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3 rounded-full hover:shadow-[0_0_30px_rgba(251,191,36,0.3)] transition-all"
           >
             <Mail className="w-4 h-4" />

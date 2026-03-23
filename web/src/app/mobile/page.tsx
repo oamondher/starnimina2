@@ -127,7 +127,7 @@ export default function MobilePage() {
           <h2 className="font-playfair text-3xl font-bold mb-4">How to Use the App</h2>
           <div className="grid md:grid-cols-3 gap-6 mt-8">
             {[
-              { step: "1", title: "Buy a Star", desc: "Complete your order on Star4you.tn and receive your registration code by email." },
+              { step: "1", title: "Buy a Star", desc: "Complete your order on starnomina.tn and receive your registration code by email." },
               { step: "2", title: "Enter Your Code", desc: "Open the app and enter the registration code from your certificate." },
               { step: "3", title: "Point at the Sky", desc: "Enable AR mode, point your phone at the sky, and find your star in seconds!" },
             ].map((s) => (

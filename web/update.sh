@@ -13,7 +13,7 @@ NC='\033[0m'
 
 echo -e "${CYAN}⭐ Star4you — Updating...${NC}"
 
-cd /opt/star4you/web
+cd /opt/starnomina/web
 
 # Pull latest code
 echo -e "${CYAN}[1/3]${NC} Pulling latest code..."

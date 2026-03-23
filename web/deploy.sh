@@ -31,9 +31,9 @@ err()  { echo -e "${RED}[✗]${NC} $1" >&2; }
 step() { echo -e "\n${CYAN}━━━ $1 ━━━${NC}"; }
 
 # ── Configuration ───────────────────────────────────────────
-DOMAIN="${DOMAIN:-star4you.tn}"
+DOMAIN="${DOMAIN:-starnomina.tn}"
 EMAIL="${EMAIL:-mondherouledahmed@gmail.com}"
-APP_DIR="/opt/star4you"
+APP_DIR="/opt/starnomina"
 REPO_URL="${REPO_URL:-https://github.com/oamondher/starnimina.git}"
 BRANCH="${BRANCH:-main}"
 
@@ -138,7 +138,7 @@ step "5/7 — SSL Certificate (Let's Encrypt)"
 TEMP_NGINX_CONF="$APP_DIR/web/nginx/default.conf"
 
 # Check if cert already exists
-if [ -d "/etc/letsencrypt/live/$DOMAIN" ] || docker volume inspect star4you-data_certbot-etc >/dev/null 2>&1; then
+if [ -d "/etc/letsencrypt/live/$DOMAIN" ] || docker volume inspect starnomina-data_certbot-etc >/dev/null 2>&1; then
     log "SSL certificate already exists"
 else
     warn "Obtaining SSL certificate for $DOMAIN..."
@@ -189,7 +189,7 @@ step "6/7 — Database Setup"
 docker compose build app
 
 # Initialize DB + seed stars using a one-off container
-docker compose run --rm -e DATABASE_URL="file:/app/data/star4you.db" app \
+docker compose run --rm -e DATABASE_URL="file:/app/data/starnomina.db" app \
     sh -c "npx prisma db push --accept-data-loss && npx prisma db seed" 2>/dev/null || {
     warn "DB already initialized or seed already run — continuing"
 }
