@@ -83,6 +83,7 @@ export default function SkyViewer({
   const [showAtmosphere, setShowAtmosphere] = useState(true);
   const [showMilkyWay, setShowMilkyWay] = useState(true);
   const [showConstellationLines, setShowConstellationLines] = useState(true);
+  const [showConstellationArt, setShowConstellationArt] = useState(true);
   const [showGrid, setShowGrid] = useState(false);
   const [showPlanets, setShowPlanets] = useState(true);
   const [showMoonDisc, setShowMoonDisc] = useState(true);
@@ -240,6 +241,13 @@ export default function SkyViewer({
   const handleConstellationToggle = useCallback(() => {
     setShowConstellationLines((v) => {
       engineRef.current?.setConstellations(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleConstellationArtToggle = useCallback(() => {
+    setShowConstellationArt((v) => {
+      engineRef.current?.setConstellationArt(!v);
       return !v;
     });
   }, []);
@@ -536,6 +544,7 @@ export default function SkyViewer({
                 <ToggleSwitch label="Atmosphere" checked={showAtmosphere} onChange={handleAtmosphereToggle} />
                 <ToggleSwitch label="Milky Way" checked={showMilkyWay} onChange={handleMilkyWayToggle} />
                 <ToggleSwitch label="Constellations" checked={showConstellationLines} onChange={handleConstellationToggle} />
+                <ToggleSwitch label="Constellation Art" checked={showConstellationArt} onChange={handleConstellationArtToggle} />
                 <ToggleSwitch label="Coord Grid" checked={showGrid} onChange={handleGridToggle} />
                 <ToggleSwitch label="Planets" checked={showPlanets} onChange={handlePlanetsToggle} />
                 <ToggleSwitch label="Moon" checked={showMoonDisc} onChange={handleMoonToggle} />

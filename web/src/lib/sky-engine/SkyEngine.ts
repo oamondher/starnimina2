@@ -50,6 +50,7 @@ import {
   gridFragmentShader,
 } from './shaders';
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
+import { buildConstellationArtGroup } from './constellation-art';
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
 
 // ── Tone mapping shader ──
@@ -116,6 +117,7 @@ export class SkyEngine {
   private planetPoints: THREE.Points | null = null;
   private moonMesh: THREE.Mesh | null = null;
   private constellationLines: THREE.LineSegments | null = null;
+  private constellationArtGroup: THREE.Group | null = null;
   private gridLines: THREE.LineSegments | null = null;
   private labelOverlay: HTMLDivElement | null = null;
   private planetData: PlanetData[] = [];
@@ -126,6 +128,7 @@ export class SkyEngine {
   private showGrid: boolean;
   private showPlanets: boolean;
   private showMoon: boolean;
+  private showConstellationArt: boolean;
 
   // ── Look-at animation ──
   private lookAtTarget: THREE.Vector3 | null = null;
@@ -173,6 +176,7 @@ export class SkyEngine {
     this.showMilkyWay = options.showMilkyWay ?? true;
     this.showConstellations = options.showConstellations ?? true;
     this.showGrid = options.showGrid ?? false;
+    this.showConstellationArt = true;
     this.showPlanets = true;
     this.showMoon = true;
     this.enablePicking = options.enablePicking ?? false;
@@ -227,6 +231,7 @@ export class SkyEngine {
     if (this.showMilkyWay) this.buildMilkyWay();
     if (this.showAtmosphere) this.buildAtmosphere();
     this.buildConstellations();
+    this.buildConstellationArt();
     this.buildGrid();
     this.buildPlanets();
     this.buildMoonDisc();
@@ -384,6 +389,16 @@ export class SkyEngine {
     this.constellationLines = new THREE.LineSegments(geometry, material);
     this.constellationLines.visible = this.showConstellations;
     this.celestialSphere.add(this.constellationLines);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CONSTELLATION ART — Mythological figure illustrations
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildConstellationArt(): void {
+    this.constellationArtGroup = buildConstellationArtGroup(494);
+    this.constellationArtGroup.visible = this.showConstellationArt;
+    this.celestialSphere.add(this.constellationArtGroup);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -924,6 +939,14 @@ export class SkyEngine {
     this.showConstellations = show;
     if (this.constellationLines) {
       this.constellationLines.visible = show;
+    }
+  }
+
+  /** Toggle constellation art illustrations */
+  setConstellationArt(show: boolean): void {
+    this.showConstellationArt = show;
+    if (this.constellationArtGroup) {
+      this.constellationArtGroup.visible = show;
     }
   }
 

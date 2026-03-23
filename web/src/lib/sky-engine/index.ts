@@ -23,3 +23,5 @@ export type {
 } from './types';
 export type { PlanetData, MoonData } from './astro';
 export { CONSTELLATIONS, buildConstellationLines } from './constellations';
+export { CONSTELLATION_ART, buildConstellationArtGroup, renderConstellationArt } from './constellation-art';
+export type { ConstellationArtDef } from './constellation-art';
