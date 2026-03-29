@@ -36,7 +36,9 @@ export const starVertexShader = /* glsl */ `
     
     // Logarithmic flux → visual size (larger for corona rendering)
     float flux = pow(10.0, -0.4 * (aMagnitude + 1.5));
-    float size = max(1.5, sqrt(flux) * 72.0 * zoomFactor);
+    float rawSize = sqrt(flux) * 72.0 * zoomFactor;
+    // Cap maximum size so brightest stars don't wash out the scene
+    float size = max(1.5, min(rawSize, 55.0 * zoomFactor));
     
     // Scintillation (twinkling) — multi-octave for organic feel
     float twinkleStrength = smoothstep(0.0, 4.5, aMagnitude) * 0.35;
@@ -95,10 +97,11 @@ export const starFragmentShader = /* glsl */ `
     // ── Diffraction spikes for very bright stars ──
     float spikes = 0.0;
     if (vMagnitude < 1.5 && vPointSize > 6.0) {
-      float spikeStrength = smoothstep(1.5, -1.5, vMagnitude) * 0.3;
+      // Capped strength so mag < -1 doesn't go crazy
+      float spikeStrength = min(smoothstep(1.5, -1.0, vMagnitude), 1.0) * 0.25;
       float angle = atan(center.y, center.x);
       float spike4 = pow(abs(cos(angle * 2.0)), 50.0);
-      float spike4b = pow(abs(sin(angle * 2.0)), 50.0) * 0.3;
+      float spike4b = pow(abs(sin(angle * 2.0)), 50.0) * 0.25;
       spikes = (spike4 + spike4b) * spikeStrength * (1.0 - dist * 0.8);
     }
     
@@ -119,7 +122,9 @@ export const starFragmentShader = /* glsl */ `
     float magBrightness = smoothstep(uLimitMag, -1.5, vMagnitude);
     
     // HDR: bright stars output > 1.0 for bloom pickup
-    float hdrMultiplier = 1.0 + smoothstep(2.0, -1.5, vMagnitude) * 4.5;
+    // Use log-curve to prevent the very brightest from washing out
+    float brightFactor = smoothstep(3.0, -1.5, vMagnitude);  // 0..1 range
+    float hdrMultiplier = 1.0 + brightFactor * 2.0;           // max 3.0x (was 5.5x)
     
     finalColor *= magBrightness * hdrMultiplier;
     

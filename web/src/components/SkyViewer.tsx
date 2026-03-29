@@ -168,9 +168,9 @@ export default function SkyViewer({
         showMilkyWay: true,
         showConstellations: true,
         showGrid: false,
-        bloomStrength: 1.5,
-        bloomRadius: 0.75,
-        bloomThreshold: 0.1,
+        bloomStrength: 1.4,
+        bloomRadius: 0.65,
+        bloomThreshold: 0.2,
         enablePicking: true,
         onStarClick: (_index: number, meta: StarPickData | null) => {
           if (meta) {

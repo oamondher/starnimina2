@@ -701,9 +701,9 @@ export class SkyEngine {
     // Bloom pass (HDR glow)
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(w, h),
-      options.bloomStrength ?? 1.5,    // strength (cinematic)
-      options.bloomRadius ?? 0.75,     // radius
-      options.bloomThreshold ?? 0.1    // threshold (low = more stars bloom)
+      options.bloomStrength ?? 1.4,    // strength (cinematic but controlled)
+      options.bloomRadius ?? 0.65,     // radius (tighter = less bleed)
+      options.bloomThreshold ?? 0.2    // threshold (prevents bright-star washout)
     );
     this.composer.addPass(this.bloomPass);
 
