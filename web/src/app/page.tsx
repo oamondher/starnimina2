@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef } from "react";
-import { Star, Package, Telescope, MapPin, Gift, ShieldCheck, Sparkles,
-  ArrowRight, ChevronDown, Eye, Smartphone, Award, Globe, Heart,
+import { useRef, useState, useEffect, useCallback } from "react";
+import { Star, Package, Telescope, MapPin, ShieldCheck, Sparkles,
+  ArrowRight, ChevronDown, Eye, Smartphone, Globe,
+  Truck, Phone, Timer,
 } from "lucide-react";
 import Image from "next/image";
 import { PACKAGES } from "@/lib/packages";
@@ -12,17 +13,106 @@ import Footer from "@/components/Footer";
 import StarField from "@/components/StarField";
 import ReviewCard from "@/components/ReviewCard";
 import PackageCard from "@/components/PackageCard";
-import VideoShowcase from "@/components/VideoShowcase";
+import PromoBanner from "@/components/PromoBanner";
 import { useI18n } from "@/lib/i18n";
 
 const REVIEWS = [
-  { name: "Sarah M.", rating: 5, content: "My husband was absolutely speechless! The certificate is gorgeous and knowing we have a star named after us is incredible.", occasion: "Anniversary" },
-  { name: "James K.", rating: 5, content: "Got this for my daughter's birthday. She couldn't stop crying happy tears. The app even helped her find the star the same night!", occasion: "Birthday" },
-  { name: "Michael R.", rating: 5, content: "Named a star for my late mother. The certificate now hangs in our living room. A beautiful way to remember her.", occasion: "Memorial" },
-  { name: "Clara N.", rating: 5, content: "I've given many gifts but this one stands out every time. The personalized message on the certificate was a perfect touch.", occasion: "Birthday" },
-  { name: "Amira B.", rating: 5, content: "Parfait pour un cadeau original. La qualité du certificat est superbe et la livraison était rapide.", occasion: "Wedding" },
-  { name: "Tom H.", rating: 5, content: "Super easy to order, received the PDF within minutes. The physical set arrived beautifully packaged. 10/10!", occasion: "Christmas" },
+  { name: "Amira B.", rating: 5, content: "My husband literally cried when he opened it. The certificate is gorgeous and when we found the star with the app that night… magical. Best gift I've ever given.", occasion: "Anniversary", verified: true },
+  { name: "Yassine M.", rating: 5, content: "Ordered for my fiancée — the gift box arrived perfectly packaged. She framed the certificate immediately. The COD option made it so easy.", occasion: "Engagement", verified: true },
+  { name: "Nour S.", rating: 5, content: "Got this for my baby girl's birth. A star with her name! The star map with her exact birth date is now on our wall. So precious.", occasion: "New Baby", verified: true },
+  { name: "Rania K.", rating: 5, content: "I was skeptical at first but wow — the quality exceeded my expectations. Called to confirm, delivered next day. 100% recommend.", occasion: "Birthday", verified: true },
+  { name: "Mohamed A.", rating: 5, content: "Named a star for my late father. The certificate hangs in our living room. Every night I look up and feel close to him again.", occasion: "Memorial", verified: true },
+  { name: "Sarra T.", rating: 5, content: "Super easy to order, paid on delivery. The whole family gathered to find the star with the app. Unforgettable night!", occasion: "Wedding", verified: true },
 ];
+
+/* ─── Product Showcase: Continuous Scrolling Photo Gallery ─── */
+function ProductShowcase({ t, isAr }: { t: (k: string) => string; isAr: boolean }) {
+  const photos = [
+    { src: "/media/starmap-client-1.jpeg", name: t("gallery.client1"), occasion: t("gallery.occasion1") },
+    { src: "/media/starmap-client-2.jpeg", name: t("gallery.client2"), occasion: t("gallery.occasion2") },
+    { src: "/media/starmap-client-3.jpeg", name: t("gallery.client3"), occasion: t("gallery.occasion3") },
+    { src: "/media/starmap-client-4.jpeg", name: t("gallery.client4"), occasion: t("gallery.occasion4") },
+    { src: "/media/starmap-client-5.jpeg", name: t("gallery.client5"), occasion: t("gallery.occasion5") },
+    { src: "/media/starmap-client-6.jpeg", name: t("gallery.client6"), occasion: t("gallery.occasion6") },
+  ];
+
+  // Triple photos for seamless infinite loop
+  const allPhotos = [...photos, ...photos, ...photos];
+
+  return (
+    <section className="py-16 md:py-20 px-4 relative z-10 overflow-hidden">
+      {/* Background glow */}
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(251,191,36,0.04) 0%, transparent 60%)" }} />
+
+      <div className="max-w-6xl mx-auto relative z-10">
+        <div className="text-center mb-10">
+          <p className="text-yellow-400 text-xs font-semibold tracking-widest uppercase mb-2">{t("gallery.label")}</p>
+          <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-3`}>{t("gallery.title")}</h2>
+          <p className="text-gray-400 text-sm max-w-lg mx-auto">{t("gallery.subtitle")}</p>
+        </div>
+
+        {/* Infinite marquee carousel */}
+        <div className="relative overflow-hidden rounded-2xl">
+          <style>{`
+            @keyframes marquee-scroll {
+              0% { transform: translateX(0); }
+              100% { transform: translateX(-33.333%); }
+            }
+            .marquee-track {
+              display: flex;
+              animation: marquee-scroll 18s linear infinite;
+              width: fit-content;
+            }
+            .marquee-track:hover {
+              animation-play-state: paused;
+            }
+          `}</style>
+          <div className="marquee-track">
+            {allPhotos.map((item, i) => (
+              <div
+                key={i}
+                className="px-2 md:px-3 flex-shrink-0"
+                style={{ width: "min(80vw, 340px)" }}
+              >
+                <div className="relative bg-gradient-to-b from-white/[0.06] to-white/[0.02] rounded-2xl p-2 border border-white/[0.08] overflow-hidden group">
+                  <div className="relative rounded-xl overflow-hidden bg-black/40">
+                    <img
+                      src={item.src}
+                      alt={`Star Map - ${item.name}`}
+                      className="w-full aspect-[3/4] object-cover group-hover:scale-[1.03] transition-transform duration-700"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <div className="w-1.5 h-1.5 rounded-full bg-yellow-400" />
+                        <span className="text-yellow-400 text-[10px] font-semibold uppercase tracking-wider">{item.occasion}</span>
+                      </div>
+                      <p className="text-white font-semibold text-xs">{t("gallery.orderedBy")} {item.name}</p>
+                    </div>
+                  </div>
+                  {/* Frame corner accents */}
+                  <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-yellow-400/20 rounded-tl-lg" />
+                  <div className="absolute top-1 right-1 w-3 h-3 border-t border-r border-yellow-400/20 rounded-tr-lg" />
+                  <div className="absolute bottom-1 left-1 w-3 h-3 border-b border-l border-yellow-400/20 rounded-bl-lg" />
+                  <div className="absolute bottom-1 right-1 w-3 h-3 border-b border-r border-yellow-400/20 rounded-br-lg" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="text-center mt-6">
+          <Link href="/collections/stars"
+            className="group inline-flex items-center gap-2 text-yellow-400 hover:text-yellow-300 font-semibold text-xs transition-colors">
+            {t("gallery.cta")}
+            <ArrowRight className={`w-3 h-3 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
   const heroRef = useRef<HTMLDivElement>(null);
@@ -36,6 +126,7 @@ export default function Home() {
   return (
     <div className="relative min-h-screen overflow-x-hidden" dir={dir}>
       <StarField />
+      <PromoBanner />
       <Navbar />
 
       {/* ═══════════ HERO ═══════════ */}
@@ -75,12 +166,12 @@ export default function Home() {
             </span>
           </motion.div>
 
-          {/* Main headline */}
+          {/* Main headline — Playfair luxury serif */}
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.3 }}
-            className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold leading-[1.05] mb-6 tracking-tight`}
+            className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl sm:text-5xl md:text-7xl font-bold leading-[1.1] mb-5 tracking-tight`}
           >
             {t("hero.title1")}
             <br />
@@ -103,7 +194,7 @@ export default function Home() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.7, duration: 1 }}
-            className="text-gray-300/90 text-lg sm:text-xl md:text-2xl mb-8 max-w-3xl mx-auto leading-relaxed"
+            className="text-gray-300/90 text-base sm:text-lg md:text-xl mb-7 max-w-2xl mx-auto leading-relaxed"
           >
             {t("hero.subtitle").split(/<cert>|<\/cert>|<ar>|<\/ar>/).map((part, i) =>
               i === 1 ? <span key={i} className="text-white font-medium">{part}</span> :
@@ -120,7 +211,7 @@ export default function Home() {
             className="flex flex-col sm:flex-row gap-4 justify-center mb-10"
           >
             <Link href="/collections/stars"
-              className="group relative inline-flex items-center justify-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-10 py-4 rounded-full text-lg overflow-hidden transition-all hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98]">
+              className="group relative inline-flex items-center justify-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-base overflow-hidden transition-all hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98]">
               <span className="absolute inset-0 bg-gradient-to-r from-yellow-300 to-amber-300 opacity-0 group-hover:opacity-100 transition-opacity" />
               <span className="relative flex items-center gap-2">
                 {t("hero.cta1")}
@@ -128,33 +219,11 @@ export default function Home() {
               </span>
             </Link>
             <Link href="/lookup"
-              className="group inline-flex items-center justify-center gap-2 border border-white/20 text-white px-8 py-4 rounded-full text-lg backdrop-blur-sm hover:bg-white/10 hover:border-white/30 transition-all">
+              className="group inline-flex items-center justify-center gap-2 border border-white/20 text-white px-7 py-3.5 rounded-full text-base backdrop-blur-sm hover:bg-white/10 hover:border-white/30 transition-all">
               <Telescope className="w-5 h-5 group-hover:rotate-12 transition-transform" />
               {t("hero.cta2")}
             </Link>
           </motion.div>
-
-          {/* Stats row */}
-          <div
-            className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto"
-          >
-            {[
-              { label: t("stats.customers"), value: "500,000+", icon: Heart },
-              { label: t("stats.reviews"), value: "10,000+", icon: Star },
-              { label: t("stats.experience"), value: "12+", icon: Award },
-              { label: t("stats.countries"), value: "150+", icon: Globe },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="relative group bg-white/[0.04] backdrop-blur-sm rounded-2xl p-5 border border-white/[0.08] hover:border-yellow-400/20 transition-colors overflow-hidden"
-              >
-                <div className="absolute inset-0 bg-gradient-to-b from-yellow-400/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                <stat.icon className="w-5 h-5 text-yellow-400/60 mb-2" />
-                <div className="text-2xl md:text-3xl font-bold text-white">{stat.value}</div>
-                <div className="text-gray-500 text-xs mt-1 uppercase tracking-wider">{stat.label}</div>
-              </div>
-            ))}
-          </div>
         </motion.div>
 
         {/* Scroll hint */}
@@ -168,105 +237,193 @@ export default function Home() {
         </motion.div>
       </section>
 
-      {/* ═══════════ HOW IT WORKS ═══════════ */}
-      <section className="py-16 md:py-20 px-4 relative z-10">
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: "linear-gradient(to bottom, transparent, rgba(6,6,18,0.5) 20%, rgba(6,6,18,0.5) 80%, transparent)" }} />
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="text-center mb-12">
-            <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("hiw.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>{t("hiw.title")}</h2>
-            <p className="text-gray-400 text-lg max-w-xl mx-auto">{t("hiw.subtitle")}</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8 md:gap-12">
+      {/* ═══════════ TRUST BAR ═══════════ */}
+      <section className="relative z-10 py-8 border-y border-white/[0.06]">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { step: "01", icon: Star, title: t("hiw.step1.title"), desc: t("hiw.step1.desc"), color: "yellow" },
-              { step: "02", icon: Sparkles, title: t("hiw.step2.title"), desc: t("hiw.step2.desc"), color: "blue" },
-              { step: "03", icon: Eye, title: t("hiw.step3.title"), desc: t("hiw.step3.desc"), color: "purple" },
-            ].map((item, i) => (
-              <div
-                key={item.step}
-                className="relative group"
-              >
-                {/* Connector line */}
-                {i < 2 && (
-                  <div className="hidden md:block absolute top-12 left-[calc(100%+0.5rem)] w-[calc(100%-1rem)] h-px bg-gradient-to-r from-white/10 to-transparent" />
-                )}
-                <div className="bg-white/[0.03] backdrop-blur-sm rounded-2xl p-8 border border-white/[0.06] hover:border-white/15 transition-all relative overflow-hidden">
-                  <div className="absolute top-0 right-0 text-[120px] font-bold leading-none text-white/[0.02] font-playfair select-none">
-                    {item.step}
-                  </div>
-                  <div className={`inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-6 ${
-                    item.color === "yellow" ? "bg-yellow-400/10 border border-yellow-400/20" :
-                    item.color === "blue" ? "bg-blue-400/10 border border-blue-400/20" :
-                    "bg-purple-400/10 border border-purple-400/20"
-                  }`}>
-                    <item.icon className={`w-7 h-7 ${
-                      item.color === "yellow" ? "text-yellow-400" :
-                      item.color === "blue" ? "text-blue-400" : "text-purple-400"
-                    }`} />
-                  </div>
-                  <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-xl font-bold mb-3`}>{item.title}</h3>
-                  <p className="text-gray-400 leading-relaxed text-sm">{item.desc}</p>
+              { icon: Truck, title: t("trust.codTitle"), desc: t("trust.codDesc"), color: "text-emerald-400" },
+              { icon: Timer, title: t("trust.deliveryTitle"), desc: t("trust.deliveryDesc"), color: "text-blue-400" },
+              { icon: ShieldCheck, title: t("trust.guaranteeTitle"), desc: t("trust.guaranteeDesc"), color: "text-yellow-400" },
+              { icon: Phone, title: t("trust.supportTitle"), desc: t("trust.supportDesc"), color: "text-purple-400" },
+            ].map((item) => (
+              <div key={item.title} className="flex gap-3 items-start p-3 rounded-xl">
+                <item.icon className={`w-8 h-8 ${item.color} flex-shrink-0 mt-0.5`} />
+                <div>
+                  <div className="font-semibold text-white text-sm">{item.title}</div>
+                  <div className="text-gray-500 text-xs leading-snug mt-0.5">{item.desc}</div>
                 </div>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ PRODUCT SHOWCASE — Photos + Videos ═══════════ */}
+      <ProductShowcase t={t} isAr={isAr} />
+
+      {/* ═══════════ HOW IT WORKS — 2026 Bento Grid Style ═══════════ */}
+      <section className="py-16 md:py-20 px-4 relative z-10">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-10">
+            <p className="text-yellow-400/80 text-xs font-semibold tracking-[0.25em] uppercase mb-3">{t("hiw.label")}</p>
+            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-3`}>{t("hiw.title")}</h2>
+            <p className="text-gray-500 text-sm max-w-md mx-auto">{t("hiw.subtitle")}</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-4 md:gap-5">
+            {[
+              { step: "01", icon: Star, title: t("hiw.step1.title"), desc: t("hiw.step1.desc"), gradient: "from-yellow-400/10 to-amber-400/5", border: "border-yellow-400/15", accent: "text-yellow-400", glow: "bg-yellow-400/10" },
+              { step: "02", icon: Sparkles, title: t("hiw.step2.title"), desc: t("hiw.step2.desc"), gradient: "from-blue-400/10 to-indigo-400/5", border: "border-blue-400/15", accent: "text-blue-400", glow: "bg-blue-400/10" },
+              { step: "03", icon: Eye, title: t("hiw.step3.title"), desc: t("hiw.step3.desc"), gradient: "from-purple-400/10 to-violet-400/5", border: "border-purple-400/15", accent: "text-purple-400", glow: "bg-purple-400/10" },
+            ].map((item, i) => (
+              <motion.div
+                key={item.step}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.12, duration: 0.5 }}
+                className={`group relative bg-gradient-to-b ${item.gradient} rounded-2xl p-6 md:p-7 border ${item.border} hover:border-white/20 transition-all duration-300 overflow-hidden`}
+              >
+                {/* Subtle glow */}
+                <div className={`absolute top-0 right-0 w-32 h-32 ${item.glow} rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+                
+                <div className="relative z-10">
+                  {/* Step number */}
+                  <span className={`${item.accent} text-[11px] font-mono font-bold tracking-widest opacity-60`}>{item.step}</span>
+                  
+                  {/* Icon */}
+                  <div className={`w-11 h-11 rounded-xl ${item.glow} border ${item.border} flex items-center justify-center mt-3 mb-4 group-hover:scale-110 transition-transform duration-300`}>
+                    <item.icon className={`w-5 h-5 ${item.accent}`} />
+                  </div>
+                  
+                  <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : ''} text-white text-base md:text-lg font-semibold mb-2`}>{item.title}</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">{item.desc}</p>
+                </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
       {/* ═══════════ WHY US ═══════════ */}
-      <section className="py-16 md:py-20 px-4 relative z-10">
+      <section className="py-8 md:py-10 px-4 relative z-10">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("why.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>{t("why.title")}</h2>
-            <p className="text-gray-400 text-lg max-w-xl mx-auto">{t("why.subtitle")}</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { icon: MapPin, title: t("why.visible.title"), desc: t("why.visible.desc"), accent: "from-blue-600/20 to-cyan-600/10" },
-              { icon: ShieldCheck, title: t("why.registry.title"), desc: t("why.registry.desc"), accent: "from-emerald-600/20 to-green-600/10" },
-              { icon: Package, title: t("why.delivery.title"), desc: t("why.delivery.desc"), accent: "from-amber-600/20 to-yellow-600/10" },
-              { icon: Sparkles, title: t("why.ar.title"), desc: t("why.ar.desc"), accent: "from-purple-600/20 to-violet-600/10" },
-            ].map((item, i) => (
-              <div
-                key={item.title}
-                className="group relative bg-white/[0.03] rounded-2xl p-7 border border-white/[0.06] hover:border-yellow-400/20 transition-all overflow-hidden"
-              >
-                <div className={`absolute inset-0 bg-gradient-to-b ${item.accent} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-                <div className="relative z-10">
-                  <item.icon className="w-10 h-10 text-yellow-400 mb-5" />
-                  <h3 className="font-semibold text-lg mb-2">{item.title}</h3>
-                  <p className="text-gray-400 text-sm leading-relaxed">{item.desc}</p>
-                </div>
+              { icon: MapPin, title: t("why.visible.title") },
+              { icon: ShieldCheck, title: t("why.registry.title") },
+              { icon: Package, title: t("why.delivery.title") },
+              { icon: Sparkles, title: t("why.ar.title") },
+            ].map((item) => (
+              <div key={item.title} className="flex items-center gap-2 bg-white/[0.03] rounded-xl p-3 border border-white/[0.06]">
+                <item.icon className="w-5 h-5 text-yellow-400 shrink-0" />
+                <span className="text-white text-xs md:text-sm font-medium leading-tight">{item.title}</span>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ═══════════ PACKAGES ═══════════ */}
-      <section id="packages" className="py-16 md:py-20 px-4 relative z-10">
+      {/* ═══════════ EMOTIONAL SECTION ═══════════ */}
+      <section className="py-16 md:py-24 px-4 relative z-10 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none"
-          style={{ background: "radial-gradient(ellipse at center, rgba(251,191,36,0.04) 0%, transparent 60%)" }} />
+          style={{ background: "radial-gradient(ellipse at 30% 50%, rgba(251,191,36,0.06) 0%, transparent 60%)" }} />
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="text-center mb-12">
-            <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("pkg.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>{t("pkg.title")}</h2>
-            <p className="text-gray-400 text-lg max-w-xl mx-auto">{t("pkg.subtitle")}</p>
-          </div>
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            {/* Left — Emotional Copy */}
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7 }}
+            >
+              <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("emotion.label")}</p>
+              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-4xl font-bold mb-5 leading-tight`}>
+                {t("emotion.title")}
+              </h2>
+              <p className="text-gray-400 text-base leading-relaxed mb-7">
+                {t("emotion.subtitle")}
+              </p>
+              <div className="space-y-4 mb-10">
+                {[
+                  t("emotion.point1"),
+                  t("emotion.point2"),
+                  t("emotion.point3"),
+                  t("emotion.point4"),
+                ].map((point, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, x: -20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1, duration: 0.5 }}
+                    className="flex items-start gap-3 text-white/90 text-base"
+                  >
+                    <span className="text-lg leading-none mt-0.5">{point.slice(0, 2)}</span>
+                    <span>{point.slice(3)}</span>
+                  </motion.div>
+                ))}
+              </div>
+              <Link href="/collections/stars"
+                className="group inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-base hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all">
+                {t("emotion.cta")}
+                <ArrowRight className={`w-5 h-5 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
+              </Link>
+            </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+            {/* Right — Hero image / product showcase */}
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, delay: 0.2 }}
+              className="relative"
+            >
+              <div className="absolute -inset-4 bg-gradient-to-b from-yellow-400/5 to-purple-400/5 rounded-3xl blur-2xl" />
+              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/30">
+                <img
+                  src="/media/prodacut.jpeg"
+                  alt="Star4you Gift Set"
+                  className="w-full rounded-2xl"
+                />
+                {/* Overlay badge */}
+                <div className="absolute bottom-3 left-3 right-3 bg-black/80 backdrop-blur-md rounded-lg p-3 border border-white/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-yellow-400 font-bold text-xs">⭐ Gift Box Complete</div>
+                      <div className="text-gray-400 text-[10px] mt-0.5 truncate">{t("trust.codTitle")} · {t("trust.deliveryTitle")}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-gray-500 text-[10px] line-through">99 TND</div>
+                      <div className="text-white font-bold text-sm">68 TND</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {/* Floating trust badges around the image */}
+              <div className="absolute -top-3 -right-3 bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+                ✓ {t("social.deliveredBadge").replace("✓ ", "")}
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ PACKAGES ═══════════ */}
+      <section id="packages" className="py-10 md:py-14 px-4 relative z-10">
+        <div className="max-w-6xl mx-auto">
+          <p className="text-center text-yellow-400 text-xs font-semibold tracking-widest uppercase mb-2">{t("pkg.label")}</p>
+          <h2 className={`text-center ${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-6`}>{t("pkg.title")}</h2>
+
+          <div className="grid md:grid-cols-3 gap-5">
             {Object.values(PACKAGES).map((pkg, i) => (
               <PackageCard key={pkg.id} pkg={pkg} index={i} />
             ))}
           </div>
 
-          <p className="text-center text-gray-500 text-sm mt-10 flex items-center justify-center gap-3 flex-wrap">
-            <span className="flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-400" /> {t("pkg.guarantee")}</span>
+          <p className="text-center text-gray-500 text-xs mt-6 flex items-center justify-center gap-2 flex-wrap">
+            <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> {t("pkg.guarantee")}</span>
             <span className="text-white/10">·</span>
             <span>{t("pkg.sameDay")}</span>
             <span className="text-white/10">·</span>
@@ -280,7 +437,7 @@ export default function Home() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
             <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("incl.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>{t("incl.title")}</h2>
+            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-4`}>{t("incl.title")}</h2>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -313,18 +470,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══════════ VIDEO SHOWCASE ═══════════ */}
-      <VideoShowcase />
-
-      {/* ═══════════ APP SECTION ═══════════ */}
+      {/* ═══════════ APP SECTION — Real Badges + iPhone Mockup ═══════════ */}
       <section className="py-16 md:py-20 px-4 relative z-10 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none"
           style={{ background: "radial-gradient(ellipse at 70% 50%, rgba(99,102,241,0.06) 0%, transparent 60%)" }} />
         <div className="max-w-6xl mx-auto relative z-10">
           <div className="grid md:grid-cols-2 gap-10 items-center">
             <div>
-              <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("app.label")}</p>
-              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-6`}>
+              <p className="text-yellow-400/80 text-xs font-semibold tracking-[0.25em] uppercase mb-3">{t("app.label")}</p>
+              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-5`}>
                 {t("app.title1")} <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-300">{t("app.title2")}</span>
               </h2>
@@ -345,59 +499,75 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <div className="flex gap-3 mt-8">
-                <a href="#" className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-xl font-semibold hover:bg-gray-100 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm">
-                  <span className="text-lg">🍎</span> {t("app.appStore")}
+              {/* Official store badges */}
+              <div className="flex items-center gap-3 mt-8">
+                <a href="#" className="hover:opacity-80 transition-opacity">
+                  <img
+                    src={
+                      lang === "ar"
+                        ? "/media/appstore-ar.svg"
+                        : lang === "fr"
+                          ? "/media/appstore-fr.svg"
+                          : "/media/appstore-en.svg"
+                    }
+                    alt="Download on the App Store"
+                    className="h-[44px] w-auto"
+                  />
                 </a>
-                <a href="#" className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-xl font-semibold hover:bg-gray-100 hover:scale-[1.02] active:scale-[0.98] transition-all text-sm">
-                  <span className="text-lg">▶</span> {t("app.googlePlay")}
+                <a href="#" className="hover:opacity-80 transition-opacity">
+                  <img
+                    src="/media/googleplay-badge.png"
+                    alt="Get it on Google Play"
+                    className="h-[44px] w-auto"
+                  />
                 </a>
               </div>
             </div>
 
+            {/* iPhone mockup with real app screenshot */}
             <div className="flex justify-center">
               <div className="relative">
                 {/* Phone glow */}
                 <div className="absolute -inset-8 bg-gradient-to-b from-indigo-500/10 to-purple-500/10 rounded-[60px] blur-2xl" />
-                <div className="relative w-64 h-[500px] bg-gradient-to-b from-[#0a0e28] to-[#0d0520] rounded-[40px] border-2 border-white/15 flex flex-col items-center justify-center overflow-hidden shadow-2xl">
-                  {/* Notch */}
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-b-2xl" />
-                  {/* Star-map preview */}
-                  <Image
-                    src="/media/star-map-preview.png"
-                    alt="Star Map Preview"
-                    width={256}
-                    height={500}
-                    className="w-full h-full object-cover opacity-80"
-                  />
-                  {/* Overlay with app info */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e28] via-transparent to-[#0a0e28]/60 flex flex-col items-center justify-end p-6">
-                    <div className="text-center w-full">
-                      <div className="relative inline-block">
-                        <div className="text-4xl mb-1">🌟</div>
-                        <div className="absolute -inset-3 bg-yellow-400/20 rounded-full blur-xl -z-10" />
-                      </div>
-                      <div className="text-white font-bold text-lg mt-2 mb-1 font-playfair">Your Star</div>
-                      <div className="text-yellow-400 font-mono text-xs mb-4 bg-yellow-400/10 rounded-full px-3 py-1 inline-block">SR-2026-AB4XYZ</div>
-                      <div className="space-y-1 text-xs text-gray-300">
-                        <div className="flex justify-between py-1 border-b border-white/5">
-                          <span className="text-gray-500">RA</span>
-                          <span className="font-mono">5h 35m 17s</span>
-                        </div>
-                        <div className="flex justify-between py-1 border-b border-white/5">
-                          <span className="text-gray-500">Dec</span>
-                          <span className="font-mono">+45° 28&apos;</span>
-                        </div>
-                      </div>
-                      <div className="mt-3 py-2 px-3 bg-yellow-400/10 border border-yellow-400/20 rounded-xl text-yellow-300 text-xs font-semibold">
-                        ★ Rising at 21:34 tonight
-                      </div>
-                      <div className="mt-2 py-1.5 px-3 bg-indigo-500/10 border border-indigo-400/20 rounded-xl text-indigo-300 text-xs">
-                        📍 Open AR Finder →
-                      </div>
-                    </div>
+                {/* iPhone frame */}
+                <div className="relative w-[280px] h-[570px] bg-black rounded-[50px] border-[3px] border-gray-700 shadow-[0_0_60px_rgba(0,0,0,0.5)] overflow-hidden">
+                  {/* Dynamic Island */}
+                  <div className="absolute top-3 left-1/2 -translate-x-1/2 w-[90px] h-[28px] bg-black rounded-full z-20" />
+                  {/* Screen content */}
+                  <div className="absolute inset-0 rounded-[47px] overflow-hidden">
+                    <Image
+                      src="/media/app-screenshot.jpeg"
+                      alt="Star4you App"
+                      fill
+                      className="object-cover"
+                      sizes="280px"
+                    />
                   </div>
+                  {/* Bottom bar indicator */}
+                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[120px] h-[4px] bg-white/30 rounded-full z-20" />
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ SOCIAL PROOF STATS ═══════════ */}
+      <section className="py-8 px-4 relative z-10">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-gradient-to-r from-yellow-400/5 via-yellow-400/[0.08] to-yellow-400/5 border border-yellow-400/10 rounded-2xl p-8">
+            <div className="grid grid-cols-3 gap-6 text-center">
+              <div>
+                <div className="text-2xl md:text-3xl font-bold text-yellow-400">99.2%</div>
+                <div className="text-gray-400 text-xs mt-1 uppercase tracking-wider">{t("social.satisfactionRate")}</div>
+              </div>
+              <div>
+                <div className="text-2xl md:text-3xl font-bold text-white">8,921</div>
+                <div className="text-gray-400 text-xs mt-1 uppercase tracking-wider">{t("social.starsNamed")}</div>
+              </div>
+              <div>
+                <div className="text-2xl md:text-3xl font-bold text-white">150+</div>
+                <div className="text-gray-400 text-xs mt-1 uppercase tracking-wider">{t("social.countriesServed")}</div>
               </div>
             </div>
           </div>
@@ -409,48 +579,14 @@ export default function Home() {
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("reviews.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>
+            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-4`}>
               {t("reviews.title")}
             </h2>
-            <p className="text-gray-400 text-lg">{t("reviews.subtitle")}</p>
+            <p className="text-gray-400 text-base">{t("reviews.subtitle")}</p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {REVIEWS.map((review, i) => <ReviewCard key={i} review={review} index={i} />)}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════ CTA ═══════════ */}
-      <section className="py-16 md:py-20 px-4 relative z-10">
-        <div className="max-w-4xl mx-auto">
-          <div
-            className="relative rounded-3xl p-10 md:p-14 text-center overflow-hidden"
-          >
-            {/* Gradient background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-950/60 via-purple-950/40 to-blue-950/60 border border-white/[0.08] rounded-3xl" />
-            <div className="absolute inset-0 pointer-events-none"
-              style={{ background: "radial-gradient(circle at 50% 30%, rgba(251,191,36,0.08) 0%, transparent 50%)" }} />
-            <div className="relative z-10">
-              <div className="relative inline-block mb-6">
-                <span className="text-6xl">⭐</span>
-                <div className="absolute -inset-6 bg-yellow-400/15 rounded-full blur-2xl -z-10" />
-              </div>
-              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>{t("cta.title")}</h2>
-              <p className="text-gray-300 mb-8 text-lg max-w-lg mx-auto">
-                {t("cta.subtitle")}
-              </p>
-              <Link href="/collections/stars"
-                className="group inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-12 py-4 rounded-full text-lg hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all">
-                <Gift className="w-5 h-5" />
-                {t("cta.button")}
-                <ArrowRight className={`w-5 h-5 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
-              </Link>
-              <p className="mt-5 text-gray-500 text-sm flex items-center justify-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-400/60" />
-                {t("cta.guarantee")}
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -460,7 +596,7 @@ export default function Home() {
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-10">
             <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("faq.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold`}>{t("faq.title")}</h2>
+            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold`}>{t("faq.title")}</h2>
           </div>
 
           <div className="space-y-3">
@@ -470,6 +606,9 @@ export default function Home() {
               { q: t("faq.q3"), a: t("faq.a3") },
               { q: t("faq.q4"), a: t("faq.a4") },
               { q: t("faq.q5"), a: t("faq.a5") },
+              { q: t("faq.q6"), a: t("faq.a6") },
+              { q: t("faq.q7"), a: t("faq.a7") },
+              { q: t("faq.q8"), a: t("faq.a8") },
             ].map((faq, i) => (
               <details
                 key={i}

@@ -395,22 +395,22 @@ export default function StarMapPage() {
           >
             <div
               ref={canvasContainerRef}
-              className="relative bg-black/30 rounded-2xl p-6 border border-white/10 backdrop-blur-sm"
+              className="relative bg-black/30 rounded-2xl p-3 sm:p-6 border border-white/10 backdrop-blur-sm"
             >
               {loading ? (
-                <div className="w-[600px] h-[600px] max-w-full aspect-square flex items-center justify-center">
+                <div className="w-full max-w-[600px] aspect-square flex items-center justify-center">
                   <div className="text-center">
                     <div className="w-12 h-12 border-2 border-yellow-400/30 border-t-yellow-400 rounded-full animate-spin mx-auto mb-4" />
                     <p className="text-gray-400">{t("sm.loading")}</p>
                   </div>
                 </div>
               ) : stars.length === 0 ? (
-                <div className="w-[600px] h-[600px] max-w-full aspect-square flex items-center justify-center">
+                <div className="w-full max-w-[600px] aspect-square flex items-center justify-center">
                   <p className="text-gray-400">{t("sm.noData")}</p>
                 </div>
               ) : (
                 <Suspense fallback={
-                  <div className="w-[600px] h-[600px] max-w-full aspect-square flex items-center justify-center">
+                  <div className="w-full max-w-[600px] aspect-square flex items-center justify-center">
                     <div className="w-12 h-12 border-2 border-yellow-400/30 border-t-yellow-400 rounded-full animate-spin" />
                   </div>
                 }>

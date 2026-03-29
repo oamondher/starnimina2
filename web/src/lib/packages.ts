@@ -114,6 +114,23 @@ export const CERTIFICATE_DESIGNS = [
   { value: "modern", label: "Modern Dark", preview: "/images/designs/modern.jpg" },
 ];
 
+export type CertBg = "default" | "bg1" | "bg2" | "bg3" | "bg4" | "bg5" | "bg6" | "premium";
+
+export const CERTIFICATE_BACKGROUNDS: { value: CertBg; label: string; thumb: string; src: string; premium?: boolean }[] = [
+  { value: "default", label: "Original",     thumb: "/media/certificate-bg.png", src: "/media/certificate-bg.png" },
+  { value: "bg1",     label: "Celestial",    thumb: "/media/cert-bg-1.jpg",      src: "/media/cert-bg-1.jpg" },
+  { value: "bg2",     label: "Nebula",       thumb: "/media/cert-bg-2.jpg",      src: "/media/cert-bg-2.jpg" },
+  { value: "bg3",     label: "Aurora",       thumb: "/media/cert-bg-3.jpg",      src: "/media/cert-bg-3.jpg" },
+  { value: "bg4",     label: "Midnight",     thumb: "/media/cert-bg-4.jpg",      src: "/media/cert-bg-4.jpg" },
+  { value: "bg5",     label: "Galaxy",       thumb: "/media/cert-bg-5.jpg",      src: "/media/cert-bg-5.jpg" },
+  { value: "bg6",     label: "Starfield",    thumb: "/media/cert-bg-6.jpg",      src: "/media/cert-bg-6.jpg" },
+  { value: "premium", label: "Premium",      thumb: "/media/premium-cert-bg.jpeg", src: "/media/premium-cert-bg.jpeg", premium: true },
+];
+
+export function getCertBgSrc(bg?: string): string {
+  return CERTIFICATE_BACKGROUNDS.find(b => b.value === bg)?.src ?? "/media/certificate-bg.png";
+}
+
 export type CertFrame = "none" | "elegance" | "celestial" | "nebula" | "aurora" | "stardust";
 
 export const CERTIFICATE_FRAMES: { value: CertFrame; label: string; icon: string; desc: string }[] = [

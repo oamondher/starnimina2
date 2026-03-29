@@ -3,9 +3,10 @@ import { Suspense, useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Check, Download, Telescope, Loader2, AlertCircle, PackageCheck } from "lucide-react";
+import { Check, Download, Telescope, Loader2, AlertCircle, PackageCheck, Share2, Heart, Sparkles } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
+import { useI18n } from "@/lib/i18n";
 
 type PageStatus = "loading" | "paid" | "pending" | "cod" | "error";
 
@@ -13,6 +14,9 @@ function SuccessInner() {
   const searchParams = useSearchParams();
   const code = searchParams.get("code") ?? "";
   const redirectStatus = searchParams.get("redirect_status"); // Stripe appends this
+  const { t, lang, dir } = useI18n();
+  const isAr = lang === "ar";
+  const fontH = isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair";
 
   const [status, setStatus] = useState<PageStatus>("loading");
   const [deliveryType, setDeliveryType] = useState<string>("");
@@ -83,8 +87,21 @@ function SuccessInner() {
   }
 
   /* ---------- main ---------- */
+  const shareText = t("success.shareText");
+  const shareUrl = "https://starnomina.tn";
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t("success.shareTitle"), text: shareText, url: shareUrl });
+      } catch { /* user cancelled */ }
+    } else {
+      navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+    }
+  };
+
   return (
-    <div className="relative min-h-screen">
+    <div className="relative min-h-screen" dir={dir}>
       <StarField />
       <Navbar />
       <div className="relative z-10 max-w-lg mx-auto px-4 pt-28 pb-20 text-center">
@@ -95,68 +112,82 @@ function SuccessInner() {
         >
           {status === "paid" ? (
             <>
-              <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Check className="w-10 h-10 text-green-400" />
-              </div>
-              <h1 className="font-playfair text-4xl font-bold mb-3">Your Star is Registered!</h1>
-              <p className="text-gray-400 text-lg mb-8">
-                Payment confirmed! Your certificate and star map will arrive by email shortly.
-              </p>
+              {/* Celebration animation */}
+              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.2 }}
+                className="relative w-24 h-24 mx-auto mb-6">
+                <div className="absolute inset-0 bg-green-500/20 rounded-full animate-ping" />
+                <div className="relative w-full h-full bg-green-500/20 rounded-full flex items-center justify-center">
+                  <Check className="w-12 h-12 text-green-400" />
+                </div>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+                className="text-3xl mb-2">✨</motion.div>
+              <h1 className={`${fontH} text-3xl font-bold mb-3`}>{t("success.paidTitle")}</h1>
+              <p className="text-gray-400 text-base mb-8">{t("success.paidDesc")}</p>
               <div className="bg-indigo-950/50 border border-indigo-400/20 rounded-2xl p-6 mb-8">
-                <p className="text-gray-400 text-sm mb-2">Your Registration Code</p>
+                <p className="text-gray-400 text-sm mb-2">{t("success.codeLabel")}</p>
                 <p className="font-mono text-2xl font-bold text-yellow-400">{code}</p>
-                <p className="text-gray-500 text-xs mt-2">Save this code — you&apos;ll need it to find your star in the app</p>
+                <p className="text-gray-500 text-xs mt-2">{t("success.codeSave")}</p>
               </div>
             </>
           ) : status === "cod" ? (
             <>
-              <div className="w-20 h-20 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                <PackageCheck className="w-10 h-10 text-purple-400" />
-              </div>
-              <h1 className="font-playfair text-4xl font-bold mb-3">Order Placed!</h1>
-              <p className="text-gray-400 text-lg mb-8">
-                Your gift box is being prepared and will be delivered to you soon.
-                Your registration code and certificate will be inside the box — scan it when it arrives!
-              </p>
+              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.2 }}
+                className="w-24 h-24 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <PackageCheck className="w-12 h-12 text-purple-400" />
+              </motion.div>
+              <h1 className={`${fontH} text-3xl font-bold mb-3`}>{t("success.codTitle")}</h1>
+              <p className="text-gray-400 text-base mb-8">{t("success.codDesc")}</p>
               <div className="bg-indigo-950/50 border border-indigo-400/20 rounded-2xl p-6 mb-8">
-                <p className="text-gray-400 text-sm mb-2">Your Registration Code</p>
-                <p className="font-mono text-2xl font-bold text-gray-600">📦 Inside your Gift Box</p>
-                <p className="text-gray-500 text-xs mt-2">You&apos;ll find your code and certificate when your gift box is delivered</p>
+                <p className="text-gray-400 text-sm mb-2">{t("success.codeLabel")}</p>
+                <p className="font-mono text-2xl font-bold text-gray-600">📦 {t("success.codeInBox")}</p>
+                <p className="text-gray-500 text-xs mt-2">{t("success.codeInBoxDesc")}</p>
               </div>
             </>
           ) : (
             <>
-              <div className="w-20 h-20 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Loader2 className="w-10 h-10 text-yellow-400 animate-spin" />
+              <div className="w-24 h-24 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Loader2 className="w-12 h-12 text-yellow-400 animate-spin" />
               </div>
-              <h1 className="font-playfair text-4xl font-bold mb-3">Verifying Payment…</h1>
-              <p className="text-gray-400 text-lg mb-8">
-                We&apos;re confirming your payment. This usually takes just a few seconds.
-                Your registration code will appear here once confirmed.
-              </p>
+              <h1 className={`${fontH} text-3xl font-bold mb-3`}>{t("success.verifyTitle")}</h1>
+              <p className="text-gray-400 text-base mb-8">{t("success.verifyDesc")}</p>
               <div className="bg-indigo-950/50 border border-indigo-400/20 rounded-2xl p-6 mb-8">
-                <p className="text-gray-400 text-sm mb-2">Your Registration Code</p>
+                <p className="text-gray-400 text-sm mb-2">{t("success.codeLabel")}</p>
                 <p className="font-mono text-2xl font-bold text-gray-600">••••••••••</p>
-                <p className="text-gray-500 text-xs mt-2">Will be revealed after payment confirmation</p>
+                <p className="text-gray-500 text-xs mt-2">{t("success.codeAfterPayment")}</p>
               </div>
             </>
+          )}
+
+          {/* Viral sharing section */}
+          {(status === "paid" || status === "cod") && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}
+              className="bg-gradient-to-br from-yellow-400/5 to-amber-400/5 border border-yellow-400/20 rounded-2xl p-6 mb-8">
+              <Sparkles className="w-6 h-6 text-yellow-400 mx-auto mb-2" />
+              <p className="text-white font-semibold mb-1">{t("success.shareHeadline")}</p>
+              <p className="text-gray-400 text-sm mb-4">{t("success.shareSub")}</p>
+              <button onClick={handleShare}
+                className="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-white px-6 py-2.5 rounded-full hover:bg-white/15 transition-all text-sm">
+                <Share2 className="w-4 h-4" /> {t("success.shareBtn")}
+              </button>
+            </motion.div>
           )}
 
           <div className="flex flex-col gap-3">
             {status === "paid" && (
               <Link href={`/lookup?code=${code}`} className="flex items-center justify-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-4 rounded-full hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all">
                 <Telescope className="w-5 h-5" />
-                View in Registry
+                {t("success.viewRegistry")}
               </Link>
             )}
             {status !== "cod" && (
               <Link href="/mobile" className="flex items-center justify-center gap-2 border border-white/20 text-white px-8 py-4 rounded-full hover:bg-white/10 transition-all">
                 <Download className="w-5 h-5" />
-                Download the App
+                {t("success.downloadApp")}
               </Link>
             )}
             <Link href="/" className="text-gray-500 hover:text-gray-300 text-sm py-2 transition-colors">
-              Back to Homepage
+              {t("success.backHome")}
             </Link>
           </div>
         </motion.div>

@@ -18,75 +18,198 @@ type RegistrationWithStar = Registration & { star: Star };
    ──────────────────────────────────────────────────────── */
 export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
   const isCOD = reg.deliveryType === "giftbox";
+  const year = new Date().getFullYear();
+  const orderDate = new Date(reg.createdAt).toLocaleDateString("fr-FR", {
+    day: "numeric", month: "long", year: "numeric"
+  });
+  const pkgLabel = reg.packageType.charAt(0).toUpperCase() + reg.packageType.slice(1);
 
   const html = `
 <!DOCTYPE html>
-<html>
+<html lang="fr" dir="ltr">
 <head>
   <meta charset="UTF-8">
-  <style>
-    body { font-family: Georgia, serif; background: #0a0a1a; color: #e8e4d0; margin: 0; padding: 0; }
-    .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
-    .header { text-align: center; margin-bottom: 32px; }
-    .logo { font-size: 28px; color: #f5c842; letter-spacing: 4px; }
-    .star-icon { font-size: 48px; display: block; margin: 16px 0; }
-    h1 { color: #f5c842; font-size: 24px; margin: 0 0 8px; }
-    .subtitle { color: #aaa; font-size: 14px; }
-    .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(245,200,66,0.3); border-radius: 12px; padding: 32px; margin: 24px 0; }
-    .field { margin-bottom: 16px; }
-    .label { color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
-    .value { color: #fff; font-size: 18px; font-weight: bold; margin-top: 4px; }
-    .footer { text-align: center; color: #555; font-size: 12px; margin-top: 40px; }
-    .divider { border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 24px 0; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commande Confirmée — Star4you</title>
 </head>
-<body>
-  <div class="container">
-    <div class="header">
-      <div class="logo">★ STAR NOMINA</div>
-      <span class="star-icon">⭐</span>
-      <h1>Order Confirmed!</h1>
-      <p class="subtitle">Thank you, ${reg.buyerName}! Your order has been received.</p>
-    </div>
-    <div class="card">
-      <div class="field">
-        <div class="label">Star Name</div>
-        <div class="value">✨ ${reg.starName}</div>
-      </div>
-      ${reg.dedicatedTo ? `<div class="field"><div class="label">Dedicated To</div><div class="value">${reg.dedicatedTo}</div></div>` : ""}
-      <div class="field">
-        <div class="label">Package</div>
-        <div class="value">${reg.packageType.charAt(0).toUpperCase() + reg.packageType.slice(1)}</div>
-      </div>
-      <div class="field">
-        <div class="label">Delivery</div>
-        <div class="value">${isCOD ? "Gift Box (Cash on Delivery)" : "Digital Certificate"}</div>
-      </div>
-      <div class="field">
-        <div class="label">Amount</div>
-        <div class="value">${reg.price} ${reg.currency}</div>
-      </div>
-    </div>
-    <hr class="divider">
-    <p style="text-align:center; color: #aaa; font-size:14px; line-height: 1.7;">
-      ${isCOD
-        ? "Our team will contact you shortly to arrange delivery. Payment will be collected upon delivery."
-        : "Your payment has been confirmed. Your personalized <strong>certificate</strong> and <strong>star map</strong> will be sent to this email within the next few minutes."}
-    </p>
-    <p style="text-align:center; color: #777; font-size:13px; margin-top: 16px;">
-      If you have any questions, simply reply to this email.
-    </p>
-    <div class="footer">
-      <p>© ${new Date().getFullYear()} Star4you. All rights reserved.</p>
-    </div>
-  </div>
+<body style="margin:0;padding:0;background-color:#06060f;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <!-- Outer wrapper -->
+  <table role="presentation" width="100%" style="background-color:#06060f;padding:32px 0;">
+    <tr><td align="center">
+      <table role="presentation" width="600" style="max-width:600px;width:100%;border-collapse:collapse;">
+
+        <!-- ★ HEADER ──────────────────────────────── -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#0d0d2b 0%,#111133 50%,#0d0d2b 100%);border-radius:16px 16px 0 0;padding:40px 32px 24px;text-align:center;">
+            <!-- Stars decoration -->
+            <div style="font-size:11px;letter-spacing:12px;color:rgba(245,200,66,0.5);margin-bottom:16px;">✦ ✦ ✦ ✦ ✦</div>
+            <!-- Logo -->
+            <div style="font-size:32px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">STAR4YOU</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;">STARNOMINA.TN</div>
+            <!-- Divider -->
+            <div style="width:60px;height:2px;background:linear-gradient(90deg,transparent,#f5c842,transparent);margin:24px auto;"></div>
+            <!-- Title -->
+            <div style="font-size:24px;font-weight:700;color:#ffffff;margin-bottom:8px;">Commande Confirmée ✨</div>
+            <div style="font-size:15px;color:rgba(255,255,255,0.65);line-height:1.6;">
+              Merci <strong style="color:#fcd34d;">${reg.buyerName}</strong> !<br>
+              Votre commande a été bien reçue et est en cours de traitement.
+            </div>
+          </td>
+        </tr>
+
+        <!-- ★ ORDER STATUS BAR ────────────────────── -->
+        <tr>
+          <td style="background:#0f0f2a;padding:20px 32px;">
+            <table role="presentation" width="100%" style="border-collapse:collapse;">
+              <tr>
+                <td width="33%" style="text-align:center;padding:8px 0;">
+                  <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);margin:0 auto 6px;line-height:32px;font-size:16px;">✓</div>
+                  <div style="font-size:11px;color:#22c55e;font-weight:600;letter-spacing:0.5px;">REÇUE</div>
+                </td>
+                <td width="33%" style="text-align:center;padding:8px 0;">
+                  <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);margin:0 auto 6px;line-height:32px;font-size:14px;">⏳</div>
+                  <div style="font-size:11px;color:#f59e0b;font-weight:600;letter-spacing:0.5px;">EN COURS</div>
+                </td>
+                <td width="33%" style="text-align:center;padding:8px 0;">
+                  <div style="width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.08);margin:0 auto 6px;line-height:32px;font-size:14px;color:rgba(255,255,255,0.3);">📦</div>
+                  <div style="font-size:11px;color:rgba(255,255,255,0.3);font-weight:600;letter-spacing:0.5px;">${isCOD ? "LIVRAISON" : "ENVOI"}</div>
+                </td>
+              </tr>
+              <!-- Progress bar -->
+              <tr>
+                <td colspan="3" style="padding:8px 0 0;">
+                  <div style="height:3px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+                    <div style="width:50%;height:100%;background:linear-gradient(90deg,#22c55e,#f59e0b);border-radius:3px;"></div>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ★ STAR DETAILS CARD ───────────────────── -->
+        <tr>
+          <td style="background:#0a0a20;padding:0 32px;">
+            <table role="presentation" width="100%" style="border:1px solid rgba(245,200,66,0.2);border-radius:12px;overflow:hidden;border-collapse:collapse;margin:16px 0;">
+              <!-- Card header -->
+              <tr>
+                <td colspan="2" style="background:linear-gradient(135deg,rgba(245,200,66,0.12),rgba(245,200,66,0.04));padding:20px 24px;border-bottom:1px solid rgba(245,200,66,0.15);">
+                  <div style="font-size:13px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;">Votre Étoile</div>
+                  <div style="font-size:26px;font-weight:700;color:#fcd34d;">✨ ${reg.starName}</div>
+                </td>
+              </tr>
+              <!-- Details rows -->
+              ${reg.dedicatedTo ? `
+              <tr>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);width:140px;">
+                  <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;">💝 Dédiée à</div>
+                </td>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <div style="font-size:15px;color:#ffffff;font-weight:600;">${reg.dedicatedTo}</div>
+                </td>
+              </tr>` : ""}
+              <tr>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);width:140px;">
+                  <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;">📦 Package</div>
+                </td>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <div style="font-size:15px;color:#ffffff;font-weight:600;">${pkgLabel}</div>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);width:140px;">
+                  <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;">🚚 Livraison</div>
+                </td>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <div style="font-size:15px;color:#ffffff;font-weight:600;">${isCOD ? "Gift Box (Paiement à la livraison)" : "Certificat Digital"}</div>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);width:140px;">
+                  <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;">📅 Date</div>
+                </td>
+                <td style="padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <div style="font-size:15px;color:#ffffff;font-weight:600;">${orderDate}</div>
+                </td>
+              </tr>
+              <!-- Price row -->
+              <tr>
+                <td style="padding:16px 24px;width:140px;">
+                  <div style="font-size:11px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px;">💰 Total</div>
+                </td>
+                <td style="padding:16px 24px;">
+                  <div style="font-size:22px;color:#fcd34d;font-weight:700;">${reg.price} ${reg.currency}</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ★ NEXT STEPS ──────────────────────────── -->
+        <tr>
+          <td style="background:#0a0a20;padding:8px 32px 24px;">
+            <table role="presentation" width="100%" style="background:linear-gradient(135deg,rgba(34,197,94,0.08),rgba(34,197,94,0.03));border:1px solid rgba(34,197,94,0.2);border-radius:12px;border-collapse:collapse;">
+              <tr>
+                <td style="padding:24px;">
+                  <div style="font-size:15px;font-weight:700;color:#22c55e;margin-bottom:12px;">📋 Prochaines étapes</div>
+                  <div style="font-size:14px;color:rgba(255,255,255,0.7);line-height:1.8;">
+                    ${isCOD
+                      ? `✅ Votre commande est confirmée<br>
+                         📞 Notre équipe vous contactera bientôt pour organiser la livraison<br>
+                         💵 Le paiement sera effectué à la réception<br>
+                         📜 Votre certificat et carte des étoiles seront inclus dans votre Gift Box`
+                      : `✅ Votre paiement a été confirmé<br>
+                         📜 Votre <strong>certificat personnalisé</strong> et <strong>carte des étoiles</strong> seront envoyés à cet email dans les prochaines minutes<br>
+                         📱 Téléchargez l'app Star4you pour retrouver votre étoile dans le ciel`}
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- ★ SKY VIEW BUTTON ─────────────────────── -->
+        <tr>
+          <td style="background:#0a0a20;padding:8px 32px 32px;text-align:center;">
+            <a href="https://starnomina.tn/sky-view" style="display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;text-decoration:none;padding:14px 40px;border-radius:50px;font-size:14px;font-weight:700;letter-spacing:0.5px;">🔭 Explorez le Ciel Étoilé</a>
+          </td>
+        </tr>
+
+        <!-- ★ CONTACT ─────────────────────────────── -->
+        <tr>
+          <td style="background:#0a0a20;padding:0 32px 24px;text-align:center;">
+            <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:24px;">
+              <div style="font-size:13px;color:rgba(255,255,255,0.5);line-height:1.8;">
+                Une question ? Contactez-nous sur<br>
+                <a href="https://www.instagram.com/star4you.tn" style="color:#f59e0b;text-decoration:none;font-weight:600;">📸 Instagram @star4you.tn</a>
+                &nbsp;·&nbsp;
+                <a href="mailto:contact@starnomina.tn" style="color:#f59e0b;text-decoration:none;font-weight:600;">✉️ contact@starnomina.tn</a>
+              </div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- ★ FOOTER ──────────────────────────────── -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#0d0d2b,#111133);border-radius:0 0 16px 16px;padding:24px 32px;text-align:center;">
+            <div style="font-size:11px;letter-spacing:8px;color:rgba(245,200,66,0.4);margin-bottom:8px;">✦ ✦ ✦</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.3);line-height:1.6;">
+              © ${year} Star4you · starnomina.tn<br>
+              Votre étoile est enregistrée pour toujours dans le registre Star4you.
+            </div>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
 </body>
 </html>`;
 
   await transporter.sendMail({
     from: process.env.EMAIL_FROM,
     to: reg.buyerEmail,
-    subject: `⭐ Order Confirmed — "${reg.starName}" | Star4you`,
+    subject: `⭐ Commande Confirmée — "${reg.starName}" | Star4you`,
     html,
   });
 }

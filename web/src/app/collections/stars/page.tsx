@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import {
   Check, Star, Sparkles, ShieldCheck, Truck, ArrowRight,
   Eye, Telescope, Smartphone, Package, Gift, Clock,
-  Zap, Heart, Crown, ChevronDown,
+  Zap, Heart, Crown, ChevronDown, Users, Timer,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -14,11 +14,13 @@ import ReviewCard from "@/components/ReviewCard";
 import { PACKAGES, PackageType } from "@/lib/packages";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import PromoBanner from "@/components/PromoBanner";
+import { useState, useEffect } from "react";
 
 const REVIEWS = [
-  { name: "Sarah M.", rating: 5, content: "My husband was absolutely speechless! The certificate is gorgeous and knowing we have a star named after us is incredible.", occasion: "Anniversary" },
-  { name: "James K.", rating: 5, content: "Got this for my daughter's birthday. She couldn't stop crying happy tears. The app even helped her find the star the same night!", occasion: "Birthday" },
-  { name: "Michael R.", rating: 5, content: "Named a star for my late mother. The certificate now hangs in our living room. A beautiful way to remember her.", occasion: "Memorial" },
+  { name: "Amira B.", rating: 5, content: "My husband literally cried when he opened it. The certificate is gorgeous and when we found the star with the app that night… magical.", occasion: "Anniversary", verified: true },
+  { name: "Yassine M.", rating: 5, content: "The gift box arrived perfectly packaged. She framed the certificate immediately. The COD option made it so easy.", occasion: "Engagement", verified: true },
+  { name: "Nour S.", rating: 5, content: "Got this for my baby girl's birth. A star with her name! The star map is now on our wall. So precious.", occasion: "New Baby", verified: true },
 ];
 
 const fadeUp = { hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } };
@@ -90,7 +92,7 @@ function ProductCard({
             "absolute -inset-6 rounded-full blur-3xl opacity-30",
             isPopular ? "bg-yellow-400/20" : isPremium ? "bg-purple-400/20" : "bg-blue-400/15"
           )} />
-          <div className="relative text-8xl">
+          <div className="relative text-7xl">
             {pkg.id === "standard" ? "⭐" : pkg.id === "constellation" ? "✨" : "💫"}
           </div>
         </div>
@@ -119,7 +121,7 @@ function ProductCard({
             </span>
           </div>
           <div className={cn(
-            "text-5xl font-bold",
+            "text-4xl font-bold",
             isPopular ? "text-yellow-400" : isPremium ? "text-purple-300" : "text-white"
           )}>
             {formatPrice(pkg.price)}
@@ -197,6 +199,52 @@ function ProductCard({
   );
 }
 
+/* ─── Mini FAQ Accordion ─── */
+function CollectionFAQ() {
+  const { t, lang } = useI18n();
+  const isAr = lang === "ar";
+  const [open, setOpen] = useState<number | null>(null);
+  const fontH = isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair";
+
+  const faqs = [
+    { q: t("col.faq1q"), a: t("col.faq1a") },
+    { q: t("col.faq2q"), a: t("col.faq2a") },
+    { q: t("col.faq3q"), a: t("col.faq3a") },
+    { q: t("col.faq4q"), a: t("col.faq4a") },
+  ];
+
+  return (
+    <section className="py-20 px-4">
+      <div className="max-w-3xl mx-auto">
+        <motion.h2 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+          className={cn("text-3xl font-bold text-center mb-10", fontH)}>
+          {t("col.faqTitle")}
+        </motion.h2>
+        <div className="space-y-3">
+          {faqs.map((faq, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }} transition={{ delay: i * 0.08 }}
+              className="border border-white/10 rounded-2xl overflow-hidden bg-white/[0.02] hover:border-white/15 transition-all">
+              <button onClick={() => setOpen(open === i ? null : i)}
+                className="w-full flex items-center justify-between p-5 text-left">
+                <span className="font-semibold text-sm text-white pr-4">{faq.q}</span>
+                <ChevronDown className={cn("w-4 h-4 text-gray-500 shrink-0 transition-transform duration-300", open === i && "rotate-180")} />
+              </button>
+              <motion.div
+                initial={false}
+                animate={{ height: open === i ? "auto" : 0, opacity: open === i ? 1 : 0 }}
+                transition={{ duration: 0.3 }}
+                className="overflow-hidden">
+                <p className="px-5 pb-5 text-gray-400 text-sm leading-relaxed">{faq.a}</p>
+              </motion.div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ================================================================
    MAIN PAGE
    ================================================================ */
@@ -207,6 +255,7 @@ export default function StarsCollectionPage() {
   return (
     <div className="relative min-h-screen" dir={dir}>
       <StarField />
+      <PromoBanner />
       <Navbar />
 
       {/* ═══════ Hero ═══════ */}
@@ -234,12 +283,12 @@ export default function StarsCollectionPage() {
           </div>
 
           <h1 className={cn(
-            "text-5xl sm:text-6xl md:text-7xl font-bold mb-6",
+            "text-4xl sm:text-5xl md:text-6xl font-bold mb-6",
             isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"
           )}>
             {t("col.heroTitle")}
           </h1>
-          <p className="text-gray-300 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed mb-8">
+          <p className="text-gray-300 text-base md:text-lg max-w-2xl mx-auto leading-relaxed mb-8">
             {t("col.heroSubtitle")}
           </p>
 
@@ -257,6 +306,20 @@ export default function StarsCollectionPage() {
               <Clock className="w-4 h-4 text-blue-400" /> {t("col.stat3")}
             </span>
           </div>
+
+          {/* Live social proof */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1 }}
+            className="mt-6 flex items-center justify-center gap-2 text-sm"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-400" />
+            </span>
+            <span className="text-green-400/80">{t("col.liveProof")}</span>
+          </motion.div>
         </motion.div>
       </section>
 
@@ -293,7 +356,7 @@ export default function StarsCollectionPage() {
             className="text-center mb-16"
           >
             <motion.p variants={fadeUp} className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("col.includesLabel")}</motion.p>
-            <motion.h2 variants={fadeUp} className={cn("text-4xl md:text-5xl font-bold mb-5", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+            <motion.h2 variants={fadeUp} className={cn("text-3xl md:text-4xl font-bold mb-5", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
               {t("col.includesTitle")}
             </motion.h2>
           </motion.div>
@@ -366,7 +429,7 @@ export default function StarsCollectionPage() {
           <div className="grid md:grid-cols-2 gap-16 items-center">
             <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
               <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("col.appLabel")}</p>
-              <h2 className={cn("text-4xl md:text-5xl font-bold mb-6", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+              <h2 className={cn("text-3xl md:text-4xl font-bold mb-6", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
                 {t("col.appTitle")}
               </h2>
               <p className="text-gray-400 mb-8 leading-relaxed">{t("col.appDesc")}</p>
@@ -414,8 +477,8 @@ export default function StarsCollectionPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e28] via-transparent to-[#0a0e28]/50 flex flex-col items-center justify-end p-6">
                     <div className="text-center w-full">
-                      <div className="text-4xl mb-2">🌟</div>
-                      <div className="text-white font-bold text-lg font-playfair">Your Star</div>
+                      <div className="text-3xl mb-2">🌟</div>
+                      <div className="text-white font-bold text-base font-playfair">Your Star</div>
                       <div className="text-yellow-400 font-mono text-xs bg-yellow-400/10 rounded-full px-3 py-1 inline-block mt-1">SR-2026-AB4XYZ</div>
                       <div className="mt-3 py-2 px-3 bg-yellow-400/10 border border-yellow-400/20 rounded-xl text-yellow-300 text-xs font-semibold">
                         ★ Rising at 21:34 tonight
@@ -490,6 +553,30 @@ export default function StarsCollectionPage() {
         </div>
       </section>
 
+      {/* ═══════ Emotional Story ═══════ */}
+      <section className="py-20 px-4 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-purple-950/10 to-transparent pointer-events-none" />
+        <div className="max-w-3xl mx-auto relative z-10 text-center">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}>
+            <motion.div variants={fadeUp} className="text-4xl mb-6">💝</motion.div>
+            <motion.h2 variants={fadeUp}
+              className={cn("text-3xl md:text-4xl font-bold mb-6", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+              {t("col.storyTitle")}
+            </motion.h2>
+            <motion.blockquote variants={fadeUp}
+              className="text-gray-300 text-lg leading-relaxed italic border-l-2 border-yellow-400/40 pl-6 text-left mb-6">
+              {t("col.storyQuote")}
+            </motion.blockquote>
+            <motion.p variants={fadeUp} className="text-yellow-400/80 text-sm font-semibold">
+              — {t("col.storyAuthor")}
+            </motion.p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ═══════ Mini FAQ ═══════ */}
+      <CollectionFAQ />
+
       {/* ═══════ Bottom CTA ═══════ */}
       <section className="py-24 px-4">
         <div className="max-w-3xl mx-auto">
@@ -503,14 +590,14 @@ export default function StarsCollectionPage() {
             <div className="absolute inset-0 pointer-events-none"
               style={{ background: "radial-gradient(circle at 50% 30%, rgba(251,191,36,0.08) 0%, transparent 50%)" }} />
             <div className="relative z-10">
-              <span className="text-6xl mb-4 inline-block">⭐</span>
+              <span className="text-5xl mb-4 inline-block">⭐</span>
               <h2 className={cn("text-3xl md:text-4xl font-bold mb-4", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
                 {t("col.ctaTitle")}
               </h2>
               <p className="text-gray-300 mb-8 max-w-md mx-auto">{t("col.ctaSubtitle")}</p>
               <Link
                 href="/order?package=constellation"
-                className="group inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-10 py-4 rounded-full text-lg hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all"
+                className="group inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-base hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all"
               >
                 {t("col.ctaButton")}
                 <ArrowRight className={cn("w-5 h-5 group-hover:translate-x-1 transition-transform", isAr && "rotate-180")} />

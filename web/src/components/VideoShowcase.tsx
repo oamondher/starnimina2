@@ -170,7 +170,7 @@ export default function VideoShowcase() {
           <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">
             {t("showcase.label")}
           </p>
-          <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl md:text-5xl font-bold mb-4`}>
+          <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-4`}>
             {t("showcase.title")}
           </h2>
           <p className="text-gray-400 text-lg max-w-xl mx-auto">

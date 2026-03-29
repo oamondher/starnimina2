@@ -2,9 +2,10 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import { raToHMS, decToDMS, constellationFullName } from "@/lib/utils";
 
-import { type CertFrame, occasionPhrase } from "@/lib/packages";
+import { type CertFrame, type CertBg, getCertBgSrc, occasionPhrase } from "@/lib/packages";
 
 export type CertDesign = "classic" | "supernova" | "zodiac" | "cosmic" | "romantic" | "modern";
+export type CertOrientation = "portrait" | "landscape";
 
 interface StarInfo {
   ra: number; dec: number; mag: number; constellation: string | null;
@@ -14,6 +15,8 @@ interface StarInfo {
 interface Props {
   design: CertDesign;
   frame?: CertFrame;
+  certBg?: CertBg;
+  orientation?: CertOrientation;
   starName: string;
   secondStarName?: string;
   dedicatedTo?: string;
@@ -25,11 +28,10 @@ interface Props {
   registrationCode?: string;
   packageType?: string;
   scale?: number;
-  /** When true the certificate is the real paid version (no watermark, has QR) */
   isPaid?: boolean;
 }
 
-/* ── Design color accents ── */
+/* ── Design color palettes ── */
 const DESIGN_COLORS: Record<CertDesign, { accent: string; accent2: string; text: string; sub: string; dim: string; label: string }> = {
   classic:   { accent: "#dbb961", accent2: "#fff0c0", text: "#ffffff", sub: "#c8b888", dim: "#887850", label: "Classic Gold" },
   supernova: { accent: "#ffa830", accent2: "#ffd070", text: "#fff0e0", sub: "#d8a040", dim: "#906020", label: "Supernova" },
@@ -59,54 +61,64 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number): st
   return lines;
 }
 
-const BG_IMAGE = "/media/certificate-bg.png";
 const LOGO_IMAGE = "/media/logonew.png";
 
-/* ── Frame drawing helper ── */
+/* ── Elegant thin divider line ── */
+function drawDivider(ctx: CanvasRenderingContext2D, cx: number, y: number, width: number, accent: string, withDiamond = true) {
+  ctx.save();
+  const grad = ctx.createLinearGradient(cx - width / 2, 0, cx + width / 2, 0);
+  grad.addColorStop(0, "transparent");
+  grad.addColorStop(0.15, hex2rgba(accent, 0.35));
+  grad.addColorStop(0.5, hex2rgba(accent, 0.6));
+  grad.addColorStop(0.85, hex2rgba(accent, 0.35));
+  grad.addColorStop(1, "transparent");
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - width / 2, y);
+  ctx.lineTo(cx + width / 2, y);
+  ctx.stroke();
+
+  if (withDiamond) {
+    ctx.fillStyle = hex2rgba(accent, 0.5);
+    ctx.beginPath();
+    ctx.moveTo(cx, y - 3.5); ctx.lineTo(cx + 3.5, y);
+    ctx.lineTo(cx, y + 3.5); ctx.lineTo(cx - 3.5, y);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ══ Frame drawing helper ══ */
 function drawFrame(ctx: CanvasRenderingContext2D, W: number, H: number, frame: CertFrame, accent: string) {
   if (frame === "none") return;
   ctx.save();
-
-  const M = Math.min(W, H) * 0.025; // margin from edge
+  const M = Math.min(W, H) * 0.025;
 
   if (frame === "elegance") {
-    // Classic ornamental double border with corner flourishes
-    const outer = M;
-    const inner = M + 12;
-    // Outer border
+    const outer = M, inner = M + 12;
     ctx.strokeStyle = hex2rgba(accent, 0.7);
     ctx.lineWidth = 3;
     ctx.strokeRect(outer, outer, W - outer * 2, H - outer * 2);
-    // Inner border
     ctx.strokeStyle = hex2rgba(accent, 0.4);
     ctx.lineWidth = 1.5;
     ctx.strokeRect(inner, inner, W - inner * 2, H - inner * 2);
-    // Corner ornaments
     const cSize = 40;
-    const corners = [
-      [outer, outer], [W - outer, outer],
-      [outer, H - outer], [W - outer, H - outer],
-    ];
+    const corners = [[outer, outer], [W - outer, outer], [outer, H - outer], [W - outer, H - outer]];
     ctx.fillStyle = hex2rgba(accent, 0.6);
     ctx.font = `${cSize}px 'Segoe UI Symbol', serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    corners.forEach(([cx, cy]) => {
-      ctx.fillText("\u2756", cx, cy); // ❖
-    });
-    // Mid-edge diamonds
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    corners.forEach(([cx, cy]) => ctx.fillText("\u2756", cx, cy));
     ctx.font = `${cSize * 0.6}px 'Segoe UI Symbol', serif`;
     ctx.fillStyle = hex2rgba(accent, 0.35);
-    ctx.fillText("\u25C7", W / 2, outer);       // top
-    ctx.fillText("\u25C7", W / 2, H - outer);   // bottom
-    ctx.fillText("\u25C7", outer, H / 2);        // left
-    ctx.fillText("\u25C7", W - outer, H / 2);   // right
+    ctx.fillText("\u25C7", W / 2, outer);
+    ctx.fillText("\u25C7", W / 2, H - outer);
+    ctx.fillText("\u25C7", outer, H / 2);
+    ctx.fillText("\u25C7", W - outer, H / 2);
   }
 
   if (frame === "celestial") {
-    // Double-line with star decorations
-    const o1 = M;
-    const o2 = M + 18;
+    const o1 = M, o2 = M + 18;
     ctx.strokeStyle = hex2rgba(accent, 0.55);
     ctx.lineWidth = 2.5;
     ctx.strokeRect(o1, o1, W - o1 * 2, H - o1 * 2);
@@ -115,88 +127,61 @@ function drawFrame(ctx: CanvasRenderingContext2D, W: number, H: number, frame: C
     ctx.lineWidth = 1;
     ctx.strokeRect(o2, o2, W - o2 * 2, H - o2 * 2);
     ctx.setLineDash([]);
-    // Stars along the border
     ctx.fillStyle = hex2rgba(accent, 0.45);
     ctx.font = `18px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const spacing = 90;
     for (let x = o1 + spacing; x < W - o1 - spacing / 2; x += spacing) {
-      ctx.fillText("\u2727", x, o1);         // top ✧
-      ctx.fillText("\u2727", x, H - o1);     // bottom
+      ctx.fillText("\u2727", x, o1);
+      ctx.fillText("\u2727", x, H - o1);
     }
     for (let yy = o1 + spacing; yy < H - o1 - spacing / 2; yy += spacing) {
-      ctx.fillText("\u2727", o1, yy);         // left
-      ctx.fillText("\u2727", W - o1, yy);     // right
+      ctx.fillText("\u2727", o1, yy);
+      ctx.fillText("\u2727", W - o1, yy);
     }
   }
 
   if (frame === "nebula") {
-    // Glowing gradient edges
     const thickness = 20;
-    // Top edge
     const tG = ctx.createLinearGradient(0, 0, 0, thickness + M);
-    tG.addColorStop(0, hex2rgba(accent, 0.6));
-    tG.addColorStop(1, "transparent");
-    ctx.fillStyle = tG;
-    ctx.fillRect(0, 0, W, thickness + M);
-    // Bottom edge
+    tG.addColorStop(0, hex2rgba(accent, 0.6)); tG.addColorStop(1, "transparent");
+    ctx.fillStyle = tG; ctx.fillRect(0, 0, W, thickness + M);
     const bG = ctx.createLinearGradient(0, H, 0, H - thickness - M);
-    bG.addColorStop(0, hex2rgba(accent, 0.6));
-    bG.addColorStop(1, "transparent");
-    ctx.fillStyle = bG;
-    ctx.fillRect(0, H - thickness - M, W, thickness + M);
-    // Left edge
+    bG.addColorStop(0, hex2rgba(accent, 0.6)); bG.addColorStop(1, "transparent");
+    ctx.fillStyle = bG; ctx.fillRect(0, H - thickness - M, W, thickness + M);
     const lG = ctx.createLinearGradient(0, 0, thickness + M, 0);
-    lG.addColorStop(0, hex2rgba(accent, 0.5));
-    lG.addColorStop(1, "transparent");
-    ctx.fillStyle = lG;
-    ctx.fillRect(0, 0, thickness + M, H);
-    // Right edge
+    lG.addColorStop(0, hex2rgba(accent, 0.5)); lG.addColorStop(1, "transparent");
+    ctx.fillStyle = lG; ctx.fillRect(0, 0, thickness + M, H);
     const rG = ctx.createLinearGradient(W, 0, W - thickness - M, 0);
-    rG.addColorStop(0, hex2rgba(accent, 0.5));
-    rG.addColorStop(1, "transparent");
-    ctx.fillStyle = rG;
-    ctx.fillRect(W - thickness - M, 0, thickness + M, H);
-    // Inner thin line
+    rG.addColorStop(0, hex2rgba(accent, 0.5)); rG.addColorStop(1, "transparent");
+    ctx.fillStyle = rG; ctx.fillRect(W - thickness - M, 0, thickness + M, H);
     ctx.strokeStyle = hex2rgba(accent, 0.35);
     ctx.lineWidth = 1;
     ctx.strokeRect(M + thickness, M + thickness, W - (M + thickness) * 2, H - (M + thickness) * 2);
   }
 
   if (frame === "aurora") {
-    // Gradient rainbow-ish aurora along edges
     const thickness = 14;
     const colors = [accent, "#60ffbb", "#60bbff", "#a080ff", accent];
-    // Top bar
     const aGrad = ctx.createLinearGradient(0, 0, W, 0);
     colors.forEach((col, i) => aGrad.addColorStop(i / (colors.length - 1), hex2rgba(col, 0.5)));
     ctx.fillStyle = aGrad;
     ctx.fillRect(0, M, W, thickness);
-    // Bottom bar
     ctx.fillRect(0, H - M - thickness, W, thickness);
-    // Left bar
     const aGradV = ctx.createLinearGradient(0, 0, 0, H);
     colors.forEach((col, i) => aGradV.addColorStop(i / (colors.length - 1), hex2rgba(col, 0.4)));
     ctx.fillStyle = aGradV;
     ctx.fillRect(M, 0, thickness, H);
-    // Right bar
     ctx.fillRect(W - M - thickness, 0, thickness, H);
-    // Glow effect
-    ctx.shadowColor = hex2rgba(accent, 0.3);
-    ctx.shadowBlur = 20;
-    ctx.strokeStyle = hex2rgba(accent, 0.2);
-    ctx.lineWidth = 1;
+    ctx.shadowColor = hex2rgba(accent, 0.3); ctx.shadowBlur = 20;
+    ctx.strokeStyle = hex2rgba(accent, 0.2); ctx.lineWidth = 1;
     ctx.strokeRect(M + thickness + 4, M + thickness + 4, W - (M + thickness + 4) * 2, H - (M + thickness + 4) * 2);
   }
 
   if (frame === "stardust") {
-    // Sparkling dots/particles around the border
     const border = M + 8;
-    ctx.strokeStyle = hex2rgba(accent, 0.3);
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = hex2rgba(accent, 0.3); ctx.lineWidth = 1;
     ctx.strokeRect(border, border, W - border * 2, H - border * 2);
-    // Particles along edges
     const particleCount = 100;
     for (let i = 0; i < particleCount; i++) {
       const t = i / particleCount;
@@ -207,27 +192,19 @@ function drawFrame(ctx: CanvasRenderingContext2D, W: number, H: number, frame: C
       else if (pos < W + H) { px = W - border; py = pos - W; }
       else if (pos < 2 * W + H) { px = W - (pos - W - H); py = H - border; }
       else { px = border; py = H - (pos - 2 * W - H); }
-      // Random offset
       const jitter = (Math.sin(i * 137.5) * 0.5 + 0.5) * 12 - 6;
       px += Math.sin(i * 73) * jitter;
       py += Math.cos(i * 73) * jitter;
       const size = 1 + (Math.sin(i * 31) * 0.5 + 0.5) * 3;
       const alpha = 0.2 + (Math.sin(i * 47) * 0.5 + 0.5) * 0.5;
-      ctx.beginPath();
-      ctx.arc(px, py, size, 0, Math.PI * 2);
-      ctx.fillStyle = hex2rgba(accent, alpha);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fillStyle = hex2rgba(accent, alpha); ctx.fill();
     }
-    // Larger accent particles at corners
-    const cornerPts = [
-      [border + 10, border + 10], [W - border - 10, border + 10],
-      [border + 10, H - border - 10], [W - border - 10, H - border - 10],
-    ];
+    const cornerPts = [[border + 10, border + 10], [W - border - 10, border + 10],
+      [border + 10, H - border - 10], [W - border - 10, H - border - 10]];
     ctx.fillStyle = hex2rgba(accent, 0.6);
-    ctx.font = `24px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    cornerPts.forEach(([cx, cy]) => ctx.fillText("\u2726", cx, cy)); // ✦
+    ctx.font = `24px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    cornerPts.forEach(([cx, cy]) => ctx.fillText("\u2726", cx, cy));
   }
 
   ctx.restore();
@@ -235,7 +212,8 @@ function drawFrame(ctx: CanvasRenderingContext2D, W: number, H: number, frame: C
 
 /* ════════════════════ MAIN COMPONENT ════════════════════ */
 export default function CertificatePreview({
-  design = "classic", frame = "none", starName, secondStarName, dedicatedTo, occasion, dedicationDate,
+  design = "modern", frame = "none", certBg = "default", orientation = "portrait",
+  starName, secondStarName, dedicatedTo, occasion, dedicationDate,
   personalMessage, star, secondStar, registrationCode, packageType = "standard",
   scale = 1, isPaid = false,
 }: Props) {
@@ -243,18 +221,22 @@ export default function CertificatePreview({
   const [bgImg, setBgImg] = useState<HTMLImageElement | null>(null);
   const [logoImg, setLogoImg] = useState<HTMLImageElement | null>(null);
 
-  /* Load background & logo images once */
+  /* Resolve the actual bg image path */
+  const bgSrc = getCertBgSrc(certBg);
+
+  /* Load background & logo images — reload when bgSrc changes */
   useEffect(() => {
+    setBgImg(null); // reset while loading
     const bg = new Image();
     bg.crossOrigin = "anonymous";
     bg.onload = () => setBgImg(bg);
-    bg.src = BG_IMAGE;
+    bg.src = bgSrc;
 
     const logo = new Image();
     logo.crossOrigin = "anonymous";
     logo.onload = () => setLogoImg(logo);
     logo.src = LOGO_IMAGE;
-  }, []);
+  }, [bgSrc]);
 
   const render = useCallback(() => {
     const canvas = canvasRef.current;
@@ -264,27 +246,38 @@ export default function CertificatePreview({
 
     const c = DESIGN_COLORS[design];
 
-    const CSCALE = 3;
-    const W = bgImg.naturalWidth * CSCALE;
-    const H = bgImg.naturalHeight * CSCALE;
+    /* ═══ A4 FIXED DIMENSIONS ═══ */
+    const A4_SHORT = 2100; // ~210mm at 10px/mm
+    const A4_LONG  = 2970; // ~297mm at 10px/mm
+    const W = orientation === "landscape" ? A4_LONG : A4_SHORT;
+    const H = orientation === "landscape" ? A4_SHORT : A4_LONG;
     canvas.width = W;
     canvas.height = H;
 
-    /* ═══ Draw background image ═══ */
-    ctx.drawImage(bgImg, 0, 0, W, H);
+    /* ═══ 1. BACKGROUND IMAGE (cover-fit) ═══ */
+    const imgAR = bgImg.naturalWidth / bgImg.naturalHeight;
+    const canvasAR = W / H;
+    let sx = 0, sy = 0, sw = bgImg.naturalWidth, sh = bgImg.naturalHeight;
+    if (imgAR > canvasAR) {
+      sw = bgImg.naturalHeight * canvasAR;
+      sx = (bgImg.naturalWidth - sw) / 2;
+    } else {
+      sh = bgImg.naturalWidth / canvasAR;
+      sy = (bgImg.naturalHeight - sh) / 2;
+    }
+    ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, W, H);
 
-    /* ═══ Dark overlay to reduce contrast & improve text readability ═══ */
+    /* ═══ 2. DARK OVERLAY ═══ */
     ctx.save();
-    // Gradient: darker at edges, slightly less dark in center
     const darkG = ctx.createRadialGradient(W / 2, H * 0.35, W * 0.15, W / 2, H * 0.5, W * 0.8);
-    darkG.addColorStop(0, "rgba(0,0,0,0.35)");
-    darkG.addColorStop(0.5, "rgba(0,0,0,0.45)");
+    darkG.addColorStop(0, "rgba(0,0,0,0.30)");
+    darkG.addColorStop(0.5, "rgba(0,0,0,0.42)");
     darkG.addColorStop(1, "rgba(0,0,0,0.55)");
     ctx.fillStyle = darkG;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
-    /* ═══ Optional design-tinted overlay ═══ */
+    /* ═══ 3. DESIGN TINT ═══ */
     if (design !== "classic") {
       ctx.save();
       ctx.globalCompositeOperation = "overlay";
@@ -296,7 +289,7 @@ export default function CertificatePreview({
       ctx.restore();
     }
 
-    /* ═══ Subtle vignette for extra depth ═══ */
+    /* ═══ 4. VIGNETTE ═══ */
     ctx.save();
     const vigG = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.75);
     vigG.addColorStop(0, "transparent");
@@ -305,179 +298,221 @@ export default function CertificatePreview({
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
-    /* ═══ FRAME (drawn on top of overlays, before text) ═══ */
+    /* ═══ 5. FRAME ═══ */
     drawFrame(ctx, W, H, frame, c.accent);
 
-    /* ═══════════ TEXT HELPERS ═══════════ */
+    /* ═══ TEXT HELPERS ═══ */
     const setShadow = (blur = 10, color = "rgba(0,0,0,0.8)") => {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = blur;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 2;
+      ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 2;
     };
     const clearShadow = () => {
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 0;
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
     };
 
-    const headerX = W / 2;
+    const CX = W / 2;
 
-    /* ═══════════ HEADER ═══════════ */
-    let y = H * 0.06;
+    /* ══════════════════════════════════════════════════════════
+     *  LUXURY LAYOUT — Visual Hierarchy:
+     *   ⭐ STAR NAME (hero, center focus, largest element)
+     *   🏆 Certificate Title (above, elegant small caps)
+     *   📜 Emotional Description (gentle italic)
+     *   🔬 Star Data (small, subtle, refined)
+     *  Principle: Luxury = space + balance
+     * ══════════════════════════════════════════════════════════ */
 
-    setShadow(12);
+    /* ────── CERTIFICATE TITLE (top, elegant & restrained) ────── */
+    let y = H * 0.065;
+
+    setShadow(10);
     ctx.textAlign = "center";
-    ctx.font = `bold ${W * 0.028}px 'Helvetica Neue', sans-serif`;
-    ctx.fillStyle = hex2rgba(c.accent, 0.9);
-    ctx.letterSpacing = "12px";
-    ctx.fillText("C E R T I F I C A T E", headerX, y);
+    ctx.font = `${W * 0.015}px 'Helvetica Neue', sans-serif`;
+    ctx.fillStyle = hex2rgba(c.accent, 0.65);
+    ctx.letterSpacing = "14px";
+    ctx.fillText("C E R T I F I C A T E", CX, y);
     ctx.letterSpacing = "0px";
 
-    y += H * 0.028;
-    ctx.font = `${W * 0.016}px 'Helvetica Neue', sans-serif`;
-    ctx.fillStyle = hex2rgba(c.accent2, 0.6);
-    ctx.letterSpacing = "5px";
-    ctx.fillText("OF STAR REGISTRATION", headerX, y);
+    y += H * 0.022;
+    ctx.font = `${W * 0.0095}px 'Helvetica Neue', sans-serif`;
+    ctx.fillStyle = hex2rgba(c.accent2, 0.4);
+    ctx.letterSpacing = "6px";
+    ctx.fillText("OF STAR REGISTRATION", CX, y);
     ctx.letterSpacing = "0px";
-
-    // Ornamental line
-    y += H * 0.018;
     clearShadow();
-    const lineW = W * 0.45;
-    const lineG = ctx.createLinearGradient(headerX - lineW / 2, 0, headerX + lineW / 2, 0);
-    lineG.addColorStop(0, "transparent");
-    lineG.addColorStop(0.2, hex2rgba(c.accent, 0.5));
-    lineG.addColorStop(0.5, hex2rgba(c.accent, 0.7));
-    lineG.addColorStop(0.8, hex2rgba(c.accent, 0.5));
-    lineG.addColorStop(1, "transparent");
-    ctx.strokeStyle = lineG;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(headerX - lineW / 2, y);
-    ctx.lineTo(headerX + lineW / 2, y);
-    ctx.stroke();
-    // Center diamond
-    ctx.fillStyle = hex2rgba(c.accent, 0.6);
-    ctx.beginPath();
-    ctx.moveTo(headerX, y - 4); ctx.lineTo(headerX + 4, y);
-    ctx.lineTo(headerX, y + 4); ctx.lineTo(headerX - 4, y);
-    ctx.closePath(); ctx.fill();
 
-    /* ═══════════ BRAND ═══════════ */
-    y += H * 0.035;
-    setShadow(14);
-    ctx.font = `bold ${W * 0.032}px Georgia, 'Playfair Display', serif`;
-    ctx.fillStyle = c.accent;
-    ctx.textAlign = "center";
-    ctx.fillText("★ Star4you ★", headerX, y);
+    /* ── thin divider ── */
+    y += H * 0.022;
+    drawDivider(ctx, CX, y, W * 0.35, c.accent);
 
-    y += H * 0.018;
-    ctx.font = `${W * 0.011}px 'Helvetica Neue', sans-serif`;
-    ctx.fillStyle = hex2rgba(c.sub, 0.65);
+    /* ────── BRAND (subtle) ────── */
+    y += H * 0.038;
+    setShadow(12);
+    ctx.font = `bold ${W * 0.024}px Georgia, 'Playfair Display', serif`;
+    ctx.fillStyle = hex2rgba(c.accent, 0.85);
+    ctx.fillText("★  Star4you  ★", CX, y);
+
+    y += H * 0.015;
+    ctx.font = `${W * 0.008}px 'Helvetica Neue', sans-serif`;
+    ctx.fillStyle = hex2rgba(c.sub, 0.45);
     ctx.letterSpacing = "4px";
-    setShadow(8);
-    ctx.fillText("INTERNATIONAL STAR REGISTRY", headerX, y);
+    ctx.fillText("INTERNATIONAL STAR REGISTRY", CX, y);
     ctx.letterSpacing = "0px";
+    clearShadow();
 
-    /* ═══════════ STAR NAME ═══════════ */
-    y += H * 0.06;
+    /* ── breathing space + divider ── */
+    y += H * 0.03;
+    drawDivider(ctx, CX, y, W * 0.25, c.accent, false);
+
+    /* ══════════════════════════════════════════════════════════
+     *   ⭐ STAR NAME — THE HERO ELEMENT
+     *   Takes up the most visual space. Eye lands here instantly.
+     * ══════════════════════════════════════════════════════════ */
+    y += H * 0.055;
+
     const isBinaryPreview = packageType === "binary" && secondStarName;
 
     if (isBinaryPreview) {
-      // Binary: show both star names with "&"
       const name1 = starName?.trim() || "Star One";
       const name2 = secondStarName?.trim() || "Star Two";
       const combinedLen = name1.length + name2.length;
-      let fontSize = W * 0.048;
-      if (combinedLen > 20) fontSize = W * 0.042;
-      if (combinedLen > 30) fontSize = W * 0.034;
+      let fontSize = W * 0.055;
+      if (combinedLen > 20) fontSize = W * 0.045;
+      if (combinedLen > 30) fontSize = W * 0.036;
 
-      setShadow(24, hex2rgba(c.accent, 0.6));
+      setShadow(30, hex2rgba(c.accent, 0.5));
       ctx.font = `bold ${fontSize}px Georgia, 'Playfair Display', serif`;
       ctx.fillStyle = c.accent;
-      ctx.fillText(name1, headerX, y);
-      y += fontSize * 0.85;
+      ctx.fillText(name1, CX, y);
+      y += fontSize * 0.9;
 
-      // "&" connector
-      ctx.font = `italic ${W * 0.025}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.accent, 0.6);
-      ctx.fillText("&", headerX, y);
+      ctx.font = `italic ${W * 0.022}px Georgia, serif`;
+      ctx.fillStyle = hex2rgba(c.accent, 0.5);
+      ctx.fillText("&", CX, y);
       y += W * 0.032;
 
       ctx.font = `bold ${fontSize}px Georgia, 'Playfair Display', serif`;
       ctx.fillStyle = c.accent;
-      ctx.fillText(name2, headerX, y);
+      ctx.fillText(name2, CX, y);
+      y += fontSize * 0.25;
 
-      // Underline
       clearShadow();
       const maxNameW = Math.max(ctx.measureText(name1).width, ctx.measureText(name2).width);
-      const lineW = Math.min(maxNameW * 1.2, W * 0.7);
-      y += fontSize * 0.15;
-      ctx.strokeStyle = hex2rgba(c.accent, 0.55);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(headerX - lineW / 2, y);
-      ctx.lineTo(headerX + lineW / 2, y);
-      ctx.stroke();
+      const uW = Math.min(maxNameW * 1.2, W * 0.65);
+      ctx.strokeStyle = hex2rgba(c.accent, 0.5); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(CX - uW / 2, y); ctx.lineTo(CX + uW / 2, y); ctx.stroke();
+      ctx.strokeStyle = hex2rgba(c.accent, 0.2); ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(CX - uW / 2, y + 5); ctx.lineTo(CX + uW / 2, y + 5); ctx.stroke();
 
-      // Binary badge
       y += H * 0.018;
-      ctx.font = `bold ${W * 0.012}px 'Helvetica Neue', sans-serif`;
-      ctx.fillStyle = hex2rgba(c.accent, 0.55);
-      ctx.letterSpacing = "3px";
-      ctx.fillText("BINARY STAR SYSTEM", headerX, y);
+      ctx.font = `bold ${W * 0.009}px 'Helvetica Neue', sans-serif`;
+      ctx.fillStyle = hex2rgba(c.accent, 0.45);
+      ctx.letterSpacing = "4px";
+      ctx.fillText("BINARY STAR SYSTEM", CX, y);
       ctx.letterSpacing = "0px";
     } else {
       const name = starName?.trim() || "Your Star Name";
-      let fontSize = W * 0.065;
-      if (name.length > 12) fontSize = W * 0.055;
-      if (name.length > 20) fontSize = W * 0.042;
-      if (name.length > 30) fontSize = W * 0.032;
+      let fontSize = W * 0.072;
+      if (name.length > 10) fontSize = W * 0.062;
+      if (name.length > 16) fontSize = W * 0.050;
+      if (name.length > 24) fontSize = W * 0.038;
 
-      setShadow(24, hex2rgba(c.accent, 0.6));
+      setShadow(30, hex2rgba(c.accent, 0.5));
       ctx.font = `bold ${fontSize}px Georgia, 'Playfair Display', serif`;
       ctx.fillStyle = c.accent;
-      ctx.fillText(name, headerX, y);
+      ctx.fillText(name, CX, y);
 
-      // Underline
       clearShadow();
-      const nameW = Math.min(ctx.measureText(name).width, W * 0.7);
-      ctx.strokeStyle = hex2rgba(c.accent, 0.55);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(headerX - nameW / 2, y + fontSize * 0.12);
-      ctx.lineTo(headerX + nameW / 2, y + fontSize * 0.12);
-      ctx.stroke();
-      ctx.strokeStyle = hex2rgba(c.accent, 0.25);
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(headerX - nameW / 2, y + fontSize * 0.12 + 5);
-      ctx.lineTo(headerX + nameW / 2, y + fontSize * 0.12 + 5);
-      ctx.stroke();
+      const nameW = Math.min(ctx.measureText(name).width * 1.1, W * 0.65);
+      y += fontSize * 0.15;
+      ctx.strokeStyle = hex2rgba(c.accent, 0.5); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(CX - nameW / 2, y); ctx.lineTo(CX + nameW / 2, y); ctx.stroke();
+      ctx.strokeStyle = hex2rgba(c.accent, 0.2); ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(CX - nameW / 2, y + 5); ctx.lineTo(CX + nameW / 2, y + 5); ctx.stroke();
     }
 
-    /* ═══════════ Dedicated to ═══════════ */
+    /* ────── DEDICATION DATE — right after star name ────── */
+    if (dedicationDate) {
+      y += H * 0.025;
+      const d = new Date(dedicationDate);
+      if (!isNaN(d.getTime())) {
+        const dateStr = d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+        const dateFontSize = W * 0.016;
+        ctx.font = `bold ${dateFontSize}px 'Helvetica Neue', sans-serif`;
+        const dateTextW = ctx.measureText(dateStr).width;
+        const dateBoxW = dateTextW + W * 0.06;
+        const dateBoxH = H * 0.032;
+        const dateBoxX = CX - dateBoxW / 2;
+        const dateBoxY = y - dateBoxH * 0.6;
+
+        clearShadow();
+        /* Date box background */
+        ctx.save();
+        ctx.fillStyle = hex2rgba(c.accent, 0.06);
+        ctx.strokeStyle = hex2rgba(c.accent, 0.35);
+        ctx.lineWidth = 1.2;
+        const dr = 8;
+        ctx.beginPath();
+        ctx.moveTo(dateBoxX + dr, dateBoxY);
+        ctx.lineTo(dateBoxX + dateBoxW - dr, dateBoxY);
+        ctx.arcTo(dateBoxX + dateBoxW, dateBoxY, dateBoxX + dateBoxW, dateBoxY + dr, dr);
+        ctx.lineTo(dateBoxX + dateBoxW, dateBoxY + dateBoxH - dr);
+        ctx.arcTo(dateBoxX + dateBoxW, dateBoxY + dateBoxH, dateBoxX + dateBoxW - dr, dateBoxY + dateBoxH, dr);
+        ctx.lineTo(dateBoxX + dr, dateBoxY + dateBoxH);
+        ctx.arcTo(dateBoxX, dateBoxY + dateBoxH, dateBoxX, dateBoxY + dateBoxH - dr, dr);
+        ctx.lineTo(dateBoxX, dateBoxY + dr);
+        ctx.arcTo(dateBoxX, dateBoxY, dateBoxX + dr, dateBoxY, dr);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        /* Date label */
+        ctx.font = `bold ${W * 0.006}px 'Helvetica Neue', sans-serif`;
+        ctx.fillStyle = hex2rgba(c.dim, 0.5);
+        ctx.textAlign = "center";
+        ctx.letterSpacing = "2px";
+        ctx.fillText("DEDICATION DATE", CX, dateBoxY + dateBoxH * 0.28);
+        ctx.letterSpacing = "0px";
+
+        /* Date value */
+        setShadow(6, hex2rgba(c.accent, 0.3));
+        ctx.font = `bold ${dateFontSize}px 'Helvetica Neue', sans-serif`;
+        ctx.fillStyle = hex2rgba(c.accent2, 0.95);
+        ctx.fillText(dateStr, CX, dateBoxY + dateBoxH * 0.75);
+        clearShadow();
+
+        y = dateBoxY + dateBoxH + H * 0.010;
+      }
+    }
+
+    /* ────── DEDICATED TO ────── */
     if (dedicatedTo) {
-      y += H * 0.04;
+      y += H * 0.025;
       setShadow(8);
-      ctx.font = `italic ${W * 0.022}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.text, 0.85);
-      ctx.fillText(`Dedicated to ${dedicatedTo}`, headerX, y);
+      ctx.font = `italic ${W * 0.020}px Georgia, serif`;
+      ctx.fillStyle = hex2rgba(c.text, 0.8);
+      ctx.fillText(`Dedicated to ${dedicatedTo}`, CX, y);
+      clearShadow();
     }
 
-    /* ═══════════ Certification text ═══════════ */
-    y += H * 0.05;
-    setShadow(8);
-    ctx.font = `italic ${W * 0.018}px Georgia, 'Palatino Linotype', serif`;
-    ctx.fillStyle = hex2rgba(c.text, 0.7);
-    ctx.fillText("This is to certify that the star designated in the", headerX, y);
-    y += H * 0.022;
-    ctx.fillText("International Star Registry is hereby named as above.", headerX, y);
+    /* ────── EMOTIONAL DESCRIPTION ────── */
+    y += H * 0.045;
+    setShadow(6);
+    ctx.font = `italic ${W * 0.015}px Georgia, 'Palatino Linotype', serif`;
+    ctx.fillStyle = hex2rgba(c.text, 0.55);
+    ctx.fillText("This is to certify that the star designated in the", CX, y);
+    y += H * 0.020;
+    ctx.fillText("International Star Registry is hereby named as above.", CX, y);
+    clearShadow();
 
-    /* ═══════════ STELLAR COORDINATES — futuristic panel ═══════════ */
-    y += H * 0.04;
+    /* ── divider before data ── */
+    y += H * 0.035;
+    drawDivider(ctx, CX, y, W * 0.40, c.accent);
+
+    /* ══════════════════════════════════════════════════════════
+     *   🔬 STAR DATA — small, subtle, refined
+     *   Should NOT compete with the name for attention.
+     * ══════════════════════════════════════════════════════════ */
+    y += H * 0.030;
 
     interface CoordRow { icon: string; label: string; value: string }
     const coordRows: CoordRow[] = star ? [
@@ -493,23 +528,22 @@ export default function CertificatePreview({
       { icon: "✦", label: "MAGNITUDE", value: "—" },
     ];
 
-    /* ── Panel background (glass-like dark card) ── */
-    const panelW = W * 0.7;
-    const rowH = H * 0.035;
-    const panelPadTop = H * 0.045;
-    const panelPadBot = H * 0.02;
+    /* Subtle data panel — minimal glass card (compact) */
+    const panelW = W * 0.52;
+    const rowH = H * 0.022;
+    const panelPadTop = H * 0.028;
+    const panelPadBot = H * 0.012;
     const panelH = panelPadTop + coordRows.length * rowH + panelPadBot;
-    const panelX = headerX - panelW / 2;
+    const panelX = CX - panelW / 2;
     const panelY = y;
 
     clearShadow();
 
-    // Outer glow
+    // Glass panel background
     ctx.save();
-    ctx.shadowColor = hex2rgba(c.accent, 0.3);
-    ctx.shadowBlur = 30;
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    const borderR = 16;
+    ctx.shadowColor = hex2rgba(c.accent, 0.15); ctx.shadowBlur = 20;
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    const borderR = 14;
     ctx.beginPath();
     ctx.moveTo(panelX + borderR, panelY);
     ctx.lineTo(panelX + panelW - borderR, panelY);
@@ -520,321 +554,302 @@ export default function CertificatePreview({
     ctx.quadraticCurveTo(panelX, panelY + panelH, panelX, panelY + panelH - borderR);
     ctx.lineTo(panelX, panelY + borderR);
     ctx.quadraticCurveTo(panelX, panelY, panelX + borderR, panelY);
-    ctx.closePath();
-    ctx.fill();
+    ctx.closePath(); ctx.fill();
     ctx.restore();
 
-    // Accent border (left edge glow bar)
+    // Accent side bars
     ctx.save();
-    const borderGrad = ctx.createLinearGradient(panelX, panelY, panelX, panelY + panelH);
-    borderGrad.addColorStop(0, hex2rgba(c.accent, 0));
-    borderGrad.addColorStop(0.2, hex2rgba(c.accent, 0.7));
-    borderGrad.addColorStop(0.8, hex2rgba(c.accent, 0.7));
-    borderGrad.addColorStop(1, hex2rgba(c.accent, 0));
-    ctx.fillStyle = borderGrad;
-    ctx.fillRect(panelX, panelY + 6, 3, panelH - 12);
-    // Right edge
-    ctx.fillRect(panelX + panelW - 3, panelY + 6, 3, panelH - 12);
+    const barGrad = ctx.createLinearGradient(panelX, panelY, panelX, panelY + panelH);
+    barGrad.addColorStop(0, hex2rgba(c.accent, 0));
+    barGrad.addColorStop(0.2, hex2rgba(c.accent, 0.5));
+    barGrad.addColorStop(0.8, hex2rgba(c.accent, 0.5));
+    barGrad.addColorStop(1, hex2rgba(c.accent, 0));
+    ctx.fillStyle = barGrad;
+    ctx.fillRect(panelX, panelY + 6, 2, panelH - 12);
+    ctx.fillRect(panelX + panelW - 2, panelY + 6, 2, panelH - 12);
     ctx.restore();
 
     // Panel title
     let coordY = panelY + panelPadTop * 0.65;
-    setShadow(14, hex2rgba(c.accent, 0.5));
+    setShadow(10, hex2rgba(c.accent, 0.4));
     ctx.textAlign = "center";
-    ctx.font = `bold ${W * 0.018}px 'Helvetica Neue', sans-serif`;
-    ctx.fillStyle = c.accent;
-    ctx.letterSpacing = "6px";
-    ctx.fillText("◈  STELLAR  COORDINATES  ◈", headerX, coordY);
+    ctx.font = `bold ${W * 0.009}px 'Helvetica Neue', sans-serif`;
+    ctx.fillStyle = hex2rgba(c.accent, 0.8);
+    ctx.letterSpacing = "4px";
+    ctx.fillText("STELLAR  COORDINATES", CX, coordY);
     ctx.letterSpacing = "0px";
     clearShadow();
 
-    // Thin separator line under title
-    coordY += H * 0.012;
-    const sepW = panelW * 0.75;
-    const sepG = ctx.createLinearGradient(headerX - sepW / 2, 0, headerX + sepW / 2, 0);
+    // Thin separator
+    coordY += H * 0.008;
+    const sepW = panelW * 0.7;
+    const sepG = ctx.createLinearGradient(CX - sepW / 2, 0, CX + sepW / 2, 0);
     sepG.addColorStop(0, "transparent");
-    sepG.addColorStop(0.15, hex2rgba(c.accent, 0.5));
-    sepG.addColorStop(0.5, hex2rgba(c.accent, 0.8));
-    sepG.addColorStop(0.85, hex2rgba(c.accent, 0.5));
+    sepG.addColorStop(0.2, hex2rgba(c.accent, 0.35));
+    sepG.addColorStop(0.5, hex2rgba(c.accent, 0.6));
+    sepG.addColorStop(0.8, hex2rgba(c.accent, 0.35));
     sepG.addColorStop(1, "transparent");
-    ctx.strokeStyle = sepG;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(headerX - sepW / 2, coordY);
-    ctx.lineTo(headerX + sepW / 2, coordY);
-    ctx.stroke();
+    ctx.strokeStyle = sepG; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(CX - sepW / 2, coordY); ctx.lineTo(CX + sepW / 2, coordY); ctx.stroke();
 
-    coordY += H * 0.018;
+    coordY += H * 0.010;
 
-    /* ── Draw each coordinate row ── */
-    const iconX = panelX + W * 0.06;
-    const cLabelX = panelX + W * 0.10;
-    const cValueX = panelX + panelW - W * 0.06;
+    /* Draw each coordinate row — small & compact */
+    const iconX = panelX + W * 0.04;
+    const cLabelX = panelX + W * 0.070;
+    const cValueX = panelX + panelW - W * 0.04;
 
     for (const row of coordRows) {
-      // Icon glow
       ctx.save();
-      ctx.shadowColor = hex2rgba(c.accent, 0.6);
-      ctx.shadowBlur = 12;
+      ctx.shadowColor = hex2rgba(c.accent, 0.4); ctx.shadowBlur = 8;
       ctx.textAlign = "center";
-      ctx.font = `${W * 0.022}px 'Segoe UI Symbol', sans-serif`;
-      ctx.fillStyle = c.accent;
-      ctx.fillText(row.icon, iconX, coordY + 2);
+      ctx.font = `${W * 0.012}px 'Segoe UI Symbol', sans-serif`;
+      ctx.fillStyle = hex2rgba(c.accent, 0.7);
+      ctx.fillText(row.icon, iconX, coordY + 1);
       ctx.restore();
 
-      // Label
-      setShadow(4);
+      setShadow(3);
       ctx.textAlign = "left";
-      ctx.font = `bold ${W * 0.013}px 'Helvetica Neue', sans-serif`;
-      ctx.fillStyle = hex2rgba(c.sub, 0.8);
-      ctx.letterSpacing = "2px";
+      ctx.font = `bold ${W * 0.007}px 'Helvetica Neue', sans-serif`;
+      ctx.fillStyle = hex2rgba(c.sub, 0.65);
+      ctx.letterSpacing = "1.5px";
       ctx.fillText(row.label, cLabelX, coordY);
       ctx.letterSpacing = "0px";
 
-      // Value — big, bright, monospaced
       ctx.textAlign = "right";
-      ctx.font = `bold ${W * 0.019}px 'Courier New', monospace`;
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = hex2rgba(c.accent, 0.4);
-      ctx.shadowBlur = 8;
+      ctx.font = `bold ${W * 0.011}px 'Courier New', monospace`;
+      ctx.fillStyle = hex2rgba("#ffffff", 0.85);
+      ctx.shadowColor = hex2rgba(c.accent, 0.3); ctx.shadowBlur = 6;
       ctx.fillText(row.value, cValueX, coordY);
       clearShadow();
 
       coordY += rowH;
     }
 
-    y = panelY + panelH + H * 0.02;
+    y = panelY + panelH + H * 0.025;
 
-    /* ═══════════ DIVIDER ═══════════ */
-    clearShadow();
-    ctx.textAlign = "center";
-    const divW = W * 0.5;
-    const divG = ctx.createLinearGradient(headerX - divW / 2, 0, headerX + divW / 2, 0);
-    divG.addColorStop(0, "transparent");
-    divG.addColorStop(0.3, hex2rgba(c.accent, 0.35));
-    divG.addColorStop(0.5, hex2rgba(c.accent, 0.55));
-    divG.addColorStop(0.7, hex2rgba(c.accent, 0.35));
-    divG.addColorStop(1, "transparent");
-    ctx.strokeStyle = divG;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(headerX - divW / 2, y);
-    ctx.lineTo(headerX + divW / 2, y);
-    ctx.stroke();
+    /* ── divider after data ── */
+    drawDivider(ctx, CX, y, W * 0.35, c.accent, false);
 
-    /* ═══════════ PERSONAL MESSAGE ═══════════ */
-    y += H * 0.03;
-    setShadow(8);
+    /* ────── PERSONAL MESSAGE — prominent monospace like registration code ────── */
+    y += H * 0.032;
 
     const msg = personalMessage?.trim();
     if (msg) {
-      ctx.font = `italic ${W * 0.018}px Georgia, 'Palatino Linotype', serif`;
-      ctx.fillStyle = hex2rgba(c.text, 0.85);
-      const msgLines = wrapText(ctx, `"${msg}"`, W * 0.65);
-      for (let i = 0; i < Math.min(msgLines.length, 4); i++) {
-        ctx.fillText(msgLines[i], headerX, y);
-        y += H * 0.025;
+      /* Message panel background */
+      const msgFontSize = W * 0.019;
+      ctx.font = `bold ${msgFontSize}px 'Courier New', monospace`;
+      const msgLines = wrapText(ctx, `\u201C ${msg} \u201D`, W * 0.58);
+      const msgLineH = H * 0.026;
+      const msgPanelPadY = H * 0.020;
+      const msgPanelH = msgPanelPadY * 2 + Math.min(msgLines.length, 8) * msgLineH;
+      const msgPanelW = W * 0.68;
+      const msgPanelX = CX - msgPanelW / 2;
+      const msgPanelY = y - msgPanelPadY;
+
+      clearShadow();
+      ctx.save();
+      ctx.fillStyle = hex2rgba(c.accent, 0.06);
+      ctx.strokeStyle = hex2rgba(c.accent, 0.25);
+      ctx.lineWidth = 1.2;
+      const msgR = 10;
+      ctx.beginPath();
+      ctx.moveTo(msgPanelX + msgR, msgPanelY);
+      ctx.lineTo(msgPanelX + msgPanelW - msgR, msgPanelY);
+      ctx.arcTo(msgPanelX + msgPanelW, msgPanelY, msgPanelX + msgPanelW, msgPanelY + msgR, msgR);
+      ctx.lineTo(msgPanelX + msgPanelW, msgPanelY + msgPanelH - msgR);
+      ctx.arcTo(msgPanelX + msgPanelW, msgPanelY + msgPanelH, msgPanelX + msgPanelW - msgR, msgPanelY + msgPanelH, msgR);
+      ctx.lineTo(msgPanelX + msgR, msgPanelY + msgPanelH);
+      ctx.arcTo(msgPanelX, msgPanelY + msgPanelH, msgPanelX, msgPanelY + msgPanelH - msgR, msgR);
+      ctx.lineTo(msgPanelX, msgPanelY + msgR);
+      ctx.arcTo(msgPanelX, msgPanelY, msgPanelX + msgR, msgPanelY, msgR);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      /* Message label */
+      ctx.font = `bold ${W * 0.007}px 'Helvetica Neue', sans-serif`;
+      ctx.fillStyle = hex2rgba(c.dim, 0.5);
+      ctx.textAlign = "center";
+      ctx.letterSpacing = "3px";
+      ctx.fillText("PERSONAL MESSAGE", CX, y - H * 0.004);
+      ctx.letterSpacing = "0px";
+      y += H * 0.010;
+
+      /* Message text — bold, white like the star name */
+      setShadow(10, hex2rgba(c.accent, 0.3));
+      ctx.font = `bold ${msgFontSize}px 'Courier New', monospace`;
+      ctx.fillStyle = hex2rgba("#ffffff", 0.95);
+      ctx.textAlign = "center";
+      for (let i = 0; i < Math.min(msgLines.length, 8); i++) {
+        ctx.fillText(msgLines[i], CX, y);
+        y += msgLineH;
       }
+      clearShadow();
+
+      y += msgPanelPadY * 0.5;
     } else {
-      ctx.font = `italic ${W * 0.016}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.dim, 0.4);
-      ctx.fillText("Your personal message will appear here…", headerX, y);
-      y += H * 0.025;
+      ctx.font = `bold ${W * 0.014}px 'Courier New', monospace`;
+      ctx.fillStyle = hex2rgba(c.dim, 0.3);
+      ctx.textAlign = "center";
+      ctx.fillText("\u2014 Your personal message \u2014", CX, y);
+      y += H * 0.023;
     }
 
-    /* ═══════════ OCCASION — personalized phrase ═══════════ */
+    /* ────── OCCASION PHRASE ────── */
     if (occasion) {
-      y += H * 0.015;
+      y += H * 0.010;
       const phrase = occasionPhrase(occasion, dedicatedTo);
-      ctx.font = `italic ${W * 0.015}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.accent, 0.7);
-
-      // Word-wrap the phrase
-      const phraseLines = wrapText(ctx, phrase, W * 0.7);
-      for (let i = 0; i < phraseLines.length; i++) {
-        ctx.fillText(phraseLines[i], headerX, y);
-        y += H * 0.024;
+      setShadow(5);
+      ctx.font = `italic ${W * 0.012}px Georgia, serif`;
+      ctx.fillStyle = hex2rgba(c.accent, 0.6);
+      ctx.textAlign = "center";
+      const phraseLines = wrapText(ctx, phrase, W * 0.65);
+      for (const line of phraseLines) {
+        ctx.fillText(line, CX, y);
+        y += H * 0.020;
       }
+      clearShadow();
     }
 
-    /* ═══════════ DATE — prominent display ═══════════ */
-    if (dedicationDate) {
-      y += H * 0.008;
-      const d = new Date(dedicationDate);
-      if (!isNaN(d.getTime())) {
-        const dateStr = d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-        ctx.font = `bold ${W * 0.017}px 'Helvetica Neue', sans-serif`;
-        ctx.fillStyle = hex2rgba(c.sub, 0.85);
-        ctx.fillText(dateStr, headerX, y);
-        y += H * 0.015;
-        // Decorative divider under date
-        ctx.strokeStyle = hex2rgba(c.accent, 0.2);
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.moveTo(headerX - W * 0.12, y);
-        ctx.lineTo(headerX + W * 0.12, y);
-        ctx.stroke();
-      }
-    }
-
-    /* ═══════════ Binary / Catalog ═══════════ */
+    /* ────── Binary / Catalog info ────── */
     if (star?.isBinary) {
-      y += H * 0.025;
-      ctx.font = `bold ${W * 0.013}px 'Helvetica Neue', sans-serif`;
-      ctx.fillStyle = c.accent;
-      ctx.fillText("◈ BINARY STAR SYSTEM", headerX, y);
+      y += H * 0.020;
+      ctx.font = `bold ${W * 0.010}px 'Helvetica Neue', sans-serif`;
+      ctx.fillStyle = hex2rgba(c.accent, 0.5);
+      ctx.textAlign = "center";
+      ctx.fillText("\u25C8 BINARY STAR SYSTEM", CX, y);
     }
-
     if (star?.properName) {
-      y += H * 0.022;
-      ctx.font = `italic ${W * 0.014}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.sub, 0.6);
-      ctx.fillText(`Catalog name: "${star.properName}"`, headerX, y);
+      y += H * 0.018;
+      ctx.font = `italic ${W * 0.011}px Georgia, serif`;
+      ctx.fillStyle = hex2rgba(c.sub, 0.45);
+      ctx.textAlign = "center";
+      ctx.fillText(`Catalog name: \u201C${star.properName}\u201D`, CX, y);
     }
 
-    /* ═══════════ BOTTOM SECTION ═══════════ */
-    let botY = H * 0.80;
+    /* ══════════════════════════════════════════════════════════
+     *   BOTTOM SECTION — Registration & Seal
+     * ══════════════════════════════════════════════════════════ */
+    let botY = H * 0.82;
 
-    /* Package type */
-    /* (logo is drawn at the very end, bottom-left, for full clarity) */
-
-    setShadow(6);
+    /* Package type label */
+    setShadow(5);
     const pkgName = packageType === "binary" ? "Binary Star Certificate" :
       packageType === "constellation" ? "Constellation Star Certificate" : "Standard Star Certificate";
-
-    ctx.font = `bold ${W * 0.01}px 'Helvetica Neue', sans-serif`;
+    ctx.font = `${W * 0.008}px 'Helvetica Neue', sans-serif`;
     ctx.letterSpacing = "3px";
-    ctx.fillStyle = hex2rgba(c.dim, 0.55);
+    ctx.fillStyle = hex2rgba(c.dim, 0.4);
     ctx.textAlign = "center";
-    ctx.fillText(pkgName.toUpperCase(), headerX, botY);
+    ctx.fillText(pkgName.toUpperCase(), CX, botY);
     ctx.letterSpacing = "0px";
+    clearShadow();
 
-    /* Registration Code — prominent box */
+    /* Registration Code Box */
     botY += H * 0.015;
     const code = registrationCode ?? "SR-" + new Date().getFullYear() + "-XXXXXX";
-    const codeBoxW = W * 0.42;
-    const codeBoxH = H * 0.045;
-    const codeBoxX = headerX - codeBoxW / 2;
+    const codeBoxW = W * 0.38;
+    const codeBoxH = H * 0.040;
+    const codeBoxX = CX - codeBoxW / 2;
     ctx.save();
-    ctx.fillStyle = hex2rgba(c.accent, 0.06);
-    ctx.strokeStyle = hex2rgba(c.accent, 0.25);
-    ctx.lineWidth = 1;
-    const r = 6;
+    ctx.fillStyle = hex2rgba(c.accent, 0.04);
+    ctx.strokeStyle = hex2rgba(c.accent, 0.2);
+    ctx.lineWidth = 0.8;
+    const rr = 6;
     ctx.beginPath();
-    ctx.moveTo(codeBoxX + r, botY);
-    ctx.lineTo(codeBoxX + codeBoxW - r, botY);
-    ctx.arcTo(codeBoxX + codeBoxW, botY, codeBoxX + codeBoxW, botY + r, r);
-    ctx.lineTo(codeBoxX + codeBoxW, botY + codeBoxH - r);
-    ctx.arcTo(codeBoxX + codeBoxW, botY + codeBoxH, codeBoxX + codeBoxW - r, botY + codeBoxH, r);
-    ctx.lineTo(codeBoxX + r, botY + codeBoxH);
-    ctx.arcTo(codeBoxX, botY + codeBoxH, codeBoxX, botY + codeBoxH - r, r);
-    ctx.lineTo(codeBoxX, botY + r);
-    ctx.arcTo(codeBoxX, botY, codeBoxX + r, botY, r);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    ctx.moveTo(codeBoxX + rr, botY); ctx.lineTo(codeBoxX + codeBoxW - rr, botY);
+    ctx.arcTo(codeBoxX + codeBoxW, botY, codeBoxX + codeBoxW, botY + rr, rr);
+    ctx.lineTo(codeBoxX + codeBoxW, botY + codeBoxH - rr);
+    ctx.arcTo(codeBoxX + codeBoxW, botY + codeBoxH, codeBoxX + codeBoxW - rr, botY + codeBoxH, rr);
+    ctx.lineTo(codeBoxX + rr, botY + codeBoxH);
+    ctx.arcTo(codeBoxX, botY + codeBoxH, codeBoxX, botY + codeBoxH - rr, rr);
+    ctx.lineTo(codeBoxX, botY + rr);
+    ctx.arcTo(codeBoxX, botY, codeBoxX + rr, botY, rr);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
 
-    // Label above code
-    ctx.font = `bold ${W * 0.008}px 'Helvetica Neue', sans-serif`;
+    ctx.font = `bold ${W * 0.006}px 'Helvetica Neue', sans-serif`;
     ctx.letterSpacing = "3px";
-    ctx.fillStyle = hex2rgba(c.dim, 0.5);
-    ctx.fillText("REGISTRATION CODE", headerX, botY + codeBoxH * 0.28);
+    ctx.fillStyle = hex2rgba(c.dim, 0.4);
+    ctx.textAlign = "center";
+    ctx.fillText("REGISTRATION CODE", CX, botY + codeBoxH * 0.30);
     ctx.letterSpacing = "0px";
 
-    // Code value
-    ctx.font = `bold ${W * 0.024}px 'Courier New', monospace`;
-    ctx.fillStyle = hex2rgba(c.accent, 1);
-    ctx.fillText(code, headerX, botY + codeBoxH * 0.75);
-    botY += codeBoxH + H * 0.012;
+    ctx.font = `bold ${W * 0.020}px 'Courier New', monospace`;
+    ctx.fillStyle = hex2rgba(c.accent, 0.9);
+    ctx.fillText(code, CX, botY + codeBoxH * 0.75);
+    botY += codeBoxH + H * 0.010;
 
     // Registration date
     const regDate = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-    ctx.font = `${W * 0.013}px 'Helvetica Neue', sans-serif`;
-    ctx.fillStyle = hex2rgba(c.sub, 0.65);
-    ctx.fillText(`Registered on ${regDate}`, headerX, botY);
+    ctx.font = `${W * 0.010}px 'Helvetica Neue', sans-serif`;
+    ctx.fillStyle = hex2rgba(c.sub, 0.5);
+    ctx.fillText(`Registered on ${regDate}`, CX, botY);
 
-    /* ═══════════ LOGO (bottom-center seal) ═══════════ */
+    /* ────── LOGO SEAL ────── */
     if (logoImg) {
       ctx.save();
-      ctx.globalAlpha = 0.9;
-      const sealH = H * 0.09;
+      ctx.globalAlpha = 0.85;
+      const sealH = H * 0.075;
       const sealAR = logoImg.naturalWidth / logoImg.naturalHeight;
       const sealW = sealH * sealAR;
-      const sealX = headerX - sealW / 2;
-      const sealY = H * 0.885;
-      ctx.drawImage(logoImg, sealX, sealY, sealW, sealH);
+      ctx.drawImage(logoImg, CX - sealW / 2, H * 0.895, sealW, sealH);
       ctx.restore();
     }
 
-    // Signature line
-    botY += H * 0.02;
+    /* Signature line */
+    botY += H * 0.018;
     clearShadow();
-    const sigW = W * 0.25;
-    ctx.strokeStyle = hex2rgba(c.accent, 0.3);
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(headerX - sigW / 2, botY);
-    ctx.lineTo(headerX + sigW / 2, botY);
-    ctx.stroke();
+    const sigW = W * 0.22;
+    ctx.strokeStyle = hex2rgba(c.accent, 0.25);
+    ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(CX - sigW / 2, botY); ctx.lineTo(CX + sigW / 2, botY); ctx.stroke();
 
-    botY += H * 0.012;
-    setShadow(4);
-    ctx.font = `italic ${W * 0.01}px Georgia, serif`;
-    ctx.fillStyle = hex2rgba(c.dim, 0.5);
-    ctx.fillText("Authorized by the Star4you Registry", headerX, botY);
+    botY += H * 0.010;
+    ctx.font = `italic ${W * 0.008}px Georgia, serif`;
+    ctx.fillStyle = hex2rgba(c.dim, 0.4);
+    ctx.fillText("Authorized by the Star4you Registry", CX, botY);
 
-    /* ═══════════ FOOTER ═══════════ */
+    /* FOOTER */
     const footY = H * 0.985;
-    ctx.font = `${W * 0.007}px 'Helvetica Neue', sans-serif`;
-    ctx.fillStyle = hex2rgba(c.dim, 0.35);
-    ctx.fillText("starnomina.tn  ·  All rights reserved  ·  © " + new Date().getFullYear(), headerX, footY);
+    ctx.font = `${W * 0.006}px 'Helvetica Neue', sans-serif`;
+    ctx.fillStyle = hex2rgba(c.dim, 0.3);
+    ctx.fillText("starnomina.tn  \u00B7  All rights reserved  \u00B7  \u00A9 " + new Date().getFullYear(), CX, footY);
     clearShadow();
 
-    /* (Logo is drawn next to brand name above) */
-
-    /* ═══════════ PREVIEW WATERMARK (unpaid only) ═══════════ */
+    /* ═══ PREVIEW WATERMARK (unpaid only) ═══ */
     if (!isPaid) {
       ctx.save();
-      // Large diagonal "PREVIEW" watermarks
-      ctx.globalAlpha = 0.12;
+      ctx.globalAlpha = 0.10;
       ctx.font = `bold ${W * 0.12}px 'Helvetica Neue', sans-serif`;
       ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      // Center watermark
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.translate(W / 2, H / 2);
       ctx.rotate(-0.45);
       ctx.fillText("PREVIEW", 0, 0);
-
-      // Additional smaller watermarks
-      ctx.globalAlpha = 0.07;
+      ctx.globalAlpha = 0.06;
       ctx.font = `bold ${W * 0.06}px 'Helvetica Neue', sans-serif`;
       ctx.fillText("PREVIEW", -W * 0.25, -H * 0.2);
       ctx.fillText("PREVIEW", W * 0.25, H * 0.2);
-
       ctx.restore();
 
-      // Bottom "PREVIEW" bar
       ctx.save();
-      ctx.globalAlpha = 0.15;
+      ctx.globalAlpha = 0.12;
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, H * 0.93, W, H * 0.04);
-      ctx.globalAlpha = 0.5;
-      ctx.font = `bold ${W * 0.018}px 'Helvetica Neue', sans-serif`;
+      ctx.globalAlpha = 0.45;
+      ctx.font = `bold ${W * 0.016}px 'Helvetica Neue', sans-serif`;
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
-      ctx.fillText("PREVIEW — Purchase to receive your official certificate via email", headerX, H * 0.955);
+      ctx.fillText("PREVIEW \u2014 Purchase to receive your official certificate", CX, H * 0.955);
       ctx.restore();
     }
 
-  }, [design, frame, starName, secondStarName, dedicatedTo, occasion, dedicationDate, personalMessage,
+  }, [design, frame, orientation, starName, secondStarName, dedicatedTo, occasion, dedicationDate, personalMessage,
       star, secondStar, registrationCode, packageType, bgImg, logoImg, isPaid]);
 
-  useEffect(() => {
-    render();
-  }, [render]);
+  useEffect(() => { render(); }, [render]);
 
   const c = DESIGN_COLORS[design];
 
@@ -842,14 +857,11 @@ export default function CertificatePreview({
     <div
       className="w-full relative group"
       style={{
-        // Anti-screenshot & anti-save protections
         userSelect: "none",
         WebkitUserSelect: "none",
         pointerEvents: isPaid ? "auto" : "none",
       }}
-      onContextMenu={(e) => {
-        if (!isPaid) e.preventDefault();
-      }}
+      onContextMenu={(e) => { if (!isPaid) e.preventDefault(); }}
     >
       {/* Design label badge */}
       <div
@@ -859,7 +871,6 @@ export default function CertificatePreview({
         {c.label}
       </div>
 
-      {/* PREVIEW badge for unpaid */}
       {!isPaid && (
         <div className="absolute top-3 right-3 z-10 px-3 py-1 rounded bg-red-600 text-white text-[10px] font-bold tracking-widest opacity-80" style={{ pointerEvents: "auto" }}>
           PREVIEW
@@ -876,7 +887,6 @@ export default function CertificatePreview({
           borderRadius: "8px",
           display: "block",
           boxShadow: "0 8px 40px rgba(0,0,0,0.5)",
-          // Prevent dragging the canvas to save
           WebkitUserDrag: "none",
         } as React.CSSProperties}
       />

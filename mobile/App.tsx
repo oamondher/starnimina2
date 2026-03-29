@@ -3,16 +3,16 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
+import { I18nProvider } from "./i18n";
 import SplashScreen from "./screens/SplashScreen";
 import FindStarScreen from "./screens/FindStarScreen";
 import StarDashboardScreen from "./screens/StarDashboardScreen";
 import Star3DViewScreen from "./screens/Star3DViewScreen";
 import SkyViewScreen from "./screens/SkyViewScreen";
 import ARFinderScreen from "./screens/ARFinderScreen";
-import ExploreScreen from "./screens/ExploreScreen";
-import DemoDetailScreen from "./screens/DemoDetailScreen";
 import DownloadsScreen from "./screens/DownloadsScreen";
 import StarFactsScreen from "./screens/StarFactsScreen";
+import StarStoryScreen from "./screens/StarStoryScreen";
 import { COLORS } from "./theme";
 import { refreshNotificationsIfNeeded } from "./notifications";
 
@@ -29,6 +29,7 @@ export type RootStackParamList = {
     mag: number;
     constellation: string | null;
     spect: string | null;
+    dedicatedTo?: string;
   };
   SkyView: {
     highlightRa?: number;
@@ -36,8 +37,12 @@ export type RootStackParamList = {
     highlightName?: string;
   } | undefined;
   ARFinder: { code: string; starName: string; ra: number; dec: number };
-  Explore: undefined;
-  DemoDetail: { starId: string };
+  StarStory: {
+    starName: string;
+    constellation: string | null;
+    registeredAt: string;
+    dist: number | null;
+  };
   Downloads: {
     starName: string;
     registrationCode: string;
@@ -72,6 +77,7 @@ export default function App() {
   }, []);
 
   return (
+    <I18nProvider>
     <NavigationContainer>
       <StatusBar style="light" />
       <Stack.Navigator
@@ -94,11 +100,11 @@ export default function App() {
           component={ARFinderScreen}
           options={{ title: "AR Star Finder", headerTransparent: true, headerTintColor: COLORS.gold }}
         />
-        <Stack.Screen name="Explore" component={ExploreScreen} options={{ title: "✨ Explore Stars" }} />
-        <Stack.Screen name="DemoDetail" component={DemoDetailScreen} options={{ title: "Star Details" }} />
         <Stack.Screen name="Downloads" component={DownloadsScreen} options={{ title: "📥 Downloads" }} />
         <Stack.Screen name="StarFacts" component={StarFactsScreen} options={{ title: "💡 Star Facts" }} />
+        <Stack.Screen name="StarStory" component={StarStoryScreen} options={{ headerShown: false }} />
       </Stack.Navigator>
     </NavigationContainer>
+    </I18nProvider>
   );
 }

@@ -75,6 +75,15 @@ html {
   50% { transform: translateY(-8px); }
 }
 
+/* Fade in animation */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.5s ease-out;
+}
+
 /* Selection */
 ::selection {
   background: rgba(251,191,36,0.3);

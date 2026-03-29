@@ -9,16 +9,18 @@ import {
   Alert,
   ActivityIndicator,
   Platform,
+  Linking,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import ViewShot from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import * as MediaLibrary from "expo-media-library";
-import * as FileSystem from "expo-file-system";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
 import { COLORS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
+import { useI18n } from "../i18n";
+import { API_BASE } from "../config";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "Downloads">;
@@ -77,11 +79,13 @@ function generateMiniStars(count: number, w: number, h: number) {
 
 export default function DownloadsScreen({ navigation, route }: Props) {
   const { starName, registrationCode, registeredAt, ra, dec, mag, constellation, spect, dedicatedTo } = route.params;
+  const { t } = useI18n();
 
   const certRef = useRef<ViewShot>(null);
   const cardRef = useRef<ViewShot>(null);
   const mapRef = useRef<ViewShot>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
 
   const formattedDate = new Date(registeredAt).toLocaleDateString("en-US", {
     year: "numeric", month: "long", day: "numeric",
@@ -119,10 +123,10 @@ export default function DownloadsScreen({ navigation, route }: Props) {
         await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
       }
 
-      Alert.alert("Saved! ✨", `${filename} has been saved to your Star4you gallery.`);
+      Alert.alert(t("dl.saved"), `${filename} ${t("dl.saved")}`);
     } catch (err) {
       console.log("Save error:", err);
-      Alert.alert("Error", "Could not save image. Try sharing instead.");
+      Alert.alert(t("app.error"), "Could not save image. Try sharing instead.");
     } finally {
       setSaving(null);
     }
@@ -149,11 +153,56 @@ export default function DownloadsScreen({ navigation, route }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <LinearGradient colors={[COLORS.spaceDark, COLORS.spaceMid, COLORS.spaceDeep]} style={[StyleSheet.absoluteFill, { zIndex: -1 }]} />
 
-      <Text style={styles.pageTitle}>📥 Downloads</Text>
-      <Text style={styles.pageSubtitle}>Save or share your star certificate, map & card</Text>
+      <Text style={styles.pageTitle}>📥 {t("dl.title")}</Text>
+      <Text style={styles.pageSubtitle}>{t("dash.downloadsDesc")}</Text>
+
+      {/* ═══ REAL PDF DOWNLOADS ═══ */}
+      <View style={{ width: CARD_W, marginBottom: 24 }}>
+        <Text style={styles.sectionLabel}>📄 {t("dl.realCert")}</Text>
+        <TouchableOpacity
+          style={[styles.saveBtn, { borderRadius: 14, marginBottom: 12 }]}
+          onPress={async () => {
+            setDownloadingPdf("certificate");
+            try {
+              const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=certificate`;
+              await Linking.openURL(url);
+            } catch {
+              Alert.alert(t("app.error"), "Could not download PDF.");
+            } finally {
+              setDownloadingPdf(null);
+            }
+          }}
+          disabled={!!downloadingPdf}
+        >
+          <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={[styles.saveBtnGrad, { borderRadius: 14 }]}>
+            {downloadingPdf === "certificate" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>📥 {t("dl.downloadPdf")}</Text>}
+          </LinearGradient>
+        </TouchableOpacity>
+
+        <Text style={styles.sectionLabel}>🗺️ {t("dl.realMap")}</Text>
+        <TouchableOpacity
+          style={[styles.saveBtn, { borderRadius: 14, marginBottom: 12 }]}
+          onPress={async () => {
+            setDownloadingPdf("starmap");
+            try {
+              const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=starmap`;
+              await Linking.openURL(url);
+            } catch {
+              Alert.alert(t("app.error"), "Could not download PDF.");
+            } finally {
+              setDownloadingPdf(null);
+            }
+          }}
+          disabled={!!downloadingPdf}
+        >
+          <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={[styles.saveBtnGrad, { borderRadius: 14 }]}>
+            {downloadingPdf === "starmap" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>📥 {t("dl.downloadPdf")}</Text>}
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
 
       {/* ═══════════════════ CERTIFICATE ═══════════════════ */}
-      <Text style={styles.sectionLabel}>📜 STAR CERTIFICATE</Text>
+      <Text style={styles.sectionLabel}>📜 {t("dl.certificate").toUpperCase()}</Text>
       <ViewShot ref={certRef} options={{ format: "png", quality: 1 }}>
         <LinearGradient colors={["#0a0a1a", "#080818", "#060614"]} style={styles.certCard}>
           {/* Mini stars background */}
@@ -207,18 +256,18 @@ export default function DownloadsScreen({ navigation, route }: Props) {
         </LinearGradient>
       </ViewShot>
       <View style={styles.btnRow}>
-        <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(certRef, "Star Certificate")} disabled={!!saving}>
+        <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(certRef, t("dl.certificate"))} disabled={!!saving}>
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={styles.saveBtnGrad}>
-            {saving === "Star Certificate" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 Save to Gallery</Text>}
+            {saving === t("dl.certificate") ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 {t("dl.save")}</Text>}
           </LinearGradient>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(certRef, "Star Certificate")} disabled={!!saving}>
-          <Text style={styles.shareBtnText}>📤 Share</Text>
+        <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(certRef, t("dl.certificate"))} disabled={!!saving}>
+          <Text style={styles.shareBtnText}>📤 {t("dl.share")}</Text>
         </TouchableOpacity>
       </View>
 
       {/* ═══════════════════ STAR MAP ═══════════════════ */}
-      <Text style={[styles.sectionLabel, { marginTop: 32 }]}>🗺️ STAR MAP</Text>
+      <Text style={[styles.sectionLabel, { marginTop: 32 }]}>🗺️ {t("dl.starMap").toUpperCase()}</Text>
       <ViewShot ref={mapRef} options={{ format: "png", quality: 1 }}>
         <LinearGradient colors={["#05070e", "#080c18", "#06091a"]} style={styles.mapCard}>
           {/* Star field */}
@@ -279,18 +328,18 @@ export default function DownloadsScreen({ navigation, route }: Props) {
         </LinearGradient>
       </ViewShot>
       <View style={styles.btnRow}>
-        <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(mapRef, "Star Map")} disabled={!!saving}>
+        <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(mapRef, t("dl.starMap"))} disabled={!!saving}>
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={styles.saveBtnGrad}>
-            {saving === "Star Map" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 Save to Gallery</Text>}
+            {saving === t("dl.starMap") ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 {t("dl.save")}</Text>}
           </LinearGradient>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(mapRef, "Star Map")} disabled={!!saving}>
-          <Text style={styles.shareBtnText}>📤 Share</Text>
+        <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(mapRef, t("dl.starMap"))} disabled={!!saving}>
+          <Text style={styles.shareBtnText}>📤 {t("dl.share")}</Text>
         </TouchableOpacity>
       </View>
 
       {/* ═══════════════════ STAR CARD ═══════════════════ */}
-      <Text style={[styles.sectionLabel, { marginTop: 32 }]}>💳 STAR CARD</Text>
+      <Text style={[styles.sectionLabel, { marginTop: 32 }]}>💳 {t("dl.starCard").toUpperCase()}</Text>
       <ViewShot ref={cardRef} options={{ format: "png", quality: 1 }}>
         <LinearGradient colors={["#0d0d2b", "#0a0b20", "#070816"]} style={styles.socialCard}>
           {/* Background stars */}
@@ -340,19 +389,19 @@ export default function DownloadsScreen({ navigation, route }: Props) {
         </LinearGradient>
       </ViewShot>
       <View style={styles.btnRow}>
-        <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(cardRef, "Star Card")} disabled={!!saving}>
+        <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(cardRef, t("dl.starCard"))} disabled={!!saving}>
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={styles.saveBtnGrad}>
-            {saving === "Star Card" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 Save to Gallery</Text>}
+            {saving === t("dl.starCard") ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 {t("dl.save")}</Text>}
           </LinearGradient>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(cardRef, "Star Card")} disabled={!!saving}>
-          <Text style={styles.shareBtnText}>📤 Share</Text>
+        <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(cardRef, t("dl.starCard"))} disabled={!!saving}>
+          <Text style={styles.shareBtnText}>📤 {t("dl.share")}</Text>
         </TouchableOpacity>
       </View>
 
       {/* Back */}
       <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()}>
-        <Text style={styles.backLinkText}>← Back to Dashboard</Text>
+        <Text style={styles.backLinkText}>← {t("app.back")}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

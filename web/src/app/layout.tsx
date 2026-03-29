@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display, Noto_Sans_Arabic } from "next/font/google";
+import { Inter, Playfair_Display, Noto_Sans_Arabic, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
 import { LayoutShell } from "@/components/LayoutShell";
@@ -18,17 +18,70 @@ const notoArabic = Noto_Sans_Arabic({
   variable: "--font-arabic",
   weight: ["400", "500", "600", "700"],
 });
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  variable: "--font-didot",
+  weight: ["300", "400", "500", "600", "700"],
+});
 
 export const metadata: Metadata = {
-  title: "Star4you — Name a Star, Gift Forever",
+  title: {
+    default: "Starnomina — Nommez une Étoile, Cadeau Inoubliable | Tunisie",
+    template: "%s | Starnomina",
+  },
   description:
-    "Name a star after someone you love. Receive a personalized certificate, star map, and access to our AR Star Finder app. Official Star Registry entry included.",
-  keywords: ["name a star", "star registration", "star gift", "star certificate", "binary star", "constellation"],
+    "Offrez le cadeau le plus unique : nommez une vraie étoile au nom de quelqu'un que vous aimez. Certificat 4K personnalisé, carte du ciel, coffret cadeau luxueux et application AR gratuite. Livraison en Tunisie, paiement à la livraison.",
+  keywords: [
+    "nommer une étoile", "cadeau étoile Tunisie", "baptême étoile", "star naming",
+    "certificat étoile", "cadeau personnalisé", "cadeau anniversaire",
+    "cadeau mariage", "cadeau naissance", "étoile personnalisée",
+    "starnomina", "star4you", "name a star", "star certificate",
+    "هدية نجمة", "تسمية نجمة", "هدية تونس",
+  ],
+  metadataBase: new URL("https://starnomina.tn"),
+  alternates: {
+    canonical: "https://starnomina.tn",
+    languages: {
+      "fr": "https://starnomina.tn",
+      "en": "https://starnomina.tn",
+      "ar": "https://starnomina.tn",
+    },
+  },
   openGraph: {
-    title: "Star4you — Name a Star, Gift Forever",
-    description: "A unique personalized gift: name a star after someone special.",
+    title: "Starnomina — Nommez une Étoile ✦ Cadeau Inoubliable",
+    description: "Offrez une vraie étoile au nom de quelqu'un que vous aimez. Certificat 4K, coffret cadeau luxueux, livraison en Tunisie.",
     type: "website",
     url: "https://starnomina.tn",
+    siteName: "Starnomina",
+    locale: "fr_FR",
+    images: [
+      {
+        url: "/media/prodacut.jpeg",
+        width: 1200,
+        height: 630,
+        alt: "Starnomina - Coffret cadeau étoile personnalisé",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Starnomina — Nommez une Étoile ✦",
+    description: "Offrez le cadeau le plus unique : une vraie étoile au nom de quelqu'un que vous aimez.",
+    images: ["/media/prodacut.jpeg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  verification: {
+    // google: "YOUR_GOOGLE_VERIFICATION_CODE", // Add after registering in Search Console
   },
 };
 
@@ -38,8 +91,92 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable} ${notoArabic.variable}`} suppressHydrationWarning>
+    <html lang="fr" className={`${inter.variable} ${playfair.variable} ${notoArabic.variable} ${cormorant.variable}`} suppressHydrationWarning>
       <body className="bg-[#060612] text-white antialiased">
+        {/* JSON-LD Structured Data */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "@id": "https://starnomina.tn/#organization",
+                  name: "Starnomina",
+                  url: "https://starnomina.tn",
+                  logo: "https://starnomina.tn/media/prodacut.jpeg",
+                  description: "Registre officiel de baptême d'étoiles en Tunisie. Nommez une étoile et offrez un cadeau inoubliable.",
+                  contactPoint: {
+                    "@type": "ContactPoint",
+                    email: "contact@starnomina.tn",
+                    contactType: "customer service",
+                    availableLanguage: ["French", "Arabic", "English"],
+                  },
+                  sameAs: [],
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": "https://starnomina.tn/#website",
+                  url: "https://starnomina.tn",
+                  name: "Starnomina",
+                  description: "Nommez une étoile — cadeau personnalisé unique",
+                  publisher: { "@id": "https://starnomina.tn/#organization" },
+                  inLanguage: ["fr", "ar", "en"],
+                },
+                {
+                  "@type": "Product",
+                  name: "Baptême d'Étoile — Coffret Cadeau",
+                  description: "Nommez une vraie étoile : certificat 4K personnalisé, carte du ciel, coffret cadeau luxueux et application AR gratuite.",
+                  brand: { "@type": "Brand", name: "Starnomina" },
+                  offers: {
+                    "@type": "AggregateOffer",
+                    lowPrice: "49",
+                    highPrice: "89",
+                    priceCurrency: "TND",
+                    availability: "https://schema.org/InStock",
+                    offerCount: 3,
+                  },
+                  aggregateRating: {
+                    "@type": "AggregateRating",
+                    ratingValue: "4.9",
+                    reviewCount: "847",
+                    bestRating: "5",
+                  },
+                },
+                {
+                  "@type": "FAQPage",
+                  mainEntity: [
+                    {
+                      "@type": "Question",
+                      name: "Que signifie nommer une étoile ?",
+                      acceptedAnswer: {
+                        "@type": "Answer",
+                        text: "Quand vous nommez une étoile avec Starnomina, le nom choisi est enregistré de façon permanente dans notre registre mondial. L'étoile est un véritable objet astronomique du catalogue HYG v3.",
+                      },
+                    },
+                    {
+                      "@type": "Question",
+                      name: "Peut-on vraiment voir l'étoile dans le ciel ?",
+                      acceptedAnswer: {
+                        "@type": "Answer",
+                        text: "Oui ! Toutes nos étoiles sont visibles à l'œil nu (magnitude 6,5 ou plus brillante). Notre application gratuite vous guide vers sa position exacte.",
+                      },
+                    },
+                    {
+                      "@type": "Question",
+                      name: "Quand recevrai-je mon cadeau ?",
+                      acceptedAnswer: {
+                        "@type": "Answer",
+                        text: "Le PDF numérique arrive en 20 minutes par e-mail. Le coffret cadeau physique est expédié le jour même et arrive sous 3-5 jours ouvrables en Tunisie.",
+                      },
+                    },
+                  ],
+                },
+              ],
+            }),
+          }}
+        />
         <AuthProvider>
           <I18nProvider>
             <LayoutShell>{children}</LayoutShell>

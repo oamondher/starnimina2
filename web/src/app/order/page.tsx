@@ -15,12 +15,13 @@ import { loadStripe, type Stripe as StripeType } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
-import { PACKAGES, OCCASIONS, CERTIFICATE_DESIGNS, CERTIFICATE_FRAMES, CONSTELLATIONS, PackageType } from "@/lib/packages";
-import type { CertFrame } from "@/lib/packages";
+import { PACKAGES, OCCASIONS, CERTIFICATE_FRAMES, CERTIFICATE_BACKGROUNDS, CONSTELLATIONS, PackageType } from "@/lib/packages";
+import type { CertFrame, CertBg } from "@/lib/packages";
 import { constellationFullName } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { type DeliveryType, getEffectivePrice } from "@/lib/shop-products";
 import type { CertDesign } from "@/components/CertificatePreview";
+import type { CertOrientation } from "@/components/CertificatePreview";
 import type { MapDesign } from "@/components/CircularStarMap";
 import { useI18n } from "@/lib/i18n";
 
@@ -44,7 +45,7 @@ const schema = z.object({
   dedicatedTo: z.string().optional(),
   occasion: z.string().min(1, "Please select an occasion"),
   dedicationDate: z.string().min(1, "Please select a date"),
-  personalMessage: z.string().max(300).optional(),
+  personalMessage: z.string().max(500).optional(),
   lat: z.number(),
   lng: z.number(),
   locationName: z.string().optional(),
@@ -53,6 +54,8 @@ const schema = z.object({
   maxMag: z.number(),
   certificateDesign: z.string(),
   certificateFrame: z.string().optional(),
+  certificateBg: z.string().optional(),
+  certificateOrientation: z.string().optional(),
   buyerName: z.string().min(2, "Required"),
   buyerEmail: z.string().email("Valid email required"),
   buyerPhone: z.string().optional(),
@@ -79,7 +82,7 @@ type StarResult = {
 };
 
 // ——— Step config ———————————————————————————————————————
-type StepKey = "name" | "sky" | "constellation" | "design" | "starmap" | "message" | "confirm" | "payment";
+type StepKey = "name" | "sky" | "constellation" | "design" | "starmap" | "confirm" | "payment";
 type StepDef = { key: StepKey; label: string; short: string; icon: React.ElementType };
 
 function buildSteps(packageId: PackageType, t: (k: string) => string): StepDef[] {
@@ -91,7 +94,6 @@ function buildSteps(packageId: PackageType, t: (k: string) => string): StepDef[]
       : []),
     { key: "design", label: t("step.designFull"), short: t("step.design"), icon: Palette },
     { key: "starmap", label: t("step.starmapFull"), short: t("step.starmapShort"), icon: Map },
-    { key: "message", label: t("step.messageFull"), short: t("step.message"), icon: MessageSquare },
     { key: "confirm", label: t("step.detailsFull"), short: t("step.details"), icon: User },
     { key: "payment", label: "Payment", short: "Pay", icon: CreditCard },
   ];
@@ -231,7 +233,6 @@ function OrderPageInner() {
 
   // Delivery type: digital (-50%, online payment) or giftbox (COD, full price)
   const [deliveryType, setDeliveryType] = useState<DeliveryType>("giftbox");
-  const finalPrice = getEffectivePrice(pkg.price, deliveryType);
 
   // COD storytelling state
   const [codPhone, setCodPhone] = useState("");
@@ -271,12 +272,17 @@ function OrderPageInner() {
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { lat: 48, lng: 2, minMag: 1, maxMag: 6.5, certificateDesign: "classic", certificateFrame: "none" },
+    defaultValues: { lat: 48, lng: 2, minMag: 1, maxMag: 6.5, certificateDesign: "modern", certificateFrame: "none", certificateBg: "default", certificateOrientation: "portrait" },
   });
 
   const watchedValues = watch();
   const certDesign = (watchedValues.certificateDesign ?? "classic") as CertDesign;
   const certFrame = (watchedValues.certificateFrame ?? "none") as CertFrame;
+  const certBg = (watchedValues.certificateBg ?? "default") as CertBg;
+  const certOrientation = (watchedValues.certificateOrientation ?? "portrait") as CertOrientation;
+  const isPremiumCert = certBg === "premium";
+  const premiumSurcharge = isPremiumCert ? 14 : 0;
+  const finalPrice = getEffectivePrice(pkg.price, deliveryType) + premiumSurcharge;
 
   const getLocation = () => {
     if (navigator.geolocation) {
@@ -472,56 +478,56 @@ function OrderPageInner() {
       <div className="space-y-5">
         <div>
           <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl font-bold mb-1`}>{t("order.designTitle")}</h2>
-          <p className="text-gray-400 text-sm">{t("order.designDesc")}</p>
         </div>
-        <div className="grid grid-cols-3 gap-3">
-          {CERTIFICATE_DESIGNS.map(d => (
-            <button key={d.value} type="button"
-              onClick={() => setValue("certificateDesign", d.value)}
-              className={cn(
-                "relative h-28 rounded-xl border-2 transition-all overflow-hidden flex flex-col items-center justify-center gap-1 group",
-                watchedValues.certificateDesign === d.value
-                  ? "border-yellow-400 shadow-[0_0_20px_rgba(251,191,36,0.25)]"
-                  : "border-white/10 hover:border-white/30"
-              )}>
-              <div className={cn("absolute inset-0 transition-opacity", {
-                "bg-gradient-to-br from-amber-900 to-yellow-900": d.value === "classic",
-                "bg-gradient-to-br from-orange-950 to-amber-900": d.value === "supernova",
-                "bg-gradient-to-br from-indigo-950 to-purple-900": d.value === "zodiac",
-                "bg-gradient-to-br from-indigo-900 to-blue-900": d.value === "cosmic",
-                "bg-gradient-to-br from-pink-900 to-rose-800": d.value === "romantic",
-                "bg-gradient-to-br from-gray-900 to-slate-800": d.value === "modern",
-              })} />
-              {/* Mini cert mockup */}
-              <div className="relative z-10 w-full px-4 space-y-1">
-                <div className={cn("text-[9px] font-bold tracking-widest opacity-60 text-center", {
-                  "text-yellow-300": d.value === "classic",
-                  "text-amber-300": d.value === "supernova",
-                  "text-purple-300": d.value === "zodiac",
-                  "text-blue-200": d.value === "cosmic",
-                  "text-pink-200": d.value === "romantic",
-                  "text-slate-300": d.value === "modern",
-                })}>★ STAR NOMINA ★</div>
-                <div className={cn("text-xs font-bold truncate text-center", {
-                  "text-yellow-200": d.value === "classic",
-                  "text-amber-200": d.value === "supernova",
-                  "text-purple-200": d.value === "zodiac",
-                  "text-blue-100": d.value === "cosmic",
-                  "text-pink-100": d.value === "romantic",
-                  "text-white": d.value === "modern",
-                })}>
-                  {watchedValues.starName || "Your Star Name"}
-                </div>
-                <div className="text-[8px] text-white/40 text-center">{d.label}</div>
-              </div>
-              {watchedValues.certificateDesign === d.value && (
-                <div className="absolute top-2 right-2 bg-yellow-400 rounded-full p-0.5 z-20">
-                  <Check className="w-3 h-3 text-black" />
-                </div>
-              )}
-            </button>
-          ))}
+
+        {/* ── Personal Message (moved here from separate step) ── */}
+        <div>
+          <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-lg font-semibold mb-1`}>
+            ✉️ Message Personnel
+          </h3>
+          <p className="text-gray-500 text-xs mb-2">Ce message apparaîtra en évidence sur le certificat</p>
+          <textarea
+            {...register("personalMessage")}
+            rows={3}
+            placeholder={t("order.messagePlaceholder")}
+            className="w-full bg-[#0d0d24] border border-white/20 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400/50 resize-none font-mono"
+          />
+          <p className="text-gray-500 text-xs text-right mt-1">{watchedValues.personalMessage?.length ?? 0} / 500</p>
         </div>
+
+        {/* ── Orientation A4 picker ── */}
+        <div>
+          <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-lg font-semibold mb-1`}>
+            📐 Format du Certificat
+          </h3>
+          <p className="text-gray-500 text-xs mb-3">Format A4 — choisissez l&apos;orientation</p>
+          <div className="grid grid-cols-2 gap-3">
+            {([
+              { value: "portrait", label: "Portrait", icon: "▯", desc: "Vertical (A4)" },
+              { value: "landscape", label: "Paysage", icon: "▭", desc: "Horizontal (A4)" },
+            ] as const).map(o => (
+              <button key={o.value} type="button"
+                onClick={() => setValue("certificateOrientation", o.value)}
+                className={cn(
+                  "relative rounded-xl border-2 p-4 transition-all text-center",
+                  watchedValues.certificateOrientation === o.value
+                    ? "border-yellow-400 bg-yellow-400/10 shadow-[0_0_15px_rgba(251,191,36,0.2)]"
+                    : "border-white/10 bg-white/5 hover:border-white/25"
+                )}>
+                <div className="text-3xl mb-1">{o.icon}</div>
+                <div className="text-sm font-bold text-white">{o.label}</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">{o.desc}</div>
+                {watchedValues.certificateOrientation === o.value && (
+                  <div className="absolute top-2 right-2 bg-yellow-400 rounded-full p-0.5">
+                    <Check className="w-2.5 h-2.5 text-black" />
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+
 
         {/* ── Frame selector ── */}
         <div className="mt-6">
@@ -552,6 +558,46 @@ function OrderPageInner() {
           </div>
         </div>
 
+        {/* ── Background selector ── */}
+        <div className="mt-6">
+          <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-lg font-semibold mb-1`}>
+            🖼️ Certificate Background
+          </h3>
+          <p className="text-gray-500 text-xs mb-3">Choose a background photo for your certificate</p>
+          <div className="grid grid-cols-4 gap-2">
+            {CERTIFICATE_BACKGROUNDS.map(bg => (
+              <button key={bg.value} type="button"
+                onClick={() => setValue("certificateBg", bg.value)}
+                className={cn(
+                  "relative rounded-lg border-2 overflow-hidden transition-all aspect-[3/4]",
+                  watchedValues.certificateBg === bg.value
+                    ? "border-yellow-400 shadow-[0_0_15px_rgba(251,191,36,0.3)] scale-[1.02]"
+                    : "border-white/10 hover:border-white/25 opacity-70 hover:opacity-100"
+                )}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={bg.thumb} alt={bg.label} className="absolute inset-0 w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                <div className="absolute bottom-0 inset-x-0 p-1.5">
+                  <div className="text-[9px] font-bold text-white text-center drop-shadow">{bg.label}</div>
+                  {bg.premium && (
+                    <div className="text-[8px] font-bold text-yellow-400 text-center mt-0.5">+14 DT</div>
+                  )}
+                </div>
+                {bg.premium && watchedValues.certificateBg !== bg.value && (
+                  <div className="absolute top-1 left-1 bg-gradient-to-r from-yellow-400 to-amber-500 rounded px-1 py-0.5">
+                    <span className="text-[7px] font-bold text-black">PREMIUM</span>
+                  </div>
+                )}
+                {watchedValues.certificateBg === bg.value && (
+                  <div className="absolute top-1 right-1 bg-yellow-400 rounded-full p-0.5">
+                    <Check className="w-2.5 h-2.5 text-black" />
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Mobile-only preview */}
         <div className="xl:hidden mt-4 border border-white/10 rounded-xl overflow-hidden">
           <p className="text-[10px] text-gray-500 text-center py-2">{t("order.livePreview")}</p>
@@ -559,6 +605,8 @@ function OrderPageInner() {
             <CertificatePreview
               design={certDesign}
               frame={certFrame}
+              certBg={certBg}
+              orientation={certOrientation}
               starName={watchedValues.starName}
               secondStarName={watchedValues.secondStarName}
               dedicatedTo={watchedValues.dedicatedTo}
@@ -741,22 +789,6 @@ function OrderPageInner() {
       </div>
     );
 
-    if (key === "message") return (
-      <div className="space-y-5">
-        <div>
-          <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl font-bold mb-1`}>{t("order.messageTitle")}</h2>
-          <p className="text-gray-400 text-sm">{t("order.messageDesc")}</p>
-        </div>
-        <textarea
-          {...register("personalMessage")}
-          rows={5}
-          placeholder={t("order.messagePlaceholder")}
-          className="w-full bg-[#0d0d24] border border-white/20 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400/50 resize-none"
-        />
-        <p className="text-gray-500 text-xs text-right">{watchedValues.personalMessage?.length ?? 0} / 300</p>
-      </div>
-    );
-
     if (key === "confirm") return (
       <div className="space-y-5">
         <div>
@@ -786,14 +818,16 @@ function OrderPageInner() {
 
         <div className="grid gap-3">
           <div>
-            <input {...register("buyerName")} placeholder={t("order.fullName")} className={inputCls} />
+            <input {...register("buyerName")} placeholder={`${t("order.fullName")} *`} className={inputCls} />
             {errors.buyerName && <p className="text-red-400 text-xs mt-1">{errors.buyerName.message}</p>}
           </div>
           <div>
-            <input {...register("buyerEmail")} type="email" placeholder={t("order.email")} className={inputCls} />
+            <input {...register("buyerEmail")} type="email" placeholder={`${t("order.email")} *`} className={inputCls} />
             {errors.buyerEmail && <p className="text-red-400 text-xs mt-1">{errors.buyerEmail.message}</p>}
           </div>
-          <input {...register("buyerPhone")} type="tel" placeholder={t("order.phone")} className={inputCls} />
+          <div>
+            <input {...register("buyerPhone")} type="tel" placeholder={t("order.phone")} className={inputCls} />
+          </div>
         </div>
 
         {/* ——— Delivery Type Choice ——— */}
@@ -858,6 +892,12 @@ function OrderPageInner() {
               <span>-50%</span>
             </div>
           )}
+          {isPremiumCert && (
+            <div className="flex justify-between text-sm text-amber-400 mb-2">
+              <span>✨ Premium Certificate</span>
+              <span>+{formatPrice(14)}</span>
+            </div>
+          )}
           <div className="flex justify-between font-bold text-lg">
             <span>{t("order.total")}</span>
             <span className={deliveryType === "digital" ? "text-blue-400" : "text-yellow-400"}>{formatPrice(finalPrice)}</span>
@@ -892,6 +932,12 @@ function OrderPageInner() {
               <span>{t("order.digitalDiscount")}</span>
               <span>-50%</span>
             </div>
+            {isPremiumCert && (
+              <div className="flex justify-between text-sm text-amber-400">
+                <span>✨ Premium Certificate</span>
+                <span>+{formatPrice(14)}</span>
+              </div>
+            )}
             <div className="border-t border-white/10 pt-2 mt-2 flex justify-between font-bold text-lg">
               <span>{t("order.total")}</span>
               <span className="text-blue-400">{formatPrice(finalPrice)}</span>
@@ -1075,6 +1121,12 @@ function OrderPageInner() {
               <span className="text-gray-400">{t("order.deliveryLabel")}</span>
               <span className="text-green-400">{t("order.giftBoxLabel")}</span>
             </div>
+            {isPremiumCert && (
+              <div className="flex justify-between text-sm text-amber-400">
+                <span>✨ Premium Certificate</span>
+                <span>+{formatPrice(14)}</span>
+              </div>
+            )}
             <div className="border-t border-white/10 pt-2 mt-2 flex justify-between font-bold text-lg">
               <span>{t("order.total")}</span>
               <span className="text-yellow-400">{formatPrice(finalPrice)}</span>
@@ -1290,22 +1342,28 @@ function OrderPageInner() {
           </span>
         </div>
 
-        {/* Step indicators */}
+        {/* Step indicators — clickable for completed steps */}
         <div className="flex items-center justify-center gap-1 mb-8 flex-wrap">
           {steps.map((s, i) => {
             const Icon = s.icon;
+            const canClick = i < step; // can go back to any completed step
             return (
               <div key={s.key} className="flex items-center">
-                <div className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all",
-                  i < step ? "bg-yellow-400/20 border border-yellow-400/40 text-yellow-400" :
-                    i === step ? "bg-yellow-400 text-black shadow-[0_0_16px_rgba(251,191,36,0.6)]" :
-                      "bg-white/5 border border-white/10 text-gray-500"
-                )}>
+                <button
+                  type="button"
+                  onClick={() => canClick && setStep(i)}
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all",
+                    i < step ? "bg-yellow-400/20 border border-yellow-400/40 text-yellow-400 cursor-pointer hover:bg-yellow-400/30" :
+                      i === step ? "bg-yellow-400 text-black shadow-[0_0_16px_rgba(251,191,36,0.6)]" :
+                        "bg-white/5 border border-white/10 text-gray-500 cursor-default"
+                  )}
+                  disabled={!canClick}
+                >
                   {i < step ? <Check className="w-3 h-3" /> : <Icon className="w-3 h-3" />}
                   <span className="hidden sm:inline">{s.short}</span>
                   <span className="sm:hidden">{i + 1}</span>
-                </div>
+                </button>
                 {i < steps.length - 1 && (
                   <div className={cn("w-5 h-px mx-0.5", i < step ? "bg-yellow-400/40" : "bg-white/10")} />
                 )}
@@ -1344,8 +1402,8 @@ function OrderPageInner() {
 
             {/* Navigation buttons */}
             <div className="flex gap-3 mt-5">
-              {step > 0 && !isPaymentStep && (
-                <button type="button" onClick={() => setStep(s => s - 1)}
+              {step > 0 && (
+                <button type="button" onClick={() => { setSubmitError(null); setStep(s => s - 1); }}
                   className="flex items-center gap-2 px-6 py-3 border border-white/20 rounded-full text-gray-300 hover:bg-white/10 transition-colors">
                   <ChevronLeft className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} /> {t("order.back")}
                 </button>
@@ -1374,14 +1432,30 @@ function OrderPageInner() {
                       }
                       setSubmitError(null);
                     }
-                    if (isConfirmStep && deliveryType === "digital") {
-                      handleSubmit(onSubmit, (formErrors) => {
-                        console.error("Form validation errors:", formErrors);
-                        const firstError = Object.values(formErrors)[0];
-                        if (firstError?.message) {
-                          setSubmitError(String(firstError.message));
-                        }
-                      })();
+                    if (isConfirmStep) {
+                      // Validate required fields for ALL delivery types
+                      const name = watchedValues.buyerName?.trim();
+                      const email = watchedValues.buyerEmail?.trim();
+                      if (!name || name.length < 2) {
+                        setSubmitError(t("order.nameRequired") || "Full name is required");
+                        return;
+                      }
+                      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                        setSubmitError(t("order.emailRequired") || "Valid email is required");
+                        return;
+                      }
+                      setSubmitError(null);
+                      if (deliveryType === "digital") {
+                        handleSubmit(onSubmit, (formErrors) => {
+                          console.error("Form validation errors:", formErrors);
+                          const firstError = Object.values(formErrors)[0];
+                          if (firstError?.message) {
+                            setSubmitError(String(firstError.message));
+                          }
+                        })();
+                      } else {
+                        setStep(s => s + 1);
+                      }
                     } else {
                       setStep(s => s + 1);
                     }
@@ -1401,35 +1475,22 @@ function OrderPageInner() {
                 </button>
               )}
             </div>
+
+            {/* Trust bar under navigation */}
+            <div className="flex flex-wrap items-center justify-center gap-4 mt-4 text-[11px] text-gray-500">
+              <span className="flex items-center gap-1"><Lock className="w-3 h-3" /> {t("order.trustSecure")}</span>
+              <span className="text-white/10">·</span>
+              <span className="flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-emerald-400/60" /> {t("order.trustGuarantee")}</span>
+              <span className="text-white/10">·</span>
+              <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {t("order.trustPdf")}</span>
+            </div>
           </div>
 
           {/* ——— RIGHT: Live Certificate Preview (desktop, hidden on starmap step) ——— */}
           <div className={cn("hidden xl:block sticky top-28", isStarmapStep && "!hidden")}>
             <div className="flex items-center justify-between mb-3">
               <p className="text-[11px] font-bold uppercase tracking-widest text-gray-500">{t("order.previewLabel")}</p>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-gray-600">{t("order.previewTheme")}:</span>
-                {CERTIFICATE_DESIGNS.map(d => (
-                  <button
-                    key={d.value}
-                    type="button"
-                    onClick={() => setValue("certificateDesign", d.value)}
-                    title={d.label}
-                    className={cn(
-                      "w-6 h-6 rounded-full border-2 transition-all hover:scale-110 active:scale-95",
-                      {
-                        "bg-gradient-to-br from-amber-700 to-yellow-600": d.value === "classic",
-                        "bg-gradient-to-br from-slate-700 to-gray-600": d.value === "modern",
-                        "bg-gradient-to-br from-pink-700 to-rose-600": d.value === "romantic",
-                        "bg-gradient-to-br from-indigo-700 to-blue-600": d.value === "cosmic",
-                      },
-                      watchedValues.certificateDesign === d.value
-                        ? "border-yellow-400 shadow-[0_0_8px_rgba(251,191,36,0.5)]"
-                        : "border-transparent opacity-60 hover:opacity-100"
-                    )}
-                  />
-                ))}
-              </div>
+
             </div>
 
             <div className="rounded-xl overflow-hidden border border-white/10 shadow-2xl">
@@ -1441,6 +1502,8 @@ function OrderPageInner() {
                 <CertificatePreview
                   design={certDesign}
                   frame={certFrame}
+                  certBg={certBg}
+                  orientation={certOrientation}
                   starName={watchedValues.starName}
                   secondStarName={watchedValues.secondStarName}
                   dedicatedTo={watchedValues.dedicatedTo}

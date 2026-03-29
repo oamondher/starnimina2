@@ -12,19 +12,19 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
+import { useI18n } from "../i18n";
 
 type Props = { navigation: StackNavigationProp<RootStackParamList, "Splash"> };
 
 const { width: W, height: H } = Dimensions.get("window");
 
-const CAPTIONS = [
-  "Every star has a story…",
-  "Yours is waiting in the sky.",
-  "Name it. Find it. Keep it forever.",
-  "A gift written in the cosmos.",
-];
-
 export default function SplashScreen({ navigation }: Props) {
+  const { t } = useI18n();
+  const CAPTIONS = [
+    t("splash.caption1"),
+    t("splash.caption2"),
+    t("splash.caption3"),
+  ];
   const [captionIdx, setCaptionIdx] = useState(0);
   const navigatingRef = useRef(false);
 
@@ -218,7 +218,7 @@ export default function SplashScreen({ navigation }: Props) {
               end={{ x: 1, y: 0 }}
               style={styles.enterBtn}
             >
-              <Text style={styles.enterBtnText}>Explore the Stars</Text>
+              <Text style={styles.enterBtnText}>{t("splash.button")}</Text>
             </LinearGradient>
           </TouchableOpacity>
 

@@ -45,7 +45,7 @@ export default function Footer() {
   const socialLinks = [
     {
       name: "Instagram",
-      href: "https://instagram.com/star4you",
+      href: "https://www.instagram.com/star4you.tn?igsh=MWthcHkxZXVmcXN2dg==",
       icon: InstagramIcon,
       hoverColor: "hover:text-pink-400 hover:border-pink-400/40 hover:bg-pink-400/10",
     },
@@ -57,7 +57,7 @@ export default function Footer() {
     },
     {
       name: "TikTok",
-      href: "https://tiktok.com/@star4you",
+      href: "https://www.tiktok.com/@star4you36?_r=1&_t=ZS-94w7KX8iHQ1",
       icon: TikTokIcon,
       hoverColor: "hover:text-cyan-300 hover:border-cyan-300/40 hover:bg-cyan-300/10",
     },
@@ -118,29 +118,7 @@ export default function Footer() {
             </a>
           </div>
 
-          {/* Packages */}
-          <div>
-            <h4 className="font-semibold mb-4 text-white text-sm uppercase tracking-wider">
-              {t("footer.packages")}
-            </h4>
-            <ul className="space-y-2.5 text-sm text-gray-400">
-              <li>
-                <Link href="/order?package=standard" className="hover:text-yellow-400 transition-colors">
-                  {t("pkg.standard.name")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/order?package=constellation" className="hover:text-yellow-400 transition-colors">
-                  {t("pkg.constellation.name")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/order?package=binary" className="hover:text-yellow-400 transition-colors">
-                  {t("pkg.binary.name")}
-                </Link>
-              </li>
-            </ul>
-          </div>
+
 
           {/* Information */}
           <div>

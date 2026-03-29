@@ -15,6 +15,7 @@ import {
   Switch,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -23,7 +24,7 @@ import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
 import { playSuccess, playTap, playTwinkle } from "../sounds";
 import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
-import { isDemoCode, DEMO_LOOKUP_RESPONSE } from "../demoMode";
+import { useI18n } from "../i18n";
 import {
   schedulePersonalizedNotifications,
   cancelPersonalizedNotifications,
@@ -37,8 +38,9 @@ type Props = {
   route: RouteProp<RootStackParamList, "StarDashboard">;
 };
 
-const { width: W } = Dimensions.get("window");
+const { width: W, height: H } = Dimensions.get("window");
 const DEG = Math.PI / 180;
+const SKY_COLLAPSED_HEIGHT = H * 0.38;
 
 /* ── Astronomical Helpers ── */
 function raDecToAltAz(ra: number, dec: number, lat: number, lon: number, date: Date) {
@@ -79,7 +81,6 @@ function compassLabel(az: number): string {
   return dirs[Math.round(az / 22.5) % 16];
 }
 
-/** Estimate rise/set time by scanning forward */
 function findNextRise(ra: number, dec: number, lat: number, lon: number): { rises: boolean; riseTime: Date | null; setTime: Date | null } {
   const now = new Date();
   let riseTime: Date | null = null;
@@ -89,12 +90,8 @@ function findNextRise(ra: number, dec: number, lat: number, lon: number): { rise
   for (let minutes = 10; minutes <= 24 * 60; minutes += 10) {
     const checkTime = new Date(now.getTime() + minutes * 60000);
     const { alt } = raDecToAltAz(ra, dec, lat, lon, checkTime);
-    if (prevAlt <= 0 && alt > 0 && !riseTime) {
-      riseTime = checkTime;
-    }
-    if (prevAlt > 0 && alt <= 0 && !setTime && riseTime) {
-      setTime = checkTime;
-    }
+    if (prevAlt <= 0 && alt > 0 && !riseTime) riseTime = checkTime;
+    if (prevAlt > 0 && alt <= 0 && !setTime && riseTime) setTime = checkTime;
     prevAlt = alt;
   }
   return { rises: riseTime !== null, riseTime, setTime };
@@ -103,27 +100,27 @@ function findNextRise(ra: number, dec: number, lat: number, lon: number): { rise
 const COORD_EXPLANATIONS: Record<string, { title: string; text: string }> = {
   ra: {
     title: "Right Ascension (RA)",
-    text: "Right Ascension is the celestial equivalent of longitude. It measures how far east a star is from the vernal equinox point, expressed in hours (0-24h). Think of it as the star's 'east-west address' on the celestial sphere.",
+    text: "Right Ascension is the celestial equivalent of longitude. It measures how far east a star is from the vernal equinox point, expressed in hours (0-24h).",
   },
   dec: {
     title: "Declination (Dec)",
-    text: "Declination is the celestial equivalent of latitude. It measures how far north (+) or south (-) a star is from the celestial equator, expressed in degrees (±90°). Think of it as the star's 'north-south address' on the sky.",
+    text: "Declination is the celestial equivalent of latitude. It measures how far north (+) or south (-) a star is from the celestial equator, expressed in degrees (±90°).",
   },
   alt: {
     title: "Altitude (Alt)",
-    text: "Altitude is how high the star currently appears above your horizon, in degrees. 0° means it's on the horizon, 90° means it's directly overhead (zenith). Below 0° means the star is below the horizon and not visible.",
+    text: "Altitude is how high the star currently appears above your horizon, in degrees. 0° = horizon, 90° = overhead (zenith). Below 0° = not visible.",
   },
   az: {
     title: "Azimuth (Az)",
-    text: "Azimuth is the compass direction to look for the star, measured in degrees from North (0°/360°), going clockwise. East = 90°, South = 180°, West = 270°. It tells you which direction to face.",
+    text: "Azimuth is the compass direction to look for the star, measured in degrees from North (0°/360°). East = 90°, South = 180°, West = 270°.",
   },
   mag: {
     title: "Apparent Magnitude",
-    text: "Magnitude measures star brightness as seen from Earth. Lower = brighter. The brightest star Sirius is -1.46. Stars visible to the naked eye are up to about magnitude 6. Each step of 1 magnitude = 2.5× brightness difference.",
+    text: "Magnitude measures star brightness. Lower = brighter. The brightest star Sirius is -1.46. Naked eye limit is about magnitude 6.",
   },
   dist: {
     title: "Distance",
-    text: "The distance to this star from Earth, measured in light-years. One light-year is about 9.46 trillion kilometers — the distance light travels in one year. This light left the star that many years ago!",
+    text: "The distance to this star from Earth in light-years. One light-year ≈ 9.46 trillion km. This light left the star that many years ago!",
   },
 };
 
@@ -150,6 +147,7 @@ type StarData = {
 
 export default function StarDashboardScreen({ navigation, route }: Props) {
   const { code } = route.params;
+  const { t, lang } = useI18n();
   const [data, setData] = useState<StarData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -157,17 +155,28 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
   const [currentAltAz, setCurrentAltAz] = useState<{ alt: number; az: number } | null>(null);
   const [riseInfo, setRiseInfo] = useState<{ rises: boolean; riseTime: Date | null; setTime: Date | null } | null>(null);
   const [notifyEnabled, setNotifyEnabled] = useState(false);
+  const [skyExpanded, setSkyExpanded] = useState(false);
+  const [skyLoading, setSkyLoading] = useState(true);
+
+  const webViewRef = useRef<WebView>(null);
 
   // Animations
   const fadeIn = useRef(new Animated.Value(0)).current;
   const starScale = useRef(new Animated.Value(0)).current;
   const starGlow = useRef(new Animated.Value(0)).current;
   const headerY = useRef(new Animated.Value(30)).current;
+  const skyHeightAnim = useRef(new Animated.Value(SKY_COLLAPSED_HEIGHT)).current;
+  const menuOpacity = useRef(new Animated.Value(1)).current;
   const sectionAnims = Array.from({ length: 6 }, () => ({
     y: useRef(new Animated.Value(40)).current,
     opacity: useRef(new Animated.Value(0)).current,
   }));
   const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  // Build the embed URL for the sky
+  const skyEmbedUrl = data
+    ? `${API_BASE}/embed/sky?ra=${data.star.ra}&dec=${data.star.dec}&name=${encodeURIComponent(data.starName)}`
+    : null;
 
   // Get location
   useEffect(() => {
@@ -177,21 +186,13 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
         const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         setLoc({ lat: position.coords.latitude, lon: position.coords.longitude });
       } else {
-        setLoc({ lat: 36.81, lon: 10.18 }); // Fallback: Tunis
+        setLoc({ lat: 36.81, lon: 10.18 });
       }
     })();
   }, []);
 
   // Fetch star data
   useEffect(() => {
-    // Demo mode — use local mock data
-    if (isDemoCode(code)) {
-      setData(DEMO_LOOKUP_RESPONSE as any);
-      playSuccess();
-      runEntranceAnimations();
-      setLoading(false);
-      return;
-    }
     fetch(`${API_BASE}/api/lookup?code=${encodeURIComponent(code)}`)
       .then((r) => r.json())
       .then((d) => {
@@ -200,10 +201,10 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
           playSuccess();
           runEntranceAnimations();
         } else {
-          setError(d.error ?? "Not found");
+          setError(d.error ?? t("dash.notFound"));
         }
       })
-      .catch(() => setError("Connection error"))
+      .catch(() => setError(t("find.errorConnection")))
       .finally(() => setLoading(false));
   }, [code]);
 
@@ -235,7 +236,6 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
       ),
     ]).start();
 
-    // Continuous glow
     Animated.loop(
       Animated.sequence([
         Animated.timing(starGlow, { toValue: 1, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -243,7 +243,6 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
       ])
     ).start();
 
-    // Pulse
     Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, { toValue: 1.05, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -258,6 +257,24 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
       playTap();
       Alert.alert(info.title, info.text);
     }
+  };
+
+  // Toggle sky expand/collapse
+  const toggleSky = () => {
+    if (skyExpanded) {
+      // Collapse
+      Animated.parallel([
+        Animated.spring(skyHeightAnim, { toValue: SKY_COLLAPSED_HEIGHT, friction: 12, tension: 60, useNativeDriver: false }),
+        Animated.timing(menuOpacity, { toValue: 1, duration: 300, useNativeDriver: false }),
+      ]).start();
+    } else {
+      // Expand
+      Animated.parallel([
+        Animated.spring(skyHeightAnim, { toValue: H, friction: 12, tension: 60, useNativeDriver: false }),
+        Animated.timing(menuOpacity, { toValue: 0, duration: 200, useNativeDriver: false }),
+      ]).start();
+    }
+    setSkyExpanded(!skyExpanded);
   };
 
   // Auto-refresh notifications on screen mount
@@ -280,18 +297,18 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
         setNotifyEnabled(true);
         playSuccess();
         Alert.alert(
-          "🔔 Notifications activées !",
-          `${data.dedicatedTo || data.starName}, tu recevras ${count} messages personnalisés sur les 14 prochains jours.\n\n💪 Motivation · 🤗 Support · 🌟 Info étoile · 💭 Sagesse · et plus...`,
+          t("dash.notifyEnabled"),
+          t("dash.notifyEnabledMsg", { count: String(count) }),
         );
       } catch (e: any) {
         if (e?.message === "PERMISSION_DENIED") {
-          Alert.alert("Notifications", "Active les notifications dans les paramètres de ton téléphone.");
+          Alert.alert(t("dash.notifications"), t("dash.notifyPermission"));
         }
       }
     } else {
       await cancelPersonalizedNotifications();
       setNotifyEnabled(false);
-      Alert.alert("Notifications désactivées", "Tu ne recevras plus de messages. Tu peux les réactiver à tout moment.");
+      Alert.alert(t("dash.notifyDisabled"), t("dash.notifyDisabledMsg"));
     }
   };
 
@@ -300,7 +317,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
       <View style={styles.centered}>
         <Text style={{ fontSize: 56 }}>⭐</Text>
         <ActivityIndicator color="#FFD700" size="large" />
-        <Text style={styles.loadingText}>Locating your star in the cosmos…</Text>
+        <Text style={styles.loadingText}>{t("dash.loading")}</Text>
       </View>
     );
   }
@@ -309,7 +326,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
     return (
       <View style={styles.centered}>
         <Text style={{ fontSize: 48, marginBottom: 12 }}>🔍</Text>
-        <Text style={styles.errorText}>⚠️ {error || "Could not load star data"}</Text>
+        <Text style={styles.errorText}>⚠️ {error || t("dash.notFound")}</Text>
       </View>
     );
   }
@@ -318,377 +335,457 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
   const distLy = data.star.dist ? (data.star.dist * 3.26).toFixed(0) : null;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <View style={styles.container}>
       {/* Deep space gradient background */}
       <LinearGradient
         colors={[COLORS.spaceDark, COLORS.spaceMid, COLORS.spaceDeep]}
         style={[StyleSheet.absoluteFill, { zIndex: -1 }]}
       />
 
-      {/* Star visual */}
-      <Animated.View style={[styles.starVisual, { transform: [{ scale: starScale }] }]}>
-        <Animated.View
-          style={[
-            styles.glowOuter,
-            {
-              opacity: starGlow.interpolate({ inputRange: [0, 1], outputRange: [0.05, 0.2] }),
-              transform: [{ scale: starGlow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }) }],
-            },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.glowInner,
-            { opacity: starGlow.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.4] }) },
-          ]}
-        />
-        <View style={styles.starDot} />
-      </Animated.View>
+      {/* ═══ SKY VIEW — Embedded at top ═══ */}
+      <Animated.View style={[styles.skyContainer, { height: skyHeightAnim }]}>
+        {skyEmbedUrl && (
+          <WebView
+            ref={webViewRef}
+            source={{ uri: skyEmbedUrl }}
+            style={styles.skyWebView}
+            onLoadEnd={() => setTimeout(() => setSkyLoading(false), 3000)}
+            onError={() => setSkyLoading(false)}
+            javaScriptEnabled
+            domStorageEnabled
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            androidLayerType="hardware"
+            allowsFullscreenVideo={false}
+            scrollEnabled={false}
+            bounces={false}
+            overScrollMode="never"
+            originWhitelist={["https://*", "http://*"]}
+            scalesPageToFit={false}
+            injectedJavaScript={`
+              const meta = document.createElement('meta');
+              meta.setAttribute('name', 'viewport');
+              meta.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+              document.head.appendChild(meta);
+              document.body.style.touchAction = 'none';
+              document.body.style.overflow = 'hidden';
+              document.body.style.margin = '0';
+              document.body.style.padding = '0';
+              document.documentElement.style.overflow = 'hidden';
+              true;
+            `}
+          />
+        )}
 
-      {/* Star Name — TOP */}
-      <Animated.View style={[styles.header, { opacity: fadeIn, transform: [{ translateY: headerY }] }]}>
-        <Text style={styles.starName}>{data.starName}</Text>
-        {data.dedicatedTo && <Text style={styles.dedicatedTo}>Dedicated to {data.dedicatedTo}</Text>}
-        <View style={styles.codeBadge}>
-          <Text style={styles.registrationCode}>{data.registrationCode}</Text>
+        {/* Sky loading overlay */}
+        {skyLoading && (
+          <View style={styles.skyLoadingOverlay}>
+            <ActivityIndicator size="small" color={COLORS.gold} />
+            <Text style={styles.skyLoadingText}>{t("sky.loading")}</Text>
+          </View>
+        )}
+
+        {/* Star name banner on sky */}
+        <View style={styles.skyStarBanner}>
+          <Text style={styles.skyStarBannerText}>⭐ {data.starName}</Text>
         </View>
-      </Animated.View>
 
-      {/* ═══ SECTION 1: Coordinates ═══ */}
-      <Animated.View style={{ opacity: sectionAnims[0].opacity, transform: [{ translateY: sectionAnims[0].y }] }}>
-        <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={styles.section}>
-          <Text style={styles.sectionTitle}>⊕ Star Coordinates</Text>
-          <Text style={styles.sectionHint}>Tap any coordinate to learn what it means</Text>
-          <View style={styles.coordRow}>
-            <TouchableOpacity onPress={() => showCoordExplanation("ra")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-              <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
-                <Text style={styles.coordLabel}>RIGHT ASCENSION ⓘ</Text>
-                <Text style={styles.coordValue}>{raToHMS(data.star.ra)}</Text>
-                <Text style={styles.coordSub}>{data.star.ra.toFixed(4)}h</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => showCoordExplanation("dec")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-              <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
-                <Text style={styles.coordLabel}>DECLINATION ⓘ</Text>
-                <Text style={styles.coordValue}>{decToDMS(data.star.dec)}</Text>
-                <Text style={styles.coordSub}>{data.star.dec.toFixed(4)}°</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-
-          {/* Live Alt/Az */}
-          {currentAltAz && (
-            <>
-              <Text style={[styles.sectionHint, { marginTop: 12 }]}>Live position from your location</Text>
-              <View style={styles.coordRow}>
-                <TouchableOpacity onPress={() => showCoordExplanation("alt")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-                  <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
-                    <Text style={styles.coordLabel}>ALTITUDE ⓘ</Text>
-                    <Text style={[styles.coordValue, { color: currentAltAz.alt > 0 ? COLORS.emerald : COLORS.rose }]}>
-                      {currentAltAz.alt.toFixed(1)}°
-                    </Text>
-                    <Text style={styles.coordSub}>{currentAltAz.alt > 0 ? "Above horizon" : "Below horizon"}</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => showCoordExplanation("az")} style={styles.coordBoxTouch} activeOpacity={0.7}>
-                  <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
-                    <Text style={styles.coordLabel}>AZIMUTH ⓘ</Text>
-                    <Text style={styles.coordValue}>{currentAltAz.az.toFixed(1)}°</Text>
-                    <Text style={styles.coordSub}>{compassLabel(currentAltAz.az)}</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              </View>
-            </>
-          )}
-        </LinearGradient>
-      </Animated.View>
-
-      {/* ═══ SECTION 2: Registration Info ═══ */}
-      <Animated.View style={{ opacity: sectionAnims[1].opacity, transform: [{ translateY: sectionAnims[1].y }] }}>
-        <LinearGradient colors={[COLORS.goldSurface, COLORS.spaceDark]} style={styles.section}>
-          <Text style={styles.sectionTitle}>📜 Registration</Text>
-          <View style={styles.infoGrid}>
-            <InfoRow icon="📅" label="Registration Date" value={new Date(data.registeredAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })} />
-            <InfoRow icon="🎉" label="Occasion" value={data.occasion} />
-            <InfoRow icon="📦" label="Package" value={data.packageType} />
-            <InfoRow icon="⟡" label="Constellation" value={data.star.constellation ?? "—"} />
-            <InfoRow icon="⊛" label="Type" value={data.star.isBinary ? "Binary Star ✨" : "Single Star"} />
-            <TouchableOpacity onPress={() => showCoordExplanation("mag")} activeOpacity={0.7}>
-              <InfoRow icon="✦" label="Magnitude ⓘ" value={data.star.mag.toFixed(2)} />
-            </TouchableOpacity>
-            {data.star.spect && <InfoRow icon="◎" label="Spectral Type" value={data.star.spect} />}
-            {distLy && (
-              <TouchableOpacity onPress={() => showCoordExplanation("dist")} activeOpacity={0.7}>
-                <InfoRow icon="⬡" label="Distance ⓘ" value={`${distLy} light-years`} />
-              </TouchableOpacity>
-            )}
-          </View>
-        </LinearGradient>
-      </Animated.View>
-
-      {/* ═══ SECTION 3: Your Location ═══ */}
-      <Animated.View style={{ opacity: sectionAnims[2].opacity, transform: [{ translateY: sectionAnims[2].y }] }}>
-        <LinearGradient colors={[COLORS.emeraldSurface, COLORS.spaceDark]} style={styles.section}>
-          <Text style={styles.sectionTitle}>📍 Your Location</Text>
-          {loc ? (
-            <View style={styles.infoGrid}>
-              <InfoRow icon="🌍" label="Latitude" value={`${loc.lat.toFixed(4)}°`} />
-              <InfoRow icon="🌍" label="Longitude" value={`${loc.lon.toFixed(4)}°`} />
-            </View>
-          ) : (
-            <Text style={styles.infoText}>Getting location…</Text>
-          )}
-        </LinearGradient>
-      </Animated.View>
-
-      {/* ═══ SECTION 4: Tonight Visibility ═══ */}
-      <Animated.View style={{ opacity: sectionAnims[3].opacity, transform: [{ translateY: sectionAnims[3].y }] }}>
-        <LinearGradient
-          colors={isVisible ? [COLORS.emeraldSurface, COLORS.spaceDark] : [COLORS.roseSurface, COLORS.spaceDark]}
-          style={styles.section}
+        {/* Expand / Collapse toggle */}
+        <TouchableOpacity
+          style={[styles.skyToggleBtn, skyExpanded && styles.skyToggleBtnExpanded]}
+          onPress={toggleSky}
+          activeOpacity={0.8}
         >
-          <Text style={styles.sectionTitle}>{isVisible ? "🟢" : "🔴"} Tonight Visibility</Text>
-
-          <View style={[styles.visibilityBadge, isVisible ? styles.visibleBadge : styles.notVisibleBadge]}>
-            <Text style={[styles.visibilityText, isVisible ? styles.visibleText : styles.notVisibleText]}>
-              {isVisible ? "✨ VISIBLE NOW" : "Not visible right now"}
-            </Text>
-          </View>
-
-          {currentAltAz && (
-            <View style={styles.visibilityDetails}>
-              <Text style={styles.visDetailText}>
-                Current altitude: <Text style={{ color: "#fff", fontWeight: "bold" }}>{currentAltAz.alt.toFixed(1)}°</Text>
-              </Text>
-              <Text style={styles.visDetailText}>
-                Direction: <Text style={{ color: "#fff", fontWeight: "bold" }}>{compassLabel(currentAltAz.az)} ({currentAltAz.az.toFixed(0)}°)</Text>
-              </Text>
-              {isVisible && (
-                <Text style={styles.visDetailText}>
-                  💡 Look towards <Text style={{ color: COLORS.gold, fontWeight: "bold" }}>{compassLabel(currentAltAz.az)}</Text>, about <Text style={{ color: COLORS.gold, fontWeight: "bold" }}>{currentAltAz.alt.toFixed(0)}°</Text> above the horizon.
-                </Text>
-              )}
-            </View>
-          )}
-
-          {riseInfo && (
-            <View style={styles.riseInfo}>
-              {riseInfo.riseTime && (
-                <Text style={styles.riseText}>
-                  🌅 Next rise: <Text style={{ color: COLORS.emerald, fontWeight: "bold" }}>
-                    {riseInfo.riseTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </Text>
-                </Text>
-              )}
-              {riseInfo.setTime && (
-                <Text style={styles.riseText}>
-                  🌇 Sets at: <Text style={{ color: COLORS.rose, fontWeight: "bold" }}>
-                    {riseInfo.setTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </Text>
-                </Text>
-              )}
-            </View>
-          )}
-        </LinearGradient>
-      </Animated.View>
-
-      {/* ═══ SECTION 5: Personalized Notifications ═══ */}
-      <Animated.View style={{ opacity: sectionAnims[4].opacity, transform: [{ translateY: sectionAnims[4].y }] }}>
-        <LinearGradient colors={[COLORS.lavenderSurface, "rgba(10,10,30,0.8)"]} style={styles.section}>
-          <View style={styles.notifyRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sectionTitle}>🔔 Messages Personnalisés</Text>
-              <Text style={styles.notifyDesc}>
-                {data?.dedicatedTo || data?.starName} recevra des messages de motivation, support, infos sur son étoile et plus.
-              </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
-                {["💪 Motivation", "🤗 Support", "🎉 Joie", "🌟 Étoile", "🔭 Astro", "💭 Sagesse"].map(tag => (
-                  <View key={tag} style={{ backgroundColor: "rgba(167,139,250,0.15)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                    <Text style={{ color: COLORS.lavender, fontSize: 10, fontWeight: "600" }}>{tag}</Text>
-                  </View>
-                ))}
-              </View>
-              <Text style={{ color: COLORS.textMuted, fontSize: 10, marginTop: 6 }}>
-                {TOTAL_MESSAGES} messages uniques · 2-3 par jour · 14 jours
-              </Text>
-            </View>
-            <Switch
-              value={notifyEnabled}
-              onValueChange={toggleNotifications}
-              trackColor={{ false: "rgba(255,255,255,0.1)", true: COLORS.lavenderSurface }}
-              thumbColor={notifyEnabled ? COLORS.lavender : COLORS.textMuted}
-            />
-          </View>
-        </LinearGradient>
-      </Animated.View>
-
-      {/* ═══ REGISTRATION CERTIFICATE ═══ */}
-      <Animated.View style={{ opacity: sectionAnims[5].opacity, transform: [{ translateY: sectionAnims[5].y }] }}>
-        <View style={styles.certSection}>
-          <View style={styles.certHeader}>
-            <Text style={styles.certTitle}>📜 CERTIFICATE</Text>
-            <View style={styles.certBadge}>
-              <Text style={styles.certBadgeText}>✓ SAVED</Text>
-            </View>
-          </View>
-          <View style={styles.certDivider} />
-          <View style={styles.certRow}>
-            <Text style={styles.certLabel}>Star Name</Text>
-            <Text style={styles.certValue}>{data.starName}</Text>
-          </View>
-          <View style={styles.certRow}>
-            <Text style={styles.certLabel}>Code</Text>
-            <Text style={styles.certValue}>{data.registrationCode}</Text>
-          </View>
-          <View style={styles.certRow}>
-            <Text style={styles.certLabel}>Coordinates</Text>
-            <Text style={styles.certValue}>{raToHMS(data.star.ra)} / {decToDMS(data.star.dec)}</Text>
-          </View>
-          <View style={styles.certRow}>
-            <Text style={styles.certLabel}>Registered</Text>
-            <Text style={styles.certValue}>{new Date(data.registeredAt).toLocaleDateString()}</Text>
-          </View>
-          <View style={styles.certDivider} />
-          <Text style={{ color: COLORS.textMuted, fontSize: 10, textAlign: "center", letterSpacing: 1, marginTop: 4 }}>
-            INTERNATIONAL STAR REGISTRY · STAR4YOU.TN
+          <Text style={styles.skyToggleText}>
+            {skyExpanded ? "▼ Menu" : "▲ " + t("dash.skyView")}
           </Text>
-        </View>
-      </Animated.View>
+        </TouchableOpacity>
 
-      {/* ═══ ACTION BUTTONS ═══ */}
-      <Animated.View style={{ opacity: sectionAnims[5].opacity, transform: [{ translateY: sectionAnims[5].y }] }}>
-        {/* Sky View / AR Finder */}
-        <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+        {/* Back button (only when expanded) */}
+        {skyExpanded && (
           <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() => {
-              playTap();
-              navigation.navigate("SkyView", {
-                highlightRa: data.star.ra,
-                highlightDec: data.star.dec,
-                highlightName: data.starName,
-              });
-            }}
-            activeOpacity={0.85}
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.7}
           >
-            <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.actionBtnGradient}>
-              <Text style={styles.actionBtnEmoji}>🔭</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.actionBtnText}>Find in Sky</Text>
-                <Text style={styles.actionBtnDesc}>Point your phone and follow the guide</Text>
-              </View>
-            </LinearGradient>
+            <Text style={styles.backArrow}>{"←"}</Text>
           </TouchableOpacity>
-        </Animated.View>
-
-        {/* 3D View */}
-        <TouchableOpacity
-          style={styles.actionBtn}
-          onPress={() => {
-            playTwinkle();
-            navigation.navigate("Star3DView", {
-              starName: data.starName,
-              registrationCode: data.registrationCode,
-              registeredAt: data.registeredAt,
-              ra: data.star.ra,
-              dec: data.star.dec,
-              mag: data.star.mag,
-              constellation: data.star.constellation,
-              spect: data.star.spect,
-            });
-          }}
-          activeOpacity={0.85}
-        >
-          <LinearGradient colors={[COLORS.lavenderSurface, "rgba(59,62,201,0.05)"]} style={styles.actionBtnGradient}>
-            <Text style={styles.actionBtnEmoji}>🌐</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.actionBtnText, { color: COLORS.lavender }]}>3D Star View</Text>
-              <Text style={styles.actionBtnDesc}>See your star in 3D space</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* AR Finder */}
-        <TouchableOpacity
-          style={styles.actionBtn}
-          onPress={() => {
-            playTap();
-            navigation.navigate("ARFinder", {
-              code: data.registrationCode,
-              starName: data.starName,
-              ra: data.star.ra,
-              dec: data.star.dec,
-            });
-          }}
-          activeOpacity={0.85}
-        >
-          <LinearGradient colors={[COLORS.emeraldSurface, "rgba(16,185,129,0.03)"]} style={styles.actionBtnGradient}>
-            <Text style={styles.actionBtnEmoji}>📷</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.actionBtnText, { color: COLORS.emerald }]}>AR Camera Mode</Text>
-              <Text style={styles.actionBtnDesc}>Use camera to locate your star</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* Downloads — Certificate, Map, Card */}
-        <TouchableOpacity
-          style={styles.actionBtn}
-          onPress={() => {
-            playTap();
-            navigation.navigate("Downloads", {
-              starName: data.starName,
-              registrationCode: data.registrationCode,
-              registeredAt: data.registeredAt,
-              ra: data.star.ra,
-              dec: data.star.dec,
-              mag: data.star.mag,
-              constellation: data.star.constellation,
-              spect: data.star.spect,
-              dedicatedTo: data.dedicatedTo,
-            });
-          }}
-          activeOpacity={0.85}
-        >
-          <LinearGradient colors={[COLORS.goldSurface, "rgba(255,184,0,0.03)"]} style={styles.actionBtnGradient}>
-            <Text style={styles.actionBtnEmoji}>📥</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.actionBtnText, { color: COLORS.gold }]}>Downloads</Text>
-              <Text style={styles.actionBtnDesc}>Certificate, Star Map & Star Card</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-
-        {/* Star Facts */}
-        <TouchableOpacity
-          style={styles.actionBtn}
-          onPress={() => {
-            playTap();
-            navigation.navigate("StarFacts");
-          }}
-          activeOpacity={0.85}
-        >
-          <LinearGradient colors={["rgba(232,121,249,0.08)", "rgba(232,121,249,0.02)"]} style={styles.actionBtnGradient}>
-            <Text style={styles.actionBtnEmoji}>💡</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.actionBtnText, { color: "#E879F9" }]}>Star Facts & Guide</Text>
-              <Text style={styles.actionBtnDesc}>Daily facts & constellation guide</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
+        )}
       </Animated.View>
 
-      {/* Site URL */}
-      <TouchableOpacity
-        style={styles.siteUrl}
-        onPress={() => Linking.openURL("https://star4you.tn")}
-        activeOpacity={0.7}
-      >
-        <Text style={styles.siteUrlText}>🌐 star4you.tn</Text>
-      </TouchableOpacity>
+      {/* ═══ MENU SECTIONS ═══ */}
+      <Animated.View style={[styles.menuContainer, { opacity: menuOpacity }]}>
+        {!skyExpanded && (
+          <ScrollView
+            style={styles.menuScroll}
+            contentContainerStyle={styles.menuContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Star visual */}
+            <Animated.View style={[styles.starVisual, { transform: [{ scale: starScale }] }]}>
+              <Animated.View
+                style={[
+                  styles.glowOuter,
+                  {
+                    opacity: starGlow.interpolate({ inputRange: [0, 1], outputRange: [0.05, 0.2] }),
+                    transform: [{ scale: starGlow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }) }],
+                  },
+                ]}
+              />
+              <Animated.View
+                style={[
+                  styles.glowInner,
+                  { opacity: starGlow.interpolate({ inputRange: [0, 1], outputRange: [0.15, 0.4] }) },
+                ]}
+              />
+              <View style={styles.starDot} />
+            </Animated.View>
 
-      <Text style={styles.copyright}>© 2026 Star4you · International Star Registry</Text>
-    </ScrollView>
+            {/* Star Name */}
+            <Animated.View style={[styles.header, { opacity: fadeIn, transform: [{ translateY: headerY }] }]}>
+              <Text style={styles.starName}>{data.starName}</Text>
+              {data.dedicatedTo && <Text style={styles.dedicatedTo}>{t("dash.dedicatedTo", { name: data.dedicatedTo })}</Text>}
+              <View style={styles.codeBadge}>
+                <Text style={styles.registrationCode}>{data.registrationCode}</Text>
+              </View>
+            </Animated.View>
+
+            {/* ═══ SECTION 1: Coordinates ═══ */}
+            <Animated.View style={{ opacity: sectionAnims[0].opacity, transform: [{ translateY: sectionAnims[0].y }] }}>
+              <LinearGradient colors={[COLORS.surfaceGlass, COLORS.spaceDark]} style={styles.section}>
+                <Text style={styles.sectionTitle}>{t("dash.coordinates")}</Text>
+                <Text style={styles.sectionHint}>{t("dash.coordHint")}</Text>
+                <View style={styles.coordRow}>
+                  <TouchableOpacity onPress={() => showCoordExplanation("ra")} style={styles.coordBoxTouch} activeOpacity={0.7}>
+                    <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
+                      <Text style={styles.coordLabel}>{t("dash.ra")} ⓘ</Text>
+                      <Text style={styles.coordValue}>{raToHMS(data.star.ra)}</Text>
+                      <Text style={styles.coordSub}>{data.star.ra.toFixed(4)}h</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => showCoordExplanation("dec")} style={styles.coordBoxTouch} activeOpacity={0.7}>
+                    <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
+                      <Text style={styles.coordLabel}>{t("dash.dec")} ⓘ</Text>
+                      <Text style={styles.coordValue}>{decToDMS(data.star.dec)}</Text>
+                      <Text style={styles.coordSub}>{data.star.dec.toFixed(4)}°</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+
+                {currentAltAz && (
+                  <>
+                    <Text style={[styles.sectionHint, { marginTop: 12 }]}>{t("dash.livePos")}</Text>
+                    <View style={styles.coordRow}>
+                      <TouchableOpacity onPress={() => showCoordExplanation("alt")} style={styles.coordBoxTouch} activeOpacity={0.7}>
+                        <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
+                          <Text style={styles.coordLabel}>{t("dash.alt")} ⓘ</Text>
+                          <Text style={[styles.coordValue, { color: currentAltAz.alt > 0 ? COLORS.emerald : COLORS.rose }]}>
+                            {currentAltAz.alt.toFixed(1)}°
+                          </Text>
+                          <Text style={styles.coordSub}>{currentAltAz.alt > 0 ? t("dash.aboveHorizon") : t("dash.belowHorizon")}</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => showCoordExplanation("az")} style={styles.coordBoxTouch} activeOpacity={0.7}>
+                        <LinearGradient colors={[COLORS.surfaceGlass, COLORS.surfaceGlass]} style={styles.coordBox}>
+                          <Text style={styles.coordLabel}>{t("dash.az")} ⓘ</Text>
+                          <Text style={styles.coordValue}>{currentAltAz.az.toFixed(1)}°</Text>
+                          <Text style={styles.coordSub}>{compassLabel(currentAltAz.az)}</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
+              </LinearGradient>
+            </Animated.View>
+
+            {/* ═══ SECTION 2: Registration Info ═══ */}
+            <Animated.View style={{ opacity: sectionAnims[1].opacity, transform: [{ translateY: sectionAnims[1].y }] }}>
+              <LinearGradient colors={[COLORS.goldSurface, COLORS.spaceDark]} style={styles.section}>
+                <Text style={styles.sectionTitle}>{t("dash.registration")}</Text>
+                <View style={styles.infoGrid}>
+                  <InfoRow icon="📅" label={t("dash.regDate")} value={new Date(data.registeredAt).toLocaleDateString(lang === "ar" ? "ar-TN" : lang === "en" ? "en-US" : "fr-FR", { year: "numeric", month: "long", day: "numeric" })} />
+                  <InfoRow icon="🎉" label={t("dash.occasion")} value={data.occasion} />
+                  <InfoRow icon="📦" label={t("dash.package")} value={data.packageType} />
+                  <InfoRow icon="⟡" label={t("dash.constellation")} value={data.star.constellation ?? "—"} />
+                  <InfoRow icon="⊛" label={t("dash.type")} value={data.star.isBinary ? t("dash.binaryStar") : t("dash.singleStar")} />
+                  <TouchableOpacity onPress={() => showCoordExplanation("mag")} activeOpacity={0.7}>
+                    <InfoRow icon="✦" label={`${t("dash.magnitude")} ⓘ`} value={data.star.mag.toFixed(2)} />
+                  </TouchableOpacity>
+                  {data.star.spect && <InfoRow icon="◎" label={t("dash.spectralType")} value={data.star.spect} />}
+                  {distLy && (
+                    <TouchableOpacity onPress={() => showCoordExplanation("dist")} activeOpacity={0.7}>
+                      <InfoRow icon="⬡" label={`${t("dash.distance")} ⓘ`} value={t("dash.lightYears", { n: distLy })} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </LinearGradient>
+            </Animated.View>
+
+            {/* ═══ SECTION 3: Your Location ═══ */}
+            <Animated.View style={{ opacity: sectionAnims[2].opacity, transform: [{ translateY: sectionAnims[2].y }] }}>
+              <LinearGradient colors={[COLORS.emeraldSurface, COLORS.spaceDark]} style={styles.section}>
+                <Text style={styles.sectionTitle}>{t("dash.yourLocation")}</Text>
+                {loc ? (
+                  <View style={styles.infoGrid}>
+                    <InfoRow icon="🌍" label={t("dash.latitude")} value={`${loc.lat.toFixed(4)}°`} />
+                    <InfoRow icon="🌍" label={t("dash.longitude")} value={`${loc.lon.toFixed(4)}°`} />
+                  </View>
+                ) : (
+                  <Text style={styles.infoText}>{t("dash.gettingLocation")}</Text>
+                )}
+              </LinearGradient>
+            </Animated.View>
+
+            {/* ═══ SECTION 4: Tonight Visibility ═══ */}
+            <Animated.View style={{ opacity: sectionAnims[3].opacity, transform: [{ translateY: sectionAnims[3].y }] }}>
+              <LinearGradient
+                colors={isVisible ? [COLORS.emeraldSurface, COLORS.spaceDark] : [COLORS.roseSurface, COLORS.spaceDark]}
+                style={styles.section}
+              >
+                <Text style={styles.sectionTitle}>{isVisible ? "🟢" : "🔴"} {t("dash.visibility")}</Text>
+                <View style={[styles.visibilityBadge, isVisible ? styles.visibleBadge : styles.notVisibleBadge]}>
+                  <Text style={[styles.visibilityText, isVisible ? styles.visibleText : styles.notVisibleText]}>
+                    {isVisible ? t("dash.visibleNow") : t("dash.notVisible")}
+                  </Text>
+                </View>
+
+                {currentAltAz && (
+                  <View style={styles.visibilityDetails}>
+                    <Text style={styles.visDetailText}>
+                      {t("dash.currentAlt")} <Text style={{ color: "#fff", fontWeight: "bold" }}>{currentAltAz.alt.toFixed(1)}°</Text>
+                    </Text>
+                    <Text style={styles.visDetailText}>
+                      {t("dash.direction")} <Text style={{ color: "#fff", fontWeight: "bold" }}>{compassLabel(currentAltAz.az)} ({currentAltAz.az.toFixed(0)}°)</Text>
+                    </Text>
+                    {isVisible && (
+                      <Text style={styles.visDetailText}>
+                        {t("dash.lookTowards", { dir: compassLabel(currentAltAz.az), alt: currentAltAz.alt.toFixed(0) })}
+                      </Text>
+                    )}
+                  </View>
+                )}
+
+                {riseInfo && (
+                  <View style={styles.riseInfo}>
+                    {riseInfo.riseTime && (
+                      <Text style={styles.riseText}>
+                        {t("dash.nextRise")} <Text style={{ color: COLORS.emerald, fontWeight: "bold" }}>
+                          {riseInfo.riseTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </Text>
+                      </Text>
+                    )}
+                    {riseInfo.setTime && (
+                      <Text style={styles.riseText}>
+                        {t("dash.setsAt")} <Text style={{ color: COLORS.rose, fontWeight: "bold" }}>
+                          {riseInfo.setTime.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </Text>
+                      </Text>
+                    )}
+                  </View>
+                )}
+              </LinearGradient>
+            </Animated.View>
+
+            {/* ═══ SECTION 5: Personalized Notifications ═══ */}
+            <Animated.View style={{ opacity: sectionAnims[4].opacity, transform: [{ translateY: sectionAnims[4].y }] }}>
+              <LinearGradient colors={[COLORS.lavenderSurface, "rgba(10,10,30,0.8)"]} style={styles.section}>
+                <View style={styles.notifyRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.sectionTitle}>{t("dash.notifications")}</Text>
+                    <Text style={styles.notifyDesc}>
+                      {t("dash.notifyDesc2")}
+                    </Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
+                      {["☀️ " + t("dash.tagMorning"), "🌙 " + t("dash.tagEvening"), "💪 " + t("dash.tagMotivation"), "🌟 " + t("dash.tagStar"), "💭 " + t("dash.tagWisdom")].map(tag => (
+                        <View key={tag} style={{ backgroundColor: "rgba(167,139,250,0.15)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                          <Text style={{ color: COLORS.lavender, fontSize: 10, fontWeight: "600" }}>{tag}</Text>
+                        </View>
+                      ))}
+                    </View>
+                    <Text style={{ color: COLORS.textMuted, fontSize: 10, marginTop: 6 }}>
+                      {t("dash.notifyStats", { n: String(TOTAL_MESSAGES) })}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={notifyEnabled}
+                    onValueChange={toggleNotifications}
+                    trackColor={{ false: "rgba(255,255,255,0.1)", true: COLORS.lavenderSurface }}
+                    thumbColor={notifyEnabled ? COLORS.lavender : COLORS.textMuted}
+                  />
+                </View>
+              </LinearGradient>
+            </Animated.View>
+
+            {/* ═══ REGISTRATION CERTIFICATE ═══ */}
+            <Animated.View style={{ opacity: sectionAnims[5].opacity, transform: [{ translateY: sectionAnims[5].y }] }}>
+              <View style={styles.certSection}>
+                <View style={styles.certHeader}>
+                  <Text style={styles.certTitle}>{t("dash.certificate")}</Text>
+                  <View style={styles.certBadge}>
+                    <Text style={styles.certBadgeText}>{t("dash.certSaved")}</Text>
+                  </View>
+                </View>
+                <View style={styles.certDivider} />
+                <View style={styles.certRow}>
+                  <Text style={styles.certLabel}>{t("dash.certStarName")}</Text>
+                  <Text style={styles.certValue}>{data.starName}</Text>
+                </View>
+                <View style={styles.certRow}>
+                  <Text style={styles.certLabel}>{t("dash.certCode")}</Text>
+                  <Text style={styles.certValue}>{data.registrationCode}</Text>
+                </View>
+                <View style={styles.certRow}>
+                  <Text style={styles.certLabel}>{t("dash.certCoords")}</Text>
+                  <Text style={styles.certValue}>{raToHMS(data.star.ra)} / {decToDMS(data.star.dec)}</Text>
+                </View>
+                <View style={styles.certRow}>
+                  <Text style={styles.certLabel}>{t("dash.certDate")}</Text>
+                  <Text style={styles.certValue}>{new Date(data.registeredAt).toLocaleDateString()}</Text>
+                </View>
+                <View style={styles.certDivider} />
+                <Text style={{ color: COLORS.textMuted, fontSize: 10, textAlign: "center", letterSpacing: 1, marginTop: 4 }}>
+                  {t("dash.certFooter")}
+                </Text>
+              </View>
+            </Animated.View>
+
+            {/* ═══ ACTION BUTTONS ═══ */}
+            <Animated.View style={{ opacity: sectionAnims[5].opacity, transform: [{ translateY: sectionAnims[5].y }] }}>
+              {/* 3D View */}
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => {
+                  playTwinkle();
+                  navigation.navigate("Star3DView", {
+                    starName: data.starName,
+                    registrationCode: data.registrationCode,
+                    registeredAt: data.registeredAt,
+                    ra: data.star.ra,
+                    dec: data.star.dec,
+                    mag: data.star.mag,
+                    constellation: data.star.constellation,
+                    spect: data.star.spect,
+                    dedicatedTo: data.dedicatedTo,
+                  });
+                }}
+                activeOpacity={0.85}
+              >
+                <LinearGradient colors={[COLORS.lavenderSurface, "rgba(59,62,201,0.05)"]} style={styles.actionBtnGradient}>
+                  <Text style={styles.actionBtnEmoji}>🌐</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.actionBtnText, { color: COLORS.lavender }]}>{t("dash.star3d")}</Text>
+                    <Text style={styles.actionBtnDesc}>{t("dash.star3dDesc")}</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+
+              {/* AR Finder */}
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => {
+                  playTap();
+                  navigation.navigate("ARFinder", {
+                    code: data.registrationCode,
+                    starName: data.starName,
+                    ra: data.star.ra,
+                    dec: data.star.dec,
+                  });
+                }}
+                activeOpacity={0.85}
+              >
+                <LinearGradient colors={[COLORS.emeraldSurface, "rgba(16,185,129,0.03)"]} style={styles.actionBtnGradient}>
+                  <Text style={styles.actionBtnEmoji}>📷</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.actionBtnText, { color: COLORS.emerald }]}>{t("dash.arCamera")}</Text>
+                    <Text style={styles.actionBtnDesc}>{t("dash.arCameraDesc")}</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+
+              {/* Downloads */}
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => {
+                  playTap();
+                  navigation.navigate("Downloads", {
+                    starName: data.starName,
+                    registrationCode: data.registrationCode,
+                    registeredAt: data.registeredAt,
+                    ra: data.star.ra,
+                    dec: data.star.dec,
+                    mag: data.star.mag,
+                    constellation: data.star.constellation,
+                    spect: data.star.spect,
+                    dedicatedTo: data.dedicatedTo,
+                  });
+                }}
+                activeOpacity={0.85}
+              >
+                <LinearGradient colors={[COLORS.goldSurface, "rgba(255,184,0,0.03)"]} style={styles.actionBtnGradient}>
+                  <Text style={styles.actionBtnEmoji}>📥</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.actionBtnText, { color: COLORS.gold }]}>{t("dash.downloads")}</Text>
+                    <Text style={styles.actionBtnDesc}>{t("dash.downloadsDesc")}</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+
+              {/* Star Facts */}
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => {
+                  playTap();
+                  navigation.navigate("StarFacts");
+                }}
+                activeOpacity={0.85}
+              >
+                <LinearGradient colors={["rgba(232,121,249,0.08)", "rgba(232,121,249,0.02)"]} style={styles.actionBtnGradient}>
+                  <Text style={styles.actionBtnEmoji}>💡</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.actionBtnText, { color: "#E879F9" }]}>{t("dash.starFacts")}</Text>
+                    <Text style={styles.actionBtnDesc}>{t("dash.starFactsDesc")}</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+
+              {/* Star Story */}
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => {
+                  playTwinkle();
+                  navigation.navigate("StarStory", {
+                    starName: data.starName,
+                    constellation: data.star.constellation,
+                    registeredAt: data.registeredAt,
+                    dist: data.star.dist,
+                  });
+                }}
+                activeOpacity={0.85}
+              >
+                <LinearGradient colors={["rgba(251,191,36,0.08)", "rgba(251,191,36,0.02)"]} style={styles.actionBtnGradient}>
+                  <Text style={styles.actionBtnEmoji}>💫</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.actionBtnText, { color: COLORS.gold }]}>{t("dash.starStory")}</Text>
+                    <Text style={styles.actionBtnDesc}>{t("dash.starStoryDesc")}</Text>
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+            </Animated.View>
+
+            {/* Site URL */}
+            <TouchableOpacity
+              style={styles.siteUrl}
+              onPress={() => Linking.openURL("https://starnomina.tn")}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.siteUrlText}>🌐 starnomina.tn</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.copyright}>{t("app.copyright")}</Text>
+          </ScrollView>
+        )}
+      </Animated.View>
+    </View>
   );
 }
 
@@ -704,119 +801,214 @@ function InfoRow({ icon, label, value }: { icon: string; label: string; value: s
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.spaceDark },
-  content: { padding: 20, paddingBottom: 40, alignItems: "center" },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.spaceDark, gap: 12 },
   loadingText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 8 },
   errorText: { color: COLORS.rose, fontSize: 15, textAlign: "center", padding: 24 },
 
+  // ── Sky container ──
+  skyContainer: {
+    width: W,
+    backgroundColor: "#060612",
+    overflow: "hidden",
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+  },
+  skyWebView: {
+    flex: 1,
+    backgroundColor: "#060612",
+  },
+  skyLoadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#060612",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  skyLoadingText: {
+    color: "rgba(255,255,255,0.5)",
+    fontSize: 12,
+    marginTop: 8,
+  },
+  skyStarBanner: {
+    position: "absolute",
+    top: Platform.OS === "ios" ? 50 : 36,
+    alignSelf: "center",
+    backgroundColor: "rgba(0,0,0,0.6)",
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.3)",
+    zIndex: 20,
+  },
+  skyStarBannerText: {
+    color: COLORS.gold,
+    fontSize: 13,
+    fontWeight: "600",
+    letterSpacing: 0.5,
+  },
+  skyToggleBtn: {
+    position: "absolute",
+    bottom: 8,
+    alignSelf: "center",
+    backgroundColor: "rgba(0,0,0,0.65)",
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255,215,0,0.25)",
+    zIndex: 20,
+  },
+  skyToggleBtnExpanded: {
+    bottom: 30,
+  },
+  skyToggleText: {
+    color: COLORS.gold,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1,
+  },
+  backButton: {
+    position: "absolute",
+    top: Platform.OS === "ios" ? 50 : 36,
+    left: 16,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  backArrow: {
+    color: "#fff",
+    fontSize: 18,
+  },
+
+  // ── Menu ──
+  menuContainer: { flex: 1 },
+  menuScroll: { flex: 1 },
+  menuContent: { padding: 20, paddingBottom: 40, alignItems: "center" },
+
   // Star visual
-  starVisual: { width: 140, height: 140, alignItems: "center", justifyContent: "center", marginTop: 10, marginBottom: 10 },
-  glowOuter: { position: "absolute", width: 130, height: 130, borderRadius: 65, backgroundColor: COLORS.gold },
-  glowInner: { position: "absolute", width: 70, height: 70, borderRadius: 35, backgroundColor: COLORS.gold },
+  starVisual: { width: 100, height: 100, alignItems: "center", justifyContent: "center", marginTop: 6, marginBottom: 6 },
+  glowOuter: { position: "absolute", width: 90, height: 90, borderRadius: 45, backgroundColor: COLORS.gold },
+  glowInner: { position: "absolute", width: 50, height: 50, borderRadius: 25, backgroundColor: COLORS.gold },
   starDot: {
-    width: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.gold,
-    shadowColor: COLORS.gold, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 20,
+    width: 16, height: 16, borderRadius: 8, backgroundColor: COLORS.gold,
+    shadowColor: COLORS.gold, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 16,
   },
 
   // Header
-  header: { alignItems: "center", marginBottom: 20, width: "100%" },
-  starName: { color: COLORS.gold, fontSize: 28, fontWeight: "bold", textAlign: "center", marginBottom: 6, letterSpacing: 2.5 },
-  dedicatedTo: { color: COLORS.textPrimary, fontSize: 15, marginBottom: 8 },
+  header: { alignItems: "center", marginBottom: 16, width: "100%" },
+  starName: { color: COLORS.gold, fontSize: 24, fontWeight: "bold", textAlign: "center", marginBottom: 4, letterSpacing: 2.5 },
+  dedicatedTo: { color: COLORS.textPrimary, fontSize: 14, marginBottom: 6 },
   codeBadge: {
     ...GLASS_CARD_GOLD, borderRadius: 20,
-    paddingHorizontal: 16, paddingVertical: 6,
+    paddingHorizontal: 16, paddingVertical: 5,
   },
-  registrationCode: { color: COLORS.gold, fontFamily: FONTS.mono, fontSize: 13, letterSpacing: 2 },
+  registrationCode: { color: COLORS.gold, fontFamily: FONTS.mono, fontSize: 12, letterSpacing: 2 },
 
-  // Sections – glassmorphism
+  // Sections
   section: {
     ...GLASS_CARD,
-    padding: 18, marginBottom: 14, width: W - 40,
+    padding: 16, marginBottom: 12, width: W - 40,
   },
-  sectionTitle: { color: COLORS.gold, fontWeight: "bold", fontSize: 13, marginBottom: 4, letterSpacing: 2 },
+  sectionTitle: { color: COLORS.gold, fontWeight: "bold", fontSize: 12, marginBottom: 4, letterSpacing: 2 },
   sectionHint: { color: COLORS.textMuted, fontSize: 10, marginBottom: 10, letterSpacing: 0.5 },
 
   // Coordinates
   coordRow: { flexDirection: "row", gap: 10, marginBottom: 4 },
   coordBoxTouch: { flex: 1 },
   coordBox: {
-    borderRadius: 12, padding: 14,
+    borderRadius: 12, padding: 12,
     backgroundColor: COLORS.surfaceGlass,
     borderWidth: 1, borderColor: COLORS.surfaceGlassBorder,
   },
-  coordLabel: { color: COLORS.textMuted, fontSize: 9, marginBottom: 6, letterSpacing: 1.5, fontWeight: "bold" },
-  coordValue: { color: COLORS.white, fontFamily: FONTS.mono, fontSize: 15, fontWeight: "bold" },
-  coordSub: { color: COLORS.textDim, fontSize: 10, fontFamily: FONTS.mono, marginTop: 2 },
+  coordLabel: { color: COLORS.textMuted, fontSize: 9, marginBottom: 4, letterSpacing: 1.5, fontWeight: "bold" },
+  coordValue: { color: COLORS.white, fontFamily: FONTS.mono, fontSize: 14, fontWeight: "bold" },
+  coordSub: { color: COLORS.textDim, fontSize: 9, fontFamily: FONTS.mono, marginTop: 2 },
 
   // Info grid
   infoGrid: { gap: 2 },
   infoRow: {
     flexDirection: "row", alignItems: "center",
-    paddingVertical: 8, borderBottomWidth: 1,
+    paddingVertical: 7, borderBottomWidth: 1,
     borderBottomColor: COLORS.dividerLight, gap: 10,
   },
-  infoIcon: { fontSize: 14, width: 22, textAlign: "center" },
-  infoLabel: { color: COLORS.textMuted, fontSize: 13, flex: 1 },
-  infoValue: { color: COLORS.textPrimary, fontSize: 13, fontWeight: "bold", fontFamily: FONTS.mono, maxWidth: "50%", textAlign: "right" },
-  infoText: { color: COLORS.textMuted, fontSize: 13 },
+  infoIcon: { fontSize: 13, width: 22, textAlign: "center" },
+  infoLabel: { color: COLORS.textMuted, fontSize: 12, flex: 1 },
+  infoValue: { color: COLORS.textPrimary, fontSize: 12, fontWeight: "bold", fontFamily: FONTS.mono, maxWidth: "50%", textAlign: "right" },
+  infoText: { color: COLORS.textMuted, fontSize: 12 },
 
   // Visibility
   visibilityBadge: {
-    alignSelf: "flex-start", paddingHorizontal: 16, paddingVertical: 8,
-    borderRadius: 20, marginVertical: 8,
+    alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 7,
+    borderRadius: 20, marginVertical: 6,
   },
   visibleBadge: { backgroundColor: COLORS.emeraldSurface, borderWidth: 1, borderColor: COLORS.emeraldDim },
   notVisibleBadge: { backgroundColor: COLORS.roseSurface, borderWidth: 1, borderColor: "rgba(251,113,133,0.2)" },
-  visibilityText: { fontSize: 14, fontWeight: "bold", letterSpacing: 1 },
+  visibilityText: { fontSize: 13, fontWeight: "bold", letterSpacing: 1 },
   visibleText: { color: COLORS.emerald },
   notVisibleText: { color: COLORS.rose },
-  visibilityDetails: { marginTop: 8, gap: 4 },
-  visDetailText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20 },
-  riseInfo: { marginTop: 10, gap: 4 },
-  riseText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20 },
+  visibilityDetails: { marginTop: 6, gap: 3 },
+  visDetailText: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 18 },
+  riseInfo: { marginTop: 8, gap: 3 },
+  riseText: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 18 },
 
-  // Notification – lavender accent
+  // Notification
   notifyRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  notifyDesc: { color: COLORS.textMuted, fontSize: 12, marginTop: 4, lineHeight: 18 },
+  notifyDesc: { color: COLORS.textMuted, fontSize: 11, marginTop: 4, lineHeight: 16 },
 
   // Registration Certificate
   certSection: {
     borderWidth: 2, borderColor: COLORS.goldBorder, borderRadius: 18,
-    padding: 20, marginBottom: 14, width: W - 40,
+    padding: 18, marginBottom: 12, width: W - 40,
     backgroundColor: COLORS.goldSurface,
   },
-  certHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
-  certTitle: { color: COLORS.gold, fontSize: 14, fontWeight: "bold", letterSpacing: 2 },
+  certHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  certTitle: { color: COLORS.gold, fontSize: 13, fontWeight: "bold", letterSpacing: 2 },
   certBadge: {
     backgroundColor: COLORS.goldVeryDim, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: COLORS.goldBorder,
   },
   certBadgeText: { color: COLORS.gold, fontSize: 10, fontWeight: "bold", letterSpacing: 2 },
-  certDivider: { width: "100%", height: 1, backgroundColor: COLORS.goldBorder, marginVertical: 10 },
-  certRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
-  certLabel: { color: COLORS.textMuted, fontSize: 12 },
-  certValue: { color: COLORS.gold, fontSize: 12, fontWeight: "bold", fontFamily: FONTS.mono, letterSpacing: 1 },
+  certDivider: { width: "100%", height: 1, backgroundColor: COLORS.goldBorder, marginVertical: 8 },
+  certRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5 },
+  certLabel: { color: COLORS.textMuted, fontSize: 11 },
+  certValue: { color: COLORS.gold, fontSize: 11, fontWeight: "bold", fontFamily: FONTS.mono, letterSpacing: 1 },
 
   // Action buttons
   actionBtn: {
-    marginBottom: 12, overflow: "hidden",
+    marginBottom: 10, overflow: "hidden",
     ...GLASS_CARD,
     elevation: 5, width: W - 40,
   },
   actionBtnGradient: {
     flexDirection: "row", alignItems: "center",
-    paddingVertical: 18, paddingHorizontal: 20, gap: 14,
+    paddingVertical: 16, paddingHorizontal: 18, gap: 12,
   },
-  actionBtnEmoji: { fontSize: 28 },
-  actionBtnText: { color: COLORS.spaceDark, fontWeight: "bold", fontSize: 16 },
-  actionBtnDesc: { color: "rgba(0,0,0,0.5)", fontSize: 11, marginTop: 2 },
+  actionBtnEmoji: { fontSize: 26 },
+  actionBtnText: { color: COLORS.spaceDark, fontWeight: "bold", fontSize: 15 },
+  actionBtnDesc: { color: "rgba(0,0,0,0.5)", fontSize: 10, marginTop: 2 },
 
   // Footer
   siteUrl: {
-    marginTop: 16, paddingVertical: 10, paddingHorizontal: 24,
+    marginTop: 14, paddingVertical: 8, paddingHorizontal: 22,
     borderRadius: 20, backgroundColor: COLORS.goldSurface,
     borderWidth: 1, borderColor: COLORS.goldBorder,
   },
-  siteUrlText: { color: COLORS.gold, fontSize: 14, fontWeight: "600" },
-  copyright: { color: COLORS.textMuted, fontSize: 11, marginTop: 12, textAlign: "center" },
+  siteUrlText: { color: COLORS.gold, fontSize: 13, fontWeight: "600" },
+  copyright: { color: COLORS.textMuted, fontSize: 10, marginTop: 10, textAlign: "center" },
 });

@@ -23,7 +23,7 @@ export default function PackageCard({ pkg, index }: Props) {
     <div
       dir={dir}
       className={cn(
-        "relative flex flex-col rounded-2xl p-8 border transition-all",
+        "relative flex flex-col rounded-2xl p-5 border transition-all",
         isPopular
           ? "border-yellow-400/60 bg-gradient-to-b from-yellow-400/10 to-transparent shadow-[0_0_40px_rgba(251,191,36,0.15)]"
           : "border-white/10 bg-white/5 hover:border-white/20"
@@ -38,21 +38,21 @@ export default function PackageCard({ pkg, index }: Props) {
         </div>
       )}
 
-      <div className="text-center mb-6">
-        <div className="text-4xl mb-3">⭐</div>
-        <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl font-bold mb-1`}>{name}</h3>
-        <p className="text-gray-400 text-sm">{tagline}</p>
-        <div className="mt-4">
-          <span className="text-gray-500 line-through text-lg">{formatPrice(pkg.originalPrice)}</span>
-          <div className="text-4xl font-bold text-yellow-400">{formatPrice(pkg.price)}</div>
-          <span className="text-emerald-400 text-sm font-semibold">{t("pkg.save")} {pkg.discount}</span>
+      <div className="text-center mb-4">
+        <div className="text-2xl mb-2">⭐</div>
+        <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-lg font-bold mb-1`}>{name}</h3>
+        <p className="text-gray-400 text-xs">{tagline}</p>
+        <div className="mt-3">
+          <span className="text-gray-500 line-through text-sm">{formatPrice(pkg.originalPrice)}</span>
+          <div className="text-2xl font-bold text-yellow-400">{formatPrice(pkg.price)}</div>
+          <span className="text-emerald-400 text-xs font-semibold">{t("pkg.save")} {pkg.discount}</span>
         </div>
       </div>
 
-      <ul className="space-y-2 mb-8 flex-1">
+      <ul className="space-y-1.5 mb-5 flex-1">
         {pkg.features.map((f) => (
-          <li key={f} className="flex items-start gap-2 text-sm text-gray-300">
-            <Check className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
+          <li key={f} className="flex items-start gap-1.5 text-xs text-gray-300">
+            <Check className="w-3.5 h-3.5 text-yellow-400 shrink-0 mt-0.5" />
             {f}
           </li>
         ))}

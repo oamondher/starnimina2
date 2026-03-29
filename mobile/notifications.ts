@@ -254,6 +254,56 @@ const TEMPLATES: NotifTemplate[] = [
     title: "🌞 Bon matin {name} !",
     body: "Rappelle-toi : tu as une étoile dans le ciel avec ton nom dessus. Rien ne peut t'arrêter aujourd'hui.",
   },
+  {
+    category: "morning",
+    title: "🌤️ {name}, le jour se lève",
+    body: "Pendant que tu dormais, {star} veillait sur toi dans {constellation}. Aujourd'hui est plein de promesses.",
+  },
+  {
+    category: "morning",
+    title: "✨ Salut {name} !",
+    body: "Les étoiles s'effacent devant le soleil, mais {star} pense toujours à toi. Belle journée !",
+  },
+  {
+    category: "morning",
+    title: "🌻 {name}, souris !",
+    body: "Le ciel t'offre un nouveau jour. Profites-en au maximum, {star} sera là ce soir pour t'applaudir.",
+  },
+  {
+    category: "morning",
+    title: "🌈 Bonjour {name} !",
+    body: "Chaque matin est une nouvelle page blanche. Toi et {star}, vous êtes prêts à écrire une belle histoire.",
+  },
+  {
+    category: "morning",
+    title: "⭐ {name}, c'est parti !",
+    body: "Même les plus grandes étoiles ont commencé petit. Ta journée commence maintenant — brille !",
+  },
+  {
+    category: "morning",
+    title: "🎶 Bon réveil {name} !",
+    body: "L'univers t'a offert 24 nouvelles heures. {star} est fière de toi d'avance.",
+  },
+  {
+    category: "morning",
+    title: "💫 {name}, inspire profondément",
+    body: "Chaque respiration te connecte à l'univers. Aujourd'hui, {star} et toi, vous brillez ensemble.",
+  },
+  {
+    category: "morning",
+    title: "🌅 {name}, le monde t'attend",
+    body: "Comme {star} qui éclaire {constellation} chaque nuit, toi aussi tu illumines le monde.",
+  },
+  {
+    category: "morning",
+    title: "☀️ {name}, force et courage !",
+    body: "Si une étoile peut briller pendant des milliards d'années, toi tu peux conquérir cette journée !",
+  },
+  {
+    category: "morning",
+    title: "🌟 Debout {name} !",
+    body: "Les étoiles ne dorment jamais vraiment. Elles t'attendent ce soir. En attendant, profite du soleil !",
+  },
 
   /* ── 🌙 EVENING ── */
   {
@@ -280,6 +330,51 @@ const TEMPLATES: NotifTemplate[] = [
     category: "evening",
     title: "💤 {name}, c'est l'heure",
     body: "L'univers ne dort jamais, mais toi tu le mérites. {star} monte la garde ce soir.",
+  },
+  {
+    category: "evening",
+    title: "🌙 {name}, bonne soirée",
+    body: "Les lumières de la ville s'éteignent, mais celles du ciel s'allument. {star} t'envoie un rayon de paix.",
+  },
+  {
+    category: "evening",
+    title: "🌟 {name}, un moment de calme",
+    body: "Ferme les yeux et imagine {star} qui brille dans {constellation}. Toute cette lumière est pour toi.",
+  },
+  {
+    category: "evening",
+    title: "🌜 Douce nuit, {name}",
+    body: "Tu mérites chaque étoile dans le ciel. Ce soir, {star} veille spécialement sur toi.",
+  },
+  {
+    category: "evening",
+    title: "💜 {name}, repose-toi",
+    body: "Pendant que tu dormes, l'univers continue de tourner et {star} continue de briller. Tu es protégé(e).",
+  },
+  {
+    category: "evening",
+    title: "🌌 Ce soir, {name}...",
+    body: "...si le ciel est dégagé, cherche {star} dans {constellation}. Elle est là, fidèle et lumineuse.",
+  },
+  {
+    category: "evening",
+    title: "🌙 {name}, un cadeau du ciel",
+    body: "Chaque soir, l'univers t'offre un spectacle gratuit — des milliards d'étoiles, dont {star}, la tienne.",
+  },
+  {
+    category: "evening",
+    title: "✨ {name}, un soir magique",
+    body: "La lumière de {star} a voyagé des années pour arriver ici ce soir. Elle t'attendait.",
+  },
+  {
+    category: "evening",
+    title: "🌠 Bonsoir {name} !",
+    body: "Les étoiles sont les yeux de l'univers. Ce soir, {star} te regarde avec fierté.",
+  },
+  {
+    category: "evening",
+    title: "💫 {name}, fais de beaux rêves",
+    body: "Rêve d'espaces infinis, de constellations brillantes et de {star} qui murmure ton nom.",
   },
 ];
 
@@ -405,39 +500,70 @@ export async function schedulePersonalizedNotifications(userData: NotifUserData)
   const shuffled = shuffle(TEMPLATES);
   let scheduled = 0;
 
-  // Plan 14 days × 2-3 notifs per day ≈ 35-42 notifications
+  // Plan 14 days — always 1 morning + 1 evening + 1 midday = 3 per day
   for (let day = 0; day < 14; day++) {
-    // Pick 2-3 notifications per day
-    const count = day % 3 === 0 ? 3 : 2;
-    const dayCategories = getDayCategoryMix(day);
-
-    for (let i = 0; i < count && i < dayCategories.length; i++) {
-      const targetCategory = dayCategories[i];
-      const template = shuffled.find(
-        (t, idx) => t.category === targetCategory && idx >= (lastIdx % shuffled.length)
-      ) || shuffled.find(t => t.category === targetCategory) || shuffled[scheduled % shuffled.length];
-
-      const triggerDate = getNotifTime(template.category, day);
-      
-      // Only schedule future notifications
-      if (triggerDate.getTime() > Date.now()) {
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: fillTemplate(template.title, userData),
-            body: fillTemplate(template.body, userData),
-            sound: true,
-            data: { category: template.category, code: userData.code },
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: triggerDate,
-          },
-        });
-        scheduled++;
-      }
-
-      lastIdx++;
+    // Always schedule a morning message
+    const morningTemplates = shuffled.filter(t => t.category === "morning");
+    const morningT = morningTemplates[day % morningTemplates.length];
+    const morningTime = getNotifTime("morning", day);
+    if (morningTime.getTime() > Date.now()) {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: fillTemplate(morningT.title, userData),
+          body: fillTemplate(morningT.body, userData),
+          sound: true,
+          data: { category: morningT.category, code: userData.code },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: morningTime,
+        },
+      });
+      scheduled++;
     }
+
+    // Always schedule an evening message
+    const eveningTemplates = shuffled.filter(t => t.category === "evening");
+    const eveningT = eveningTemplates[day % eveningTemplates.length];
+    const eveningTime = getNotifTime("evening", day);
+    if (eveningTime.getTime() > Date.now()) {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: fillTemplate(eveningT.title, userData),
+          body: fillTemplate(eveningT.body, userData),
+          sound: true,
+          data: { category: eveningT.category, code: userData.code },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: eveningTime,
+        },
+      });
+      scheduled++;
+    }
+
+    // Also schedule 1 midday/afternoon message from other categories
+    const middayCategories: NotifCategory[] = ["motivation", "support", "celebration", "starInfo", "astronomy", "wisdom"];
+    const middayCat = middayCategories[day % middayCategories.length];
+    const middayTemplate = shuffled.find(t => t.category === middayCat) || shuffled[day % shuffled.length];
+    const middayTime = getNotifTime(middayTemplate.category, day);
+    if (middayTime.getTime() > Date.now()) {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: fillTemplate(middayTemplate.title, userData),
+          body: fillTemplate(middayTemplate.body, userData),
+          sound: true,
+          data: { category: middayTemplate.category, code: userData.code },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: middayTime,
+        },
+      });
+      scheduled++;
+    }
+
+    lastIdx += 3;
   }
 
   // Save state

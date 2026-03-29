@@ -50,7 +50,7 @@ import {
   gridFragmentShader,
 } from './shaders';
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
-import { buildConstellationArtGroup, updateConstellationArtOpacity } from './constellation-art';
+
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
 
 // ── Tone mapping shader ──
@@ -117,7 +117,7 @@ export class SkyEngine {
   private planetPoints: THREE.Points | null = null;
   private moonMesh: THREE.Mesh | null = null;
   private constellationLines: THREE.LineSegments | null = null;
-  private constellationArtGroup: THREE.Group | null = null;
+
   private gridLines: THREE.LineSegments | null = null;
   private labelOverlay: HTMLDivElement | null = null;
   private planetData: PlanetData[] = [];
@@ -128,7 +128,7 @@ export class SkyEngine {
   private showGrid: boolean;
   private showPlanets: boolean;
   private showMoon: boolean;
-  private showConstellationArt: boolean;
+
 
   // ── Look-at animation ──
   private lookAtTarget: THREE.Vector3 | null = null;
@@ -176,7 +176,7 @@ export class SkyEngine {
     this.showMilkyWay = options.showMilkyWay ?? true;
     this.showConstellations = options.showConstellations ?? true;
     this.showGrid = options.showGrid ?? false;
-    this.showConstellationArt = true;
+
     this.showPlanets = true;
     this.showMoon = true;
     this.enablePicking = options.enablePicking ?? false;
@@ -231,7 +231,7 @@ export class SkyEngine {
     if (this.showMilkyWay) this.buildMilkyWay();
     if (this.showAtmosphere) this.buildAtmosphere();
     this.buildConstellations();
-    this.buildConstellationArt();
+
     this.buildGrid();
     this.buildPlanets();
     this.buildMoonDisc();
@@ -391,15 +391,7 @@ export class SkyEngine {
     this.celestialSphere.add(this.constellationLines);
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // CONSTELLATION ART — Mythological figure illustrations
-  // ═══════════════════════════════════════════════════════════════
 
-  private buildConstellationArt(): void {
-    this.constellationArtGroup = buildConstellationArtGroup(494);
-    this.constellationArtGroup.visible = this.showConstellationArt;
-    this.celestialSphere.add(this.constellationArtGroup);
-  }
 
   // ═══════════════════════════════════════════════════════════════
   // EQUATORIAL GRID
@@ -779,10 +771,7 @@ export class SkyEngine {
       pMat.uniforms.uFov.value = this.fov;
     }
 
-    // Update constellation art opacity based on FOV
-    if (this.constellationArtGroup && this.constellationArtGroup.visible) {
-      updateConstellationArtOpacity(this.constellationArtGroup, this.fov);
-    }
+
 
     // Update labels (throttled to ~15fps for performance)
     if (Math.floor(elapsed * 15) !== Math.floor((elapsed - 0.016) * 15)) {
@@ -947,13 +936,7 @@ export class SkyEngine {
     }
   }
 
-  /** Toggle constellation art illustrations */
-  setConstellationArt(show: boolean): void {
-    this.showConstellationArt = show;
-    if (this.constellationArtGroup) {
-      this.constellationArtGroup.visible = show;
-    }
-  }
+
 
   /** Toggle equatorial grid */
   setGrid(show: boolean): void {

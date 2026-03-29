@@ -20,7 +20,7 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
 import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
-import { isDemoCode, DEMO_CODE } from "../demoMode";
+import { useI18n } from "../i18n";
 
 type Props = { navigation: StackNavigationProp<RootStackParamList, "FindStar"> };
 
@@ -185,6 +185,7 @@ const StarFieldBackground = React.memo(() => {
 });
 
 export default function FindStarScreen({ navigation }: Props) {
+  const { t, cycleLang, lang } = useI18n();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
@@ -204,12 +205,7 @@ export default function FindStarScreen({ navigation }: Props) {
   const handleLookup = async () => {
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
-      Alert.alert("Enter Code", "Please enter your star registration code.");
-      return;
-    }
-    // Demo mode — bypass API
-    if (isDemoCode(trimmed)) {
-      navigation.navigate("StarDashboard", { code: DEMO_CODE });
+      Alert.alert(t("app.error"), t("find.errorEmpty"));
       return;
     }
     setLoading(true);
@@ -217,12 +213,13 @@ export default function FindStarScreen({ navigation }: Props) {
       const res = await fetch(`${API_BASE}/api/lookup?code=${encodeURIComponent(trimmed)}`);
       const data = await res.json();
       if (!res.ok) {
-        Alert.alert("Not Found", data.error ?? "Star not found. Check your code.");
+        Alert.alert(t("app.error"), data.error ?? t("find.errorNotFound"));
         return;
       }
+      // Navigate to dashboard (sky is embedded at the top)
       navigation.navigate("StarDashboard", { code: trimmed });
     } catch {
-      Alert.alert("Connection Error", "Could not reach Star4you. Check your internet.");
+      Alert.alert(t("app.error"), t("find.errorConnection"));
     } finally {
       setLoading(false);
     }
@@ -260,12 +257,13 @@ export default function FindStarScreen({ navigation }: Props) {
       .then((r) => r.json())
       .then((d) => {
         if (d.star) {
+          // Navigate to dashboard (sky is embedded at the top)
           navigation.navigate("StarDashboard", { code: scannedCode.toUpperCase() });
         } else {
-          Alert.alert("Not Found", "This code was not found.");
+          Alert.alert(t("app.error"), t("find.errorNotFound"));
         }
       })
-      .catch(() => Alert.alert("Connection Error", "Could not reach Star4you."))
+      .catch(() => Alert.alert(t("app.error"), t("find.errorConnection")))
       .finally(() => setLoading(false));
   };
 
@@ -289,12 +287,12 @@ export default function FindStarScreen({ navigation }: Props) {
             <View style={[styles.scannerCorner, { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3 }]} />
             <View style={[styles.scannerCorner, { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3 }]} />
           </View>
-          <Text style={styles.scannerText}>Point at QR code on your certificate</Text>
+          <Text style={styles.scannerText}>{t("find.scanDesc")}</Text>
           <TouchableOpacity
             style={styles.scannerCloseBtn}
             onPress={() => { setShowScanner(false); setCameraModule(null); }}
           >
-            <Text style={styles.scannerCloseText}>✕ Cancel</Text>
+            <Text style={styles.scannerCloseText}>✕ {t("app.back")}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -331,19 +329,25 @@ export default function FindStarScreen({ navigation }: Props) {
             />
           </View>
 
+          {/* Language switcher */}
+          <TouchableOpacity
+            onPress={cycleLang}
+            style={{ alignSelf: "flex-end", marginTop: -10, marginBottom: 10, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: COLORS.surfaceGlass, borderWidth: 1, borderColor: COLORS.surfaceGlassBorder }}
+          >
+            <Text style={{ color: COLORS.gold, fontSize: 13, fontWeight: "600" }}>{t("lang.switch")}</Text>
+          </TouchableOpacity>
+
           {/* Title */}
-          <Text style={styles.title}>Find Your Star</Text>
-          <Text style={styles.subtitle}>
-            Enter the registration code from your certificate{"\n"}or scan the QR code.
-          </Text>
+          <Text style={styles.title}>{t("find.title")}</Text>
+          <Text style={styles.subtitle}>{t("find.subtitle")}</Text>
 
           {/* Code input */}
           <View style={styles.inputWrap}>
-            <Text style={styles.inputLabel}>REGISTRATION CODE</Text>
+            <Text style={styles.inputLabel}>{t("find.inputLabel")}</Text>
             <TextInput
               value={code}
               onChangeText={setCode}
-              placeholder="SR-2026-XXXXXX"
+              placeholder={t("find.placeholder")}
               placeholderTextColor="#4b5563"
               style={styles.input}
               autoCapitalize="characters"
@@ -369,7 +373,7 @@ export default function FindStarScreen({ navigation }: Props) {
               {loading ? (
                 <ActivityIndicator color="#000" />
               ) : (
-                <Text style={styles.buttonText}>🔭  Find My Star</Text>
+                <Text style={styles.buttonText}>🔭  {t("find.button")}</Text>
               )}
             </LinearGradient>
           </TouchableOpacity>
@@ -385,103 +389,24 @@ export default function FindStarScreen({ navigation }: Props) {
           <TouchableOpacity style={styles.scanButton} onPress={handleScan} activeOpacity={0.85}>
             <Text style={styles.scanBtnEmoji}>📷</Text>
             <View>
-              <Text style={styles.scanBtnTitle}>Scan Certificate QR Code</Text>
-              <Text style={styles.scanBtnDesc}>Use your camera to scan</Text>
+              <Text style={styles.scanBtnTitle}>{t("find.scanTitle")}</Text>
+              <Text style={styles.scanBtnDesc}>{t("find.scanDesc")}</Text>
             </View>
           </TouchableOpacity>
 
-          {/* Explore divider */}
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>EXPLORE</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          {/* Explore the sky */}
-          <TouchableOpacity
-            style={styles.exploreButton}
-            onPress={() => navigation.navigate("SkyView")}
-            activeOpacity={0.85}
-          >
-            <LinearGradient
-              colors={[COLORS.spaceMid, COLORS.spaceDeep]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.exploreBtnGradient}
-            >
-              <Text style={styles.exploreBtnEmoji}>🌌</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.exploreBtnTitle}>Explore the Sky</Text>
-                <Text style={styles.exploreBtnDesc}>Point your phone at the sky</Text>
-              </View>
-              <Text style={styles.exploreBtnArrow}>→</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-
-          {/* Explore Famous Stars — available to everyone */}
-          <TouchableOpacity
-            style={[styles.exploreButton, { marginTop: 12 }]}
-            onPress={() => navigation.navigate("Explore")}
-            activeOpacity={0.85}
-          >
-            <LinearGradient
-              colors={[COLORS.goldSurface, "rgba(255,184,0,0.02)"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.exploreBtnGradient}
-            >
-              <Text style={styles.exploreBtnEmoji}>✨</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.exploreBtnTitle}>Explore Famous Stars</Text>
-                <Text style={styles.exploreBtnDesc}>Sirius, Polaris, Betelgeuse & more — no code needed</Text>
-              </View>
-              <Text style={styles.exploreBtnArrow}>→</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-
-          {/* Star Facts & Constellation Guide — available to everyone */}
-          <TouchableOpacity
-            style={[styles.exploreButton, { marginTop: 12 }]}
-            onPress={() => navigation.navigate("StarFacts")}
-            activeOpacity={0.85}
-          >
-            <LinearGradient
-              colors={["rgba(232,121,249,0.08)", "rgba(232,121,249,0.02)"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.exploreBtnGradient}
-            >
-              <Text style={styles.exploreBtnEmoji}>💡</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.exploreBtnTitle}>Star Facts & Guide</Text>
-                <Text style={styles.exploreBtnDesc}>Daily facts & constellation guide</Text>
-              </View>
-              <Text style={styles.exploreBtnArrow}>→</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-
-          {/* Demo code hint */}
-          <View style={[styles.hint, { marginTop: 24, borderColor: COLORS.lavenderBorder, backgroundColor: COLORS.lavenderSurface }]}>
-            <Text style={[styles.hintTitle, { color: COLORS.lavender }]}>🧪 Demo Mode</Text>
-            <Text style={styles.hintText}>
-              Want to try the full experience? Enter the code:{"\n"}
-              <Text style={[styles.hintCode, { color: COLORS.lavender }]}>DEMO-2026</Text>
-            </Text>
-          </View>
-
           {/* Hint */}
           <View style={styles.hint}>
-            <Text style={styles.hintTitle}>📋 Where is my code?</Text>
+            <Text style={styles.hintTitle}>{t("find.hintTitle")}</Text>
             <Text style={styles.hintText}>
-              Your code is on your star certificate and in your confirmation email.{"\n"}
+              {t("find.hintText")}{"\n"}
               Format: <Text style={styles.hintCode}>SR-YYYY-XXXXXX</Text>
             </Text>
           </View>
 
           {/* Footer */}
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Don't have a star yet?</Text>
-            <Text style={styles.footerLink}>🌟 Visit star4you.tn</Text>
+            <Text style={styles.footerText}>{t("find.footer")}</Text>
+            <Text style={styles.footerLink}>🌟 {t("find.footerLink")}</Text>
           </View>
         </ScrollView>
       </Animated.View>

@@ -1,22 +1,40 @@
 # Dependencies are installed on EAS servers
 node_modules/
 
-# Git
+# ══ LARGE DIRECTORIES TO EXCLUDE ══
+# Web app
+web/
+# Git history
 .git/
+# Python virtual envs
+.venv/
+.venv-1/
+# Other workspace folders
+skyapp/
+# Root node_modules
+/node_modules/
 
-# IDE
+# Built assets
+.next/
+__pycache__/
+
+# IDE / OS
 .vscode/
 .idea/
-
-# OS
 .DS_Store
 Thumbs.db
 
-# Grok video files (not used in app)
+# Large media not needed at build time
 assets/grok-video-*.mp4
 
 # Splash video removed — now using static image
 assets/splash-video.mp4
 
+# Old backup
+*.old.tsx
+
 # Build artifacts
 *.tgz
+*.tsbuildinfo
+dist/
+.expo/

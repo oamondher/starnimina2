@@ -29,6 +29,8 @@ export async function POST(req: NextRequest) {
       buyerPhone,
       certificateDesign,
       certificateFrame,
+      certificateBg,
+      certificateOrientation,
       shippingName,
       shippingAddress,
       shippingCity,
@@ -40,6 +42,17 @@ export async function POST(req: NextRequest) {
     } = body;
 
     const isCOD = deliveryType === "giftbox";
+
+    // Validate required fields
+    if (!buyerEmail || !buyerEmail.trim()) {
+      return NextResponse.json({ error: "Buyer email is required" }, { status: 400 });
+    }
+    if (!buyerName || !buyerName.trim()) {
+      return NextResponse.json({ error: "Buyer name is required" }, { status: 400 });
+    }
+    if (!starId) {
+      return NextResponse.json({ error: "Star selection is required" }, { status: 400 });
+    }
 
     // Create Stripe payment intent only for digital orders
     let paymentIntentId: string | null = null;
@@ -79,6 +92,8 @@ export async function POST(req: NextRequest) {
         buyerPhone,
         certificateDesign: certificateDesign || "classic",
         certificateFrame: certificateFrame || "none",
+        certificateBg: certificateBg || "default",
+        certificateOrientation: certificateOrientation || "portrait",
         deliveryType,
         ...(secondStarId ? { secondStarId, secondStarName } : {}),
         shippingName,
@@ -109,17 +124,22 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // For COD orders, send confirmation email immediately
-    if (isCOD) {
+    // Send confirmation email for ALL orders (COD + digital)
+    if (buyerEmail && buyerEmail.trim()) {
       try {
         const regWithStar = await prisma.registration.findUnique({
           where: { id: registration.id },
           include: { star: true },
         });
-        if (regWithStar) await sendOrderConfirmationEmail(regWithStar as never);
+        if (regWithStar) {
+          await sendOrderConfirmationEmail(regWithStar as never);
+          console.log(`✅ Confirmation email sent to ${buyerEmail}`);
+        }
       } catch (err) {
-        console.error("Failed to send COD confirmation email:", err);
+        console.error(`❌ Failed to send confirmation email to ${buyerEmail}:`, err);
       }
+    } else {
+      console.warn("⚠️ No buyer email provided, skipping confirmation email");
     }
 
     return NextResponse.json({

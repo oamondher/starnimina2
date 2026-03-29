@@ -8,26 +8,26 @@ datasource db {
 }
 
 model Star {
-  id              String   @id @default(cuid())
-  hipId           Int?     @unique // Hipparcos catalog ID
-  hdId            Int?     // Henry Draper catalog ID
-  hrId            Int?     // Harvard Revised catalog ID
-  glId            String?  // Gliese catalog ID
-  properName      String?  // Official proper name if any
-  ra              Float    // Right Ascension (hours)
-  dec             Float    // Declination (degrees)
-  dist            Float?   // Distance in parsecs
-  mag             Float    // Visual magnitude (apparent)
-  absMag          Float?   // Absolute magnitude
-  spect           String?  // Spectral type
-  colorIndex      Float?   // B-V color index
-  constellation   String?  // Constellation abbreviation (Ori, Cyg, etc.)
-  isAvailable     Boolean  @default(true)
-  isCircumpolar   Boolean  @default(false)
-  isBinary        Boolean  @default(false)
-  registrations   Registration[] @relation("PrimaryStar")
+  id                  String         @id @default(cuid())
+  hipId               Int?           @unique // Hipparcos catalog ID
+  hdId                Int? // Henry Draper catalog ID
+  hrId                Int? // Harvard Revised catalog ID
+  glId                String? // Gliese catalog ID
+  properName          String? // Official proper name if any
+  ra                  Float // Right Ascension (hours)
+  dec                 Float // Declination (degrees)
+  dist                Float? // Distance in parsecs
+  mag                 Float // Visual magnitude (apparent)
+  absMag              Float? // Absolute magnitude
+  spect               String? // Spectral type
+  colorIndex          Float? // B-V color index
+  constellation       String? // Constellation abbreviation (Ori, Cyg, etc.)
+  isAvailable         Boolean        @default(true)
+  isCircumpolar       Boolean        @default(false)
+  isBinary            Boolean        @default(false)
+  registrations       Registration[] @relation("PrimaryStar")
   secondRegistrations Registration[] @relation("SecondaryStar")
-  createdAt       DateTime @default(now())
+  createdAt           DateTime       @default(now())
 
   @@index([mag])
   @@index([constellation])
@@ -35,52 +35,54 @@ model Star {
 }
 
 model Registration {
-  id              String   @id @default(cuid())
-  registrationCode String  @unique // e.g. SR-2026-XXXXXX
-  starId          String
-  star            Star     @relation("PrimaryStar", fields: [starId], references: [id])
+  id                     String    @id @default(cuid())
+  registrationCode       String    @unique // e.g. SR-2026-XXXXXX
+  starId                 String
+  star                   Star      @relation("PrimaryStar", fields: [starId], references: [id])
   // Binary: second star (optional)
-  secondStarId    String?
-  secondStar      Star?    @relation("SecondaryStar", fields: [secondStarId], references: [id])
-  secondStarName  String?  // Name for the second star (binary package)
+  secondStarId           String?
+  secondStar             Star?     @relation("SecondaryStar", fields: [secondStarId], references: [id])
+  secondStarName         String? // Name for the second star (binary package)
   // Naming info
-  starName        String   // Name given to the star
-  dedicatedTo     String?  // The person it's dedicated to
-  personalMessage String?  // Personal message on certificate
-  dedicationDate  DateTime // Date of dedication (event date)
-  occasion        String   // birthday, anniversary, memorial, etc.
+  starName               String // Name given to the star
+  dedicatedTo            String? // The person it's dedicated to
+  personalMessage        String? // Personal message on certificate
+  dedicationDate         DateTime // Date of dedication (event date)
+  occasion               String // birthday, anniversary, memorial, etc.
   // Buyer info
-  buyerName       String
-  buyerEmail      String
-  buyerPhone      String?
+  buyerName              String
+  buyerEmail             String
+  buyerPhone             String?
   // Shipping
-  shippingName    String?
-  shippingAddress String?
-  shippingCity    String?
-  shippingCountry String?
-  shippingZip     String?
+  shippingName           String?
+  shippingAddress        String?
+  shippingCity           String?
+  shippingCountry        String?
+  shippingZip            String?
   // Package
-  packageType     String   // standard, constellation, binary
-  certificateDesign String @default("classic") // classic, modern, romantic, cosmic
-  certificateFrame  String @default("none")    // none, elegance, celestial, nebula, aurora, stardust
-  deliveryType    String   @default("giftbox") // digital, giftbox
+  packageType            String // standard, constellation, binary
+  certificateDesign      String    @default("classic") // classic, modern, romantic, cosmic
+  certificateFrame       String    @default("none") // none, elegance, celestial, nebula, aurora, stardust
+  certificateBg          String    @default("default") // default, bg1, bg2, bg3, bg4, bg5, bg6
+  certificateOrientation String    @default("portrait") // portrait, landscape
+  deliveryType           String    @default("giftbox") // digital, giftbox
   // Order
-  price           Float
-  currency        String   @default("USD")
-  paymentIntentId String?  @unique
-  paymentStatus   String   @default("pending") // pending, paid, refunded
-  orderStatus     String   @default("processing") // processing, shipped, delivered
+  price                  Float
+  currency               String    @default("USD")
+  paymentIntentId        String?   @unique
+  paymentStatus          String    @default("pending") // pending, paid, refunded
+  orderStatus            String    @default("processing") // processing, shipped, delivered
   // Delivery
-  pdfGeneratedAt  DateTime?
-  pdfUrl          String?
-  physicalShipped Boolean  @default(false)
-  trackingNumber  String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  pdfGeneratedAt         DateTime?
+  pdfUrl                 String?
+  physicalShipped        Boolean   @default(false)
+  trackingNumber         String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
   // User link (optional — linked when user is logged in)
-  userId          String?
-  user            User?    @relation(fields: [userId], references: [id])
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
 
   @@index([buyerEmail])
   @@index([registrationCode])
@@ -90,18 +92,18 @@ model Registration {
 // ——— NextAuth models ———
 
 model User {
-  id            String    @id @default(cuid())
+  id            String         @id @default(cuid())
   name          String?
-  email         String?   @unique
+  email         String?        @unique
   emailVerified DateTime?
   image         String?
   password      String?
-  role          String    @default("customer") // customer, admin
+  role          String         @default("customer") // customer, admin
   accounts      Account[]
   sessions      Session[]
   registrations Registration[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
 
 model Account {
@@ -141,7 +143,7 @@ model VerificationToken {
 model Review {
   id        String   @id @default(cuid())
   name      String
-  rating    Int      // 1-5
+  rating    Int // 1-5
   content   String
   occasion  String?
   isVisible Boolean  @default(true)

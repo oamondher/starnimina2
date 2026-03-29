@@ -746,8 +746,8 @@ export default function CircularStarMap({
   return (
     <canvas
       ref={canvasRef}
-      className="rounded-lg"
-      style={{ width: size, height: size, maxWidth: "100%" }}
+      className="rounded-lg w-full"
+      style={{ maxWidth: size, aspectRatio: "1 / 1" }}
     />
   );
 }

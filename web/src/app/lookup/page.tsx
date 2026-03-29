@@ -187,7 +187,7 @@ function LookupInner() {
             <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
             Celestial Registry Online
           </div>
-          <h1 className="font-playfair text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 bg-clip-text text-transparent">
+          <h1 className="font-playfair text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 bg-clip-text text-transparent">
             Star Lookup
           </h1>
           <p className="text-gray-400 max-w-md mx-auto">
@@ -284,7 +284,7 @@ function LookupInner() {
                       transition={{ delay: 0.5 }}
                       className="text-center mt-4"
                     >
-                      <h2 className="font-playfair text-4xl md:text-5xl font-bold mb-2" style={{ color: glow }}>
+                      <h2 className="font-playfair text-3xl md:text-4xl font-bold mb-2" style={{ color: glow }}>
                         {result.starName}
                       </h2>
                       {result.dedicatedTo && (

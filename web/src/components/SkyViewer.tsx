@@ -11,6 +11,7 @@ interface SkyViewerProps {
   location?: ObserverLocation;
   time?: Date;
   showControls?: boolean;
+  defaultPanelOpen?: boolean;
   className?: string;
 }
 
@@ -73,6 +74,7 @@ export default function SkyViewer({
   location,
   time,
   showControls = true,
+  defaultPanelOpen = true,
   className = "",
 }: SkyViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,13 +85,13 @@ export default function SkyViewer({
   const [showAtmosphere, setShowAtmosphere] = useState(true);
   const [showMilkyWay, setShowMilkyWay] = useState(true);
   const [showConstellationLines, setShowConstellationLines] = useState(true);
-  const [showConstellationArt, setShowConstellationArt] = useState(true);
+
   const [showGrid, setShowGrid] = useState(false);
   const [showPlanets, setShowPlanets] = useState(true);
   const [showMoonDisc, setShowMoonDisc] = useState(true);
   const [autoRotate, setAutoRotateState] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(0);
-  const [showPanel, setShowPanel] = useState(true);
+  const [showPanel, setShowPanel] = useState(defaultPanelOpen);
   const [selectedStar, setSelectedStar] = useState<StarPickData | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -215,6 +217,19 @@ export default function SkyViewer({
     return () => clearInterval(interval);
   }, [loaded]);
 
+  // Listen for sky-navigate events (from embed page / WebView postMessage)
+  useEffect(() => {
+    if (!loaded) return;
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.ra != null && detail?.dec != null && engineRef.current) {
+        engineRef.current.animateToRaDec(detail.ra, detail.dec, detail.fov ?? 15);
+      }
+    };
+    window.addEventListener("sky-navigate", handler);
+    return () => window.removeEventListener("sky-navigate", handler);
+  }, [loaded]);
+
   // Handlers
   const handleLocationChange = useCallback((idx: number) => {
     setSelectedLocation(idx);
@@ -245,12 +260,7 @@ export default function SkyViewer({
     });
   }, []);
 
-  const handleConstellationArtToggle = useCallback(() => {
-    setShowConstellationArt((v) => {
-      engineRef.current?.setConstellationArt(!v);
-      return !v;
-    });
-  }, []);
+
 
   const handleGridToggle = useCallback(() => {
     setShowGrid((v) => {
@@ -544,7 +554,7 @@ export default function SkyViewer({
                 <ToggleSwitch label="Atmosphere" checked={showAtmosphere} onChange={handleAtmosphereToggle} />
                 <ToggleSwitch label="Milky Way" checked={showMilkyWay} onChange={handleMilkyWayToggle} />
                 <ToggleSwitch label="Constellations" checked={showConstellationLines} onChange={handleConstellationToggle} />
-                <ToggleSwitch label="Constellation Art" checked={showConstellationArt} onChange={handleConstellationArtToggle} />
+
                 <ToggleSwitch label="Coord Grid" checked={showGrid} onChange={handleGridToggle} />
                 <ToggleSwitch label="Planets" checked={showPlanets} onChange={handlePlanetsToggle} />
                 <ToggleSwitch label="Moon" checked={showMoonDisc} onChange={handleMoonToggle} />
