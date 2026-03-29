@@ -51,7 +51,7 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2 group">
             <span className="text-2xl font-bold tracking-tight">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 group-hover:from-yellow-300 group-hover:to-yellow-500 transition-all">Star</span><span className="text-white/90">nomina</span>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 group-hover:from-yellow-300 group-hover:to-yellow-500 transition-all">Star</span><span className="text-white/90">4you</span>
             </span>
             <span className="hidden sm:inline-flex items-center bg-yellow-400/10 border border-yellow-400/20 rounded-full px-1.5 py-0.5 text-[8px] font-bold text-yellow-400 tracking-wider uppercase">TN</span>
           </Link>
