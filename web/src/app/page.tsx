@@ -130,13 +130,13 @@ export default function Home() {
       <Navbar />
 
       {/* ═══════════ HERO ═══════════ */}
-      <section ref={heroRef} className="relative z-10 flex flex-col items-center justify-end min-h-[80vh] sm:min-h-screen px-4 text-center">
+      <section ref={heroRef} className="relative z-10 flex flex-col items-center justify-end min-h-screen px-4 text-center bg-[#060612]">
         {/* ── Cinematic cover image background ── */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <img
             src="/media/hero-cover.png"
             alt="Star4you - Name a Star"
-            className="absolute inset-0 w-full h-full object-cover opacity-80"
+            className="absolute inset-0 w-full h-full object-contain object-top sm:object-cover opacity-80"
           />
           {/* Gradient overlays for readability */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/30 via-transparent to-[#060612]/90" />
