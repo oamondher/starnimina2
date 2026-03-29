@@ -84,6 +84,15 @@ html {
   animation: fade-in 0.5s ease-out;
 }
 
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes spin-border {
+  to { --angle: 360deg; }
+}
+
 /* Selection */
 ::selection {
   background: rgba(251,191,36,0.3);

@@ -211,8 +211,7 @@ export default function ContactPage() {
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: i * 0.1 }}
             >
               {method.href ? (
@@ -233,9 +232,8 @@ export default function ContactPage() {
           {/* Form: 3/5 */}
           <motion.div
             initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
             className="lg:col-span-3"
           >
             <div className="rounded-2xl border border-white/[0.06] bg-gradient-to-b from-white/[0.03] to-transparent backdrop-blur-sm p-6 md:p-8">
@@ -251,9 +249,8 @@ export default function ContactPage() {
           {/* FAQ: 2/5 */}
           <motion.div
             initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.5 }}
             className="lg:col-span-2 space-y-4"
           >
             <h2 className="text-xl font-bold text-white font-playfair mb-2">{faqTitle[l]}</h2>

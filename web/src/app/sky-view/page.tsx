@@ -215,26 +215,29 @@ export default function SkyViewPage() {
             ))}
           </div>
 
-          {/* Innovative 3D Sky CTA — pulsing orb + text */}
+          {/* Futuristic Sky CTA — sleek glass pill button */}
           <div className="flex flex-col items-center gap-6 animate-fade-in" style={{ animationDelay: "0.7s" }}>
             <button
               onClick={() => setFullscreen(true)}
-              className="group relative w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center cursor-pointer"
+              className="group relative cursor-pointer overflow-hidden rounded-2xl px-10 py-5 sm:px-14 sm:py-6"
             >
-              {/* Outer pulsing rings */}
-              <span className="absolute inset-0 rounded-full border border-amber-400/20 animate-ping" style={{ animationDuration: "3s" }} />
-              <span className="absolute inset-3 rounded-full border border-amber-400/10 animate-ping" style={{ animationDuration: "3s", animationDelay: "0.5s" }} />
-              {/* Glowing orb */}
-              <span className="absolute inset-4 rounded-full bg-gradient-to-br from-amber-400/20 via-yellow-400/10 to-purple-500/10 backdrop-blur-sm border border-amber-400/30 group-hover:border-amber-400/60 group-hover:from-amber-400/30 transition-all duration-700" />
-              <span className="absolute inset-4 rounded-full bg-[radial-gradient(circle_at_30%_30%,rgba(251,191,36,0.15),transparent_60%)]" />
-              {/* Icon + text */}
-              <span className="relative z-10 flex flex-col items-center gap-2">
-                <Maximize2 className="w-8 h-8 sm:w-10 sm:h-10 text-amber-400 group-hover:scale-110 transition-transform duration-500" />
-                <span className="text-amber-300 text-[10px] sm:text-xs font-bold tracking-widest uppercase">{t("skyv.heroCta")}</span>
+              {/* Animated gradient border */}
+              <span className="absolute inset-0 rounded-2xl bg-[conic-gradient(from_var(--angle),#fbbf24,#a855f7,#3b82f6,#fbbf24)] opacity-60 group-hover:opacity-100 transition-opacity duration-700 blur-[2px]"
+                style={{ "--angle": "0deg", animation: "spin-border 4s linear infinite" } as React.CSSProperties} />
+              {/* Glass inner */}
+              <span className="absolute inset-[1.5px] rounded-2xl bg-[#0a0a1a]/90 backdrop-blur-xl" />
+              {/* Shimmer sweep */}
+              <span className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+              {/* Content */}
+              <span className="relative z-10 flex items-center gap-3">
+                <Maximize2 className="w-6 h-6 sm:w-7 sm:h-7 text-amber-400 group-hover:scale-110 group-hover:rotate-12 transition-all duration-500" />
+                <span className="flex flex-col items-start">
+                  <span className="text-white font-bold text-sm sm:text-base tracking-wide">{t("skyv.heroCta")}</span>
+                  <span className="text-amber-400/60 text-[10px] font-medium tracking-widest uppercase">{t("skyv.viewerHint")}</span>
+                </span>
+                <svg className="w-5 h-5 text-white/40 group-hover:text-amber-400 group-hover:translate-x-1 transition-all duration-300 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
               </span>
             </button>
-
-            <p className="text-white/30 text-xs tracking-wider uppercase">{t("skyv.viewerHint")}</p>
 
             <Link
               href="/collections/stars"

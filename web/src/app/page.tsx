@@ -131,17 +131,16 @@ export default function Home() {
 
       {/* ═══════════ HERO ═══════════ */}
       <section ref={heroRef} className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4 text-center">
-        {/* ── Cinematic video background ── */}
+        {/* ── Cinematic cover image background ── */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <video
-            autoPlay muted loop playsInline
-            className="absolute inset-0 w-full h-full object-cover opacity-50"
-          >
-            <source src="/media/backgroundvid.mp4" type="video/mp4" />
-          </video>
+          <img
+            src="/media/hero-cover.png"
+            alt="Star4you - Name a Star"
+            className="absolute inset-0 w-full h-full object-cover opacity-60"
+          />
           {/* Gradient overlays for readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/70 via-[#060612]/40 to-[#060612]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/50 via-transparent to-[#060612]/50" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/60 via-[#060612]/30 to-[#060612]" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/40 via-transparent to-[#060612]/40" />
         </div>
 
         {/* Radial light behind hero text */}
@@ -262,6 +261,91 @@ export default function Home() {
       {/* ═══════════ PRODUCT SHOWCASE — Photos + Videos ═══════════ */}
       <ProductShowcase t={t} isAr={isAr} />
 
+      {/* ═══════════ EMOTIONAL SECTION (moved after catalog) ═══════════ */}
+      <section className="py-16 md:py-24 px-4 relative z-10 overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ background: "radial-gradient(ellipse at 30% 50%, rgba(251,191,36,0.06) 0%, transparent 60%)" }} />
+        <div className="max-w-6xl mx-auto relative z-10">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            {/* Left — Emotional Copy */}
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7 }}
+            >
+              <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("emotion.label")}</p>
+              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-4xl font-bold mb-5 leading-tight`}>
+                {t("emotion.title")}
+              </h2>
+              <p className="text-gray-400 text-base leading-relaxed mb-7">
+                {t("emotion.subtitle")}
+              </p>
+              <div className="space-y-4 mb-10">
+                {[
+                  t("emotion.point1"),
+                  t("emotion.point2"),
+                  t("emotion.point3"),
+                  t("emotion.point4"),
+                ].map((point, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, x: -20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1, duration: 0.5 }}
+                    className="flex items-start gap-3 text-white/90 text-base"
+                  >
+                    <span className="text-lg leading-none mt-0.5">{point.slice(0, 2)}</span>
+                    <span>{point.slice(3)}</span>
+                  </motion.div>
+                ))}
+              </div>
+              <Link href="/collections/stars"
+                className="group inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-base hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all">
+                {t("emotion.cta")}
+                <ArrowRight className={`w-5 h-5 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
+              </Link>
+            </motion.div>
+
+            {/* Right — Gift Experience Photo */}
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, delay: 0.2 }}
+              className="relative"
+            >
+              <div className="absolute -inset-4 bg-gradient-to-b from-yellow-400/5 to-purple-400/5 rounded-3xl blur-2xl" />
+              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/30">
+                <img
+                  src="/media/gift-experience-full.jpeg"
+                  alt="Star4you Complete Gift Experience"
+                  className="w-full rounded-2xl"
+                />
+                {/* Overlay badge */}
+                <div className="absolute bottom-3 left-3 right-3 bg-black/80 backdrop-blur-md rounded-lg p-3 border border-white/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-yellow-400 font-bold text-xs">⭐ {lang === 'ar' ? 'تجربة الهدية الكاملة' : lang === 'fr' ? 'Expérience Cadeau Complète' : 'Complete Gift Experience'}</div>
+                      <div className="text-gray-400 text-[10px] mt-0.5 truncate">{t("trust.codTitle")} · {t("trust.deliveryTitle")}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-gray-500 text-[10px] line-through">99 TND</div>
+                      <div className="text-white font-bold text-sm">68 TND</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {/* Floating trust badges around the image */}
+              <div className="absolute -top-3 -right-3 bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+                ✓ {t("social.deliveredBadge").replace("✓ ", "")}
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
       {/* ═══════════ HOW IT WORKS — 2026 Bento Grid Style ═══════════ */}
       <section className="py-16 md:py-20 px-4 relative z-10">
         <div className="max-w-5xl mx-auto">
@@ -325,85 +409,75 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══════════ EMOTIONAL SECTION ═══════════ */}
-      <section className="py-16 md:py-24 px-4 relative z-10 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: "radial-gradient(ellipse at 30% 50%, rgba(251,191,36,0.06) 0%, transparent 60%)" }} />
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            {/* Left — Emotional Copy */}
+      {/* ═══════════ REAL PHOTOS LIFESTYLE SHOWCASE ═══════════ */}
+      <section className="py-16 md:py-20 px-4 relative z-10">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-10">
+            <p className="text-yellow-400 text-xs font-semibold tracking-widest uppercase mb-2">
+              {isAr ? 'لحظات حقيقية' : lang === 'fr' ? 'Moments Réels' : 'Real Moments'}
+            </p>
+            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-3`}>
+              {isAr ? 'عملاؤنا يعيشون التجربة' : lang === 'fr' ? "Nos Clients Vivent l'Expérience" : 'Our Customers Live the Experience'}
+            </h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-5">
+            {/* Couple & child unboxing */}
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.7 }}
+              transition={{ duration: 0.5 }}
+              className="group relative rounded-2xl overflow-hidden border border-white/[0.08] bg-black/30"
             >
-              <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("emotion.label")}</p>
-              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-4xl font-bold mb-5 leading-tight`}>
-                {t("emotion.title")}
-              </h2>
-              <p className="text-gray-400 text-base leading-relaxed mb-7">
-                {t("emotion.subtitle")}
-              </p>
-              <div className="space-y-4 mb-10">
-                {[
-                  t("emotion.point1"),
-                  t("emotion.point2"),
-                  t("emotion.point3"),
-                  t("emotion.point4"),
-                ].map((point, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.1, duration: 0.5 }}
-                    className="flex items-start gap-3 text-white/90 text-base"
-                  >
-                    <span className="text-lg leading-none mt-0.5">{point.slice(0, 2)}</span>
-                    <span>{point.slice(3)}</span>
-                  </motion.div>
-                ))}
+              <img src="/media/pic1.jpeg" alt="Happy family with Star4you gift box" className="w-full aspect-[4/5] object-cover group-hover:scale-[1.03] transition-transform duration-700" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4">
+                <span className="text-yellow-400 text-[10px] font-bold uppercase tracking-wider">
+                  {isAr ? 'لحظة سعادة عائلية' : lang === 'fr' ? 'Bonheur en Famille' : 'Family Joy'}
+                </span>
+                <p className="text-white text-sm font-semibold mt-1">
+                  {isAr ? 'صندوق الهدايا مع الإطار والشهادة' : lang === 'fr' ? 'Le coffret avec le cadre et le certificat' : 'Gift box with frame & certificate'}
+                </p>
               </div>
-              <Link href="/collections/stars"
-                className="group inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-base hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all">
-                {t("emotion.cta")}
-                <ArrowRight className={`w-5 h-5 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
-              </Link>
             </motion.div>
 
-            {/* Right — Hero image / product showcase */}
+            {/* Phone + box discovery */}
             <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="relative"
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="group relative rounded-2xl overflow-hidden border border-white/[0.08] bg-black/30"
             >
-              <div className="absolute -inset-4 bg-gradient-to-b from-yellow-400/5 to-purple-400/5 rounded-3xl blur-2xl" />
-              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/30">
-                <img
-                  src="/media/prodacut.jpeg"
-                  alt="Star4you Gift Set"
-                  className="w-full rounded-2xl"
-                />
-                {/* Overlay badge */}
-                <div className="absolute bottom-3 left-3 right-3 bg-black/80 backdrop-blur-md rounded-lg p-3 border border-white/10">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="text-yellow-400 font-bold text-xs">⭐ Gift Box Complete</div>
-                      <div className="text-gray-400 text-[10px] mt-0.5 truncate">{t("trust.codTitle")} · {t("trust.deliveryTitle")}</div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-gray-500 text-[10px] line-through">99 TND</div>
-                      <div className="text-white font-bold text-sm">68 TND</div>
-                    </div>
-                  </div>
-                </div>
+              <img src="/media/pic3.jpeg" alt="Discovering Star4you with phone and gift box" className="w-full aspect-[4/5] object-cover group-hover:scale-[1.03] transition-transform duration-700" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4">
+                <span className="text-yellow-400 text-[10px] font-bold uppercase tracking-wider">
+                  {isAr ? 'اكتشاف التطبيق' : lang === 'fr' ? "Découverte de l'App" : 'App Discovery'}
+                </span>
+                <p className="text-white text-sm font-semibold mt-1">
+                  {isAr ? 'افتح التطبيق واكتشف نجمتك' : lang === 'fr' ? "Ouvrez l'app et découvrez votre étoile" : 'Open the app & discover your star'}
+                </p>
               </div>
-              {/* Floating trust badges around the image */}
-              <div className="absolute -top-3 -right-3 bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
-                ✓ {t("social.deliveredBadge").replace("✓ ", "")}
+            </motion.div>
+
+            {/* Product on desk */}
+            <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="group relative rounded-2xl overflow-hidden border border-white/[0.08] bg-black/30"
+            >
+              <img src="/media/prodacut.jpeg" alt="Star4you gift set on desk" className="w-full aspect-[4/5] object-cover group-hover:scale-[1.03] transition-transform duration-700" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4">
+                <span className="text-yellow-400 text-[10px] font-bold uppercase tracking-wider">
+                  {isAr ? 'الهدية المتكاملة' : lang === 'fr' ? 'Le Cadeau Complet' : 'The Complete Gift'}
+                </span>
+                <p className="text-white text-sm font-semibold mt-1">
+                  {isAr ? 'كل ما تحتاجه في صندوق واحد' : lang === 'fr' ? "Tout ce qu'il faut dans un coffret" : 'Everything in one premium box'}
+                </p>
               </div>
             </motion.div>
           </div>
@@ -445,7 +519,7 @@ export default function Home() {
               { emoji: "📜", image: null, title: t("incl.cert.title"), desc: t("incl.cert.desc") },
               { emoji: null, image: "/media/Gemini_Generated_Image_l11h4jl11h4jl11h.png", title: t("incl.card.title"), desc: t("incl.card.desc") },
               { emoji: null, image: "/media/unnamed.jpg", title: t("incl.app.title"), desc: t("incl.app.desc") },
-              { emoji: null, image: "/media/prodacut.jpeg", title: t("incl.gift.title"), desc: t("incl.gift.desc") },
+              { emoji: null, image: "/media/pic3.jpeg", title: t("incl.gift.title"), desc: t("incl.gift.desc") },
             ].map((item, i) => (
               <div
                 key={item.title}
