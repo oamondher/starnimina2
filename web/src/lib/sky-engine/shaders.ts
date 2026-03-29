@@ -34,14 +34,17 @@ export const starVertexShader = /* glsl */ `
     float baseFov = 60.0;
     float zoomFactor = baseFov / max(uFov, 1.0);
     
-    // Logarithmic flux → visual size
+    // Logarithmic flux → visual size (larger for corona rendering)
     float flux = pow(10.0, -0.4 * (aMagnitude + 1.5));
-    float size = max(1.0, sqrt(flux) * 60.0 * zoomFactor);
+    float size = max(1.5, sqrt(flux) * 72.0 * zoomFactor);
     
-    // Scintillation (twinkling) — stronger for fainter stars
-    float twinkleStrength = smoothstep(0.0, 4.0, aMagnitude) * 0.3;
-    float twinkle = 1.0 - twinkleStrength * 0.5 * (
-      1.0 + sin(uTime * 2.0 + position.x * 10.0 + position.y * 7.0)
+    // Scintillation (twinkling) — multi-octave for organic feel
+    float twinkleStrength = smoothstep(0.0, 4.5, aMagnitude) * 0.35;
+    float phase1 = uTime * 1.7 + position.x * 13.0 + position.y * 7.0;
+    float phase2 = uTime * 2.9 + position.x * 5.0 + position.z * 11.0;
+    float phase3 = uTime * 0.8 + position.y * 9.0 + position.z * 3.0;
+    float twinkle = 1.0 - twinkleStrength * (
+      0.35 * sin(phase1) + 0.25 * sin(phase2) + 0.15 * sin(phase3)
     );
     
     size *= twinkle;
@@ -61,48 +64,66 @@ export const starFragmentShader = /* glsl */ `
   varying float vPointSize;
   
   uniform float uLimitMag;
+  uniform float uTime;
   
   void main() {
-    // Distance from center of point sprite [0..1]
     vec2 center = gl_PointCoord - vec2(0.5);
-    float dist = length(center) * 2.0; // normalize to [0..1] radius
+    float dist = length(center) * 2.0;
     
     if (dist > 1.0) discard;
     
-    // Multi-layer glow profile for realistic star appearance
-    // Core: bright white/colored center
-    float core = exp(-dist * dist * 8.0);
+    // ── Multi-layer cinematic glow ──
     
-    // Inner glow: colored halo
-    float innerGlow = exp(-dist * dist * 2.0) * 0.6;
+    // Core: intense bright center (tight Gaussian)
+    float core = exp(-dist * dist * 14.0);
     
-    // Outer glow: soft extended halo
-    float outerGlow = exp(-dist * dist * 0.5) * 0.15;
+    // Inner halo: soft colored glow
+    float innerHalo = exp(-dist * dist * 3.5) * 0.55;
     
-    // Diffraction spikes for very bright stars (mag < 1.5)
+    // Outer corona: very soft extended glow
+    float corona = exp(-dist * dist * 0.7) * 0.12;
+    
+    // ── Animated flicker (subtle organic twinkling) ──
+    float t = uTime;
+    float flicker = 1.0
+      - 0.06 * sin(t * 1.7 + vMagnitude * 4.1 + gl_FragCoord.x * 0.013)
+      - 0.04 * sin(t * 2.9 + vMagnitude * 7.3 + gl_FragCoord.y * 0.011)
+      - 0.03 * sin(t * 0.8 + vMagnitude * 2.0);
+    float flickerMix = smoothstep(0.0, 5.0, vMagnitude);
+    flicker = mix(1.0, flicker, flickerMix);
+    
+    // ── Diffraction spikes for very bright stars ──
     float spikes = 0.0;
     if (vMagnitude < 1.5 && vPointSize > 6.0) {
-      float spikeStrength = smoothstep(1.5, -1.5, vMagnitude) * 0.4;
+      float spikeStrength = smoothstep(1.5, -1.5, vMagnitude) * 0.3;
       float angle = atan(center.y, center.x);
-      // 4-spoke diffraction pattern
-      float spike4 = pow(abs(cos(angle * 2.0)), 40.0);
-      spikes = spike4 * spikeStrength * (1.0 - dist) * (1.0 - dist);
+      float spike4 = pow(abs(cos(angle * 2.0)), 50.0);
+      float spike4b = pow(abs(sin(angle * 2.0)), 50.0) * 0.3;
+      spikes = (spike4 + spike4b) * spikeStrength * (1.0 - dist * 0.8);
     }
     
-    float brightness = core + innerGlow + outerGlow + spikes;
+    float brightness = (core + innerHalo + corona + spikes) * flicker;
     
-    // Color: white core → colored glow
-    vec3 coreColor = mix(vec3(1.0), vColor, 0.3);
-    vec3 glowColor = vColor;
-    vec3 finalColor = mix(glowColor, coreColor, core);
+    // ── Color: white-hot core → B-V colored halo → cooler corona ──
+    vec3 hotWhite = vec3(1.0, 0.98, 0.96);
+    vec3 coreColor = mix(hotWhite, vColor, 0.15);
+    vec3 haloColor = vColor;
+    vec3 coronaColor = mix(vColor, vec3(0.7, 0.75, 1.0), 0.15);
+    
+    vec3 finalColor = coreColor * core
+                    + haloColor * innerHalo
+                    + coronaColor * corona
+                    + hotWhite * spikes * 0.4;
     
     // Magnitude-based overall brightness
     float magBrightness = smoothstep(uLimitMag, -1.5, vMagnitude);
     
-    // HDR: allow values > 1.0 for bloom to pick up
-    float hdrMultiplier = 1.0 + smoothstep(2.0, -1.5, vMagnitude) * 3.0;
+    // HDR: bright stars output > 1.0 for bloom pickup
+    float hdrMultiplier = 1.0 + smoothstep(2.0, -1.5, vMagnitude) * 4.5;
     
-    gl_FragColor = vec4(finalColor * brightness * magBrightness * hdrMultiplier, brightness * magBrightness);
+    finalColor *= magBrightness * hdrMultiplier;
+    
+    gl_FragColor = vec4(finalColor, brightness * magBrightness);
   }
 `;
 
@@ -485,6 +506,83 @@ export const gridFragmentShader = /* glsl */ `
   uniform vec3 uColor;
   void main() {
     gl_FragColor = vec4(uColor, vAlpha * 0.25);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// DEEP SPACE BACKGROUND — Cinematic gradient + nebula + grain
+// ═══════════════════════════════════════════════════════════════
+
+export const deepSpaceVertexShader = /* glsl */ `
+  varying vec3 vDirection;
+  void main() {
+    vDirection = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const deepSpaceFragmentShader = /* glsl */ `
+  varying vec3 vDirection;
+  uniform float uTime;
+  
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+  
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+  
+  float fbm(vec2 p) {
+    float f = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 5; i++) {
+      f += amp * noise(p);
+      p *= 2.0;
+      amp *= 0.5;
+    }
+    return f;
+  }
+  
+  void main() {
+    vec3 dir = normalize(vDirection);
+    
+    // Spherical coordinates
+    float phi = atan(dir.z, dir.x);
+    float theta = asin(clamp(dir.y, -1.0, 1.0));
+    float t = theta / 3.14159 + 0.5;
+    
+    // ── Deep space gradient: black → deep navy → subtle purple ──
+    vec3 deepBlack  = vec3(0.0, 0.001, 0.004);
+    vec3 deepNavy   = vec3(0.008, 0.014, 0.038);
+    vec3 darkPurple = vec3(0.016, 0.008, 0.032);
+    
+    float azVar = sin(phi * 0.5) * 0.5 + 0.5;
+    vec3 baseColor = mix(deepBlack, deepNavy, smoothstep(0.15, 0.55, t));
+    baseColor = mix(baseColor, darkPurple, smoothstep(0.55, 0.9, t) * azVar);
+    baseColor = mix(baseColor, darkPurple * 0.5, smoothstep(0.35, 0.1, t) * (1.0 - azVar));
+    
+    // ── Faint nebula clouds (very subtle) ──
+    vec2 nebulaUV = vec2(phi / 6.283 + 0.5, t);
+    float neb1 = fbm(nebulaUV * 3.0 + uTime * 0.002);
+    float neb2 = fbm(nebulaUV * 5.0 + vec2(7.0, 3.0) + uTime * 0.001);
+    
+    vec3 nebColor1 = vec3(0.025, 0.008, 0.04) * smoothstep(0.35, 0.7, neb1) * 0.35;
+    vec3 nebColor2 = vec3(0.008, 0.015, 0.035) * smoothstep(0.4, 0.75, neb2) * 0.25;
+    baseColor += nebColor1 + nebColor2;
+    
+    // ── Subtle film grain ──
+    float grain = (hash(gl_FragCoord.xy + fract(uTime * 0.1)) - 0.5) * 0.006;
+    baseColor += grain;
+    
+    gl_FragColor = vec4(max(baseColor, 0.0), 1.0);
   }
 `;
 

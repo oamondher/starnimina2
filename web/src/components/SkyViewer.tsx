@@ -168,9 +168,9 @@ export default function SkyViewer({
         showMilkyWay: true,
         showConstellations: true,
         showGrid: false,
-        bloomStrength: 0.8,
-        bloomRadius: 0.4,
-        bloomThreshold: 0.6,
+        bloomStrength: 1.5,
+        bloomRadius: 0.75,
+        bloomThreshold: 0.1,
         enablePicking: true,
         onStarClick: (_index: number, meta: StarPickData | null) => {
           if (meta) {
@@ -315,7 +315,7 @@ export default function SkyViewer({
           {/* Backdrop */}
           <div
             className="absolute inset-0 z-40 bg-black/50 backdrop-blur-sm"
-            onClick={() => setModalOpen(false)}
+            onClick={() => { setModalOpen(false); engineRef.current?.clearSelection(); }}
           />
           {/* Modal card */}
           <div className="absolute inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
@@ -343,7 +343,7 @@ export default function SkyViewer({
                     </div>
                   </div>
                   <button
-                    onClick={() => setModalOpen(false)}
+                    onClick={() => { setModalOpen(false); engineRef.current?.clearSelection(); }}
                     className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
                   >
                     <X className="w-5 h-5" />

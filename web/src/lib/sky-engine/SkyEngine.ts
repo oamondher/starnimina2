@@ -48,6 +48,8 @@ import {
   moonFragmentShader,
   gridVertexShader,
   gridFragmentShader,
+  deepSpaceVertexShader,
+  deepSpaceFragmentShader,
 } from './shaders';
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
 
@@ -112,6 +114,10 @@ export class SkyEngine {
   private milkyWayMesh!: THREE.Mesh;
   private celestialSphere!: THREE.Group;
   private selectionRing: THREE.Mesh | null = null;
+  private deepSpaceMesh: THREE.Mesh | null = null;
+  private toneMapPass: ShaderPass | null = null;
+  private sceneExposure: number = 1.2;
+  private targetExposure: number = 1.2;
 
   // ── Planets, Moon, Constellations, Grid ──
   private planetPoints: THREE.Points | null = null;
@@ -152,6 +158,7 @@ export class SkyEngine {
   private animationId: number = 0;
   private startTime: number = Date.now();
   private fov: number;
+  private targetFov: number;
   private minFov: number;
   private maxFov: number;
   private limitingMagnitude: number;
@@ -167,6 +174,7 @@ export class SkyEngine {
   constructor(options: SkyEngineOptions) {
     this.container = options.container;
     this.fov = options.fov ?? 60;
+    this.targetFov = this.fov;
     this.minFov = options.minFov ?? 1;        // Deep zoom down to 1°
     this.maxFov = options.maxFov ?? 120;
     this.limitingMagnitude = options.limitingMagnitude ?? 7.0;
@@ -205,7 +213,7 @@ export class SkyEngine {
 
     // ── Scene ──
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x000005);
+    this.scene.background = new THREE.Color(0x000000);
 
     // ── Camera (inside the celestial sphere looking out) ──
     this.camera = new THREE.PerspectiveCamera(this.fov, w / h, 0.1, 2000);
@@ -215,9 +223,9 @@ export class SkyEngine {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableZoom = false; // We handle zoom via FOV
     this.controls.enablePan = false;
-    this.controls.rotateSpeed = 0.3;
+    this.controls.rotateSpeed = 0.25;
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
+    this.controls.dampingFactor = 0.05;
     this.controls.target.set(0, 0, 0);
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.15; // Very slow rotation
@@ -227,6 +235,7 @@ export class SkyEngine {
     this.scene.add(this.celestialSphere);
 
     // ── Build everything ──
+    this.buildDeepSpaceBackground();
     this.buildStars();
     if (this.showMilkyWay) this.buildMilkyWay();
     if (this.showAtmosphere) this.buildAtmosphere();
@@ -359,6 +368,28 @@ export class SkyEngine {
 
     this.atmosphereMesh = new THREE.Mesh(geometry, material);
     this.scene.add(this.atmosphereMesh);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // DEEP SPACE BACKGROUND — Cinematic gradient + nebula + grain
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildDeepSpaceBackground(): void {
+    const geometry = new THREE.SphereGeometry(600, 64, 32);
+    geometry.scale(-1, 1, 1); // Render inside
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: deepSpaceVertexShader,
+      fragmentShader: deepSpaceFragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+
+    this.deepSpaceMesh = new THREE.Mesh(geometry, material);
+    this.scene.add(this.deepSpaceMesh);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -670,17 +701,17 @@ export class SkyEngine {
     // Bloom pass (HDR glow)
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(w, h),
-      options.bloomStrength ?? 0.8,    // strength
-      options.bloomRadius ?? 0.4,      // radius
-      options.bloomThreshold ?? 0.6    // threshold
+      options.bloomStrength ?? 1.5,    // strength (cinematic)
+      options.bloomRadius ?? 0.75,     // radius
+      options.bloomThreshold ?? 0.1    // threshold (low = more stars bloom)
     );
     this.composer.addPass(this.bloomPass);
 
     // Tone mapping pass (ACES Filmic)
-    const toneMapPass = new ShaderPass(toneMappingShader);
-    toneMapPass.uniforms.exposure.value = 1.2;
-    toneMapPass.uniforms.gamma.value = 2.2;
-    this.composer.addPass(toneMapPass);
+    this.toneMapPass = new ShaderPass(toneMappingShader);
+    this.toneMapPass.uniforms.exposure.value = 1.2;
+    this.toneMapPass.uniforms.gamma.value = 2.2;
+    this.composer.addPass(this.toneMapPass);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -692,6 +723,17 @@ export class SkyEngine {
     this.animationId = requestAnimationFrame(this.animate);
 
     const elapsed = (Date.now() - this.startTime) / 1000;
+
+    // ── Smooth FOV zoom (cinematic ease) ──
+    if (!this.lookAtTarget) {
+      const fovDiff = this.targetFov - this.fov;
+      if (Math.abs(fovDiff) > 0.01) {
+        this.fov += fovDiff * 0.08;
+        this.camera.fov = this.fov;
+        this.camera.updateProjectionMatrix();
+        this.controls.rotateSpeed = 0.05 + (this.fov / this.maxFov) * 0.35;
+      }
+    }
 
     // Update controls (skip during look-at animation)
     if (!this.lookAtTarget) {
@@ -742,6 +784,11 @@ export class SkyEngine {
     starMat.uniforms.uFov.value = this.fov;
     starMat.uniforms.uLimitMag.value = this.getLODMagnitude();
 
+    // Update deep space background
+    if (this.deepSpaceMesh) {
+      (this.deepSpaceMesh.material as THREE.ShaderMaterial).uniforms.uTime.value = elapsed;
+    }
+
     // Update atmosphere sun position
     if (this.atmosphereMesh) {
       const sun = sunPosition(this.observationTime);
@@ -780,10 +827,19 @@ export class SkyEngine {
 
     // Pulse selection ring
     if (this.selectionRing) {
-      const pulse = 0.6 + 0.4 * Math.sin(elapsed * 3);
-      (this.selectionRing.material as THREE.MeshBasicMaterial).opacity = pulse;
-      const scale = 1 + 0.15 * Math.sin(elapsed * 2);
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.5);
+      (this.selectionRing.material as THREE.MeshBasicMaterial).opacity = pulse * 0.7;
+      const scale = 1 + 0.12 * Math.sin(elapsed * 1.8);
       this.selectionRing.scale.set(scale, scale, scale);
+    }
+
+    // Smooth exposure transition (cinematic scene dimming)
+    if (this.toneMapPass) {
+      const eDiff = this.targetExposure - this.sceneExposure;
+      if (Math.abs(eDiff) > 0.001) {
+        this.sceneExposure += eDiff * 0.04;
+        this.toneMapPass.uniforms.exposure.value = this.sceneExposure;
+      }
     }
 
     // Render with post-processing
@@ -806,14 +862,9 @@ export class SkyEngine {
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
-    // Exponential zoom for natural feel at all zoom levels
+    // Exponential zoom — targetFov is lerped in animate() for cinematic feel
     const zoomFactor = 1 + Math.sign(e.deltaY) * 0.08;
-    this.fov = Math.max(this.minFov, Math.min(this.maxFov, this.fov * zoomFactor));
-    this.camera.fov = this.fov;
-    this.camera.updateProjectionMatrix();
-    
-    // Adjust rotate speed based on zoom (slower when zoomed in)
-    this.controls.rotateSpeed = 0.05 + (this.fov / this.maxFov) * 0.4;
+    this.targetFov = Math.max(this.minFov, Math.min(this.maxFov, this.targetFov * zoomFactor));
   };
 
   // ── Star Picking ──
@@ -857,13 +908,14 @@ export class SkyEngine {
       this.selectionRing = null;
     }
 
-    const ringGeometry = new THREE.RingGeometry(3, 4.5, 32);
+    const ringGeometry = new THREE.RingGeometry(2.5, 5, 48);
     const ringMaterial = new THREE.MeshBasicMaterial({
       color: 0xfbbf24,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.7,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
 
     this.selectionRing = new THREE.Mesh(ringGeometry, ringMaterial);
@@ -871,6 +923,9 @@ export class SkyEngine {
     // Orient ring to face center (face outward from the sphere)
     this.selectionRing.lookAt(0, 0, 0);
     this.celestialSphere.add(this.selectionRing);
+
+    // Dim the rest of the scene for cinematic focus
+    this.targetExposure = 0.65;
   }
 
   private onResize = (): void => {
@@ -905,6 +960,7 @@ export class SkyEngine {
   /** Set field of view */
   setFov(fov: number): void {
     this.fov = Math.max(this.minFov, Math.min(this.maxFov, fov));
+    this.targetFov = this.fov;
     this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
   }
@@ -1089,6 +1145,18 @@ export class SkyEngine {
     }
   }
 
+  /** Clear star selection and restore scene brightness */
+  clearSelection(): void {
+    this.selectedStarIndex = -1;
+    if (this.selectionRing) {
+      this.celestialSphere.remove(this.selectionRing);
+      this.selectionRing.geometry.dispose();
+      (this.selectionRing.material as THREE.Material).dispose();
+      this.selectionRing = null;
+    }
+    this.targetExposure = 1.2;
+  }
+
   /** Get selected star index */
   getSelectedIndex(): number {
     return this.selectedStarIndex;
@@ -1117,6 +1185,13 @@ export class SkyEngine {
   dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.animationId);
+
+    // Clean up deep space background
+    if (this.deepSpaceMesh) {
+      this.scene.remove(this.deepSpaceMesh);
+      this.deepSpaceMesh.geometry.dispose();
+      (this.deepSpaceMesh.material as THREE.Material).dispose();
+    }
 
     this.renderer.domElement.removeEventListener('wheel', this.onWheel);
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
