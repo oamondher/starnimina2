@@ -44,8 +44,6 @@ import {
   proceduralMilkyWayFragmentShader,
   planetVertexShader,
   planetFragmentShader,
-  moonVertexShader,
-  moonFragmentShader,
   gridVertexShader,
   gridFragmentShader,
   deepSpaceVertexShader,
@@ -122,6 +120,9 @@ export class SkyEngine {
   // ── Planets, Moon, Constellations, Grid ──
   private planetPoints: THREE.Points | null = null;
   private moonMesh: THREE.Mesh | null = null;
+  private moonLight: THREE.DirectionalLight | null = null;
+  private moonTexture: THREE.Texture | null = null;
+  private moonDispMap: THREE.Texture | null = null;
   private constellationLines: THREE.LineSegments | null = null;
 
   private gridLines: THREE.LineSegments | null = null;
@@ -550,49 +551,67 @@ export class SkyEngine {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // MOON — Textured disc with phase
+  // MOON — Real textured 3D sphere (NASA LROC)
   // ═══════════════════════════════════════════════════════════════
 
   private buildMoonDisc(): void {
+    // Load textures once
+    const loader = new THREE.TextureLoader();
+    this.moonTexture = loader.load('/media/moon-texture.jpg');
+    this.moonDispMap = loader.load('/media/moon-displacement.jpg');
+
+    // Create sphere geometry (high-poly for displacement detail)
+    const geometry = new THREE.SphereGeometry(8, 64, 64);
+
+    const material = new THREE.MeshPhongMaterial({
+      color: 0xffffff,
+      map: this.moonTexture,
+      displacementMap: this.moonDispMap,
+      displacementScale: 0.06,
+      bumpMap: this.moonDispMap,
+      bumpScale: 0.04,
+      reflectivity: 0,
+      shininess: 0,
+    });
+
+    this.moonMesh = new THREE.Mesh(geometry, material);
+    this.moonMesh.visible = this.showMoon;
+    this.celestialSphere.add(this.moonMesh);
+
+    // Directional light pointing at moon (follows sun direction for realistic phase)
+    this.moonLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    this.celestialSphere.add(this.moonLight);
+
+    // Faint ambient so the dark side isn't pure black (earthshine)
+    const ambient = new THREE.AmbientLight(0x111520, 0.15);
+    this.celestialSphere.add(ambient);
+
+    // Set initial position
     this.updateMoonPosition();
   }
 
   private updateMoonPosition(): void {
-    // Remove old
-    if (this.moonMesh) {
-      this.celestialSphere.remove(this.moonMesh);
-      this.moonMesh.geometry.dispose();
-      (this.moonMesh.material as THREE.Material).dispose();
-      this.moonMesh = null;
-    }
+    if (!this.moonMesh) return;
 
     this.moonData = moonPosition(this.observationTime);
     const SPHERE_RADIUS = 495;
 
-    // Moon disc size — roughly 8 units (visible at any zoom)
-    const moonSize = Math.max(6, 12 * (60 / Math.max(this.fov, 1)));
-    const geometry = new THREE.PlaneGeometry(moonSize, moonSize);
     const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, SPHERE_RADIUS);
-
-    const material = new THREE.ShaderMaterial({
-      vertexShader: moonVertexShader,
-      fragmentShader: moonFragmentShader,
-      uniforms: {
-        uPhase: { value: this.moonData.phase },
-        uIllumination: { value: this.moonData.illumination },
-        uPosAngle: { value: this.moonData.posAngle * (Math.PI / 180) },
-      },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-
-    this.moonMesh = new THREE.Mesh(geometry, material);
     this.moonMesh.position.set(mx, my, mz);
     this.moonMesh.lookAt(0, 0, 0);
-    this.moonMesh.visible = this.showMoon;
-    this.celestialSphere.add(this.moonMesh);
+
+    // Orient the moon's visible face: tilt slightly so craters look natural
+    this.moonMesh.rotation.x += Math.PI * 0.02;
+    this.moonMesh.rotation.y += Math.PI * 1.54;
+
+    // Point the directional light from the Sun toward the Moon
+    // This creates the correct illuminated phase naturally
+    if (this.moonLight) {
+      const sun = sunPosition(this.observationTime);
+      const [sx, sy, sz] = raDecToCartesian(sun.ra, sun.dec, SPHERE_RADIUS * 2);
+      this.moonLight.position.set(sx, sy, sz);
+      this.moonLight.target = this.moonMesh;
+    }
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -805,6 +824,11 @@ export class SkyEngine {
         Math.sin(altRad),
         Math.cos(altRad) * Math.cos(azRad)
       );
+    }
+
+    // Slow moon self-rotation for life-like feel
+    if (this.moonMesh && this.moonMesh.visible) {
+      this.moonMesh.rotation.y += 0.0004;
     }
 
     // Sidereal rotation of celestial sphere
@@ -1192,6 +1216,10 @@ export class SkyEngine {
       this.deepSpaceMesh.geometry.dispose();
       (this.deepSpaceMesh.material as THREE.Material).dispose();
     }
+
+    // Clean up moon textures
+    if (this.moonTexture) this.moonTexture.dispose();
+    if (this.moonDispMap) this.moonDispMap.dispose();
 
     this.renderer.domElement.removeEventListener('wheel', this.onWheel);
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
