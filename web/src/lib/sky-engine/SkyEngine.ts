@@ -248,6 +248,15 @@ export class SkyEngine {
     this.buildLabelOverlay();
     this.buildPostProcessing(w, h, dpr, options);
 
+    // ── Point camera at moon on first load ──
+    if (this.moonData) {
+      const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, 495);
+      // Position camera opposite to moon direction so it faces the moon
+      const moonDir = new THREE.Vector3(mx, my, mz).normalize();
+      this.camera.position.copy(moonDir.clone().multiplyScalar(-0.01));
+      this.camera.lookAt(0, 0, 0);
+    }
+
     // ── Scroll zoom (changes FOV) ──
     this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: false });
 
@@ -560,8 +569,8 @@ export class SkyEngine {
     this.moonTexture = loader.load('/media/moon-texture.jpg');
     this.moonDispMap = loader.load('/media/moon-displacement.jpg');
 
-    // Create sphere geometry (high-poly for displacement detail)
-    const geometry = new THREE.SphereGeometry(8, 64, 64);
+    // Create sphere geometry — big enough to be prominent
+    const geometry = new THREE.SphereGeometry(18, 64, 64);
 
     const material = new THREE.MeshPhongMaterial({
       color: 0xffffff,
@@ -576,14 +585,20 @@ export class SkyEngine {
 
     this.moonMesh = new THREE.Mesh(geometry, material);
     this.moonMesh.visible = this.showMoon;
+
+    // Put moon on layer 1 so bloom (layer 0 only) doesn't brighten it
+    this.moonMesh.layers.set(1);
+
     this.celestialSphere.add(this.moonMesh);
 
     // Directional light pointing at moon (follows sun direction for realistic phase)
     this.moonLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    this.moonLight.layers.enable(1);
     this.celestialSphere.add(this.moonLight);
 
     // Faint ambient so the dark side isn't pure black (earthshine)
     const ambient = new THREE.AmbientLight(0x111520, 0.15);
+    ambient.layers.enable(1);
     this.celestialSphere.add(ambient);
 
     // Set initial position
@@ -712,6 +727,10 @@ export class SkyEngine {
     });
 
     this.composer = new EffectComposer(this.renderer, renderTarget);
+
+    // Camera sees both layer 0 (stars/sky) and layer 1 (moon)
+    this.camera.layers.enable(0);
+    this.camera.layers.enable(1);
 
     // Render pass
     const renderPass = new RenderPass(this.scene, this.camera);
