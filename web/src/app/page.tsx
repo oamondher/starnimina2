@@ -136,11 +136,11 @@ export default function Home() {
           <img
             src="/media/hero-cover.png"
             alt="Star4you - Name a Star"
-            className="absolute inset-0 w-full h-full object-cover opacity-60"
+            className="absolute inset-0 w-full h-full object-contain sm:object-cover opacity-80"
           />
           {/* Gradient overlays for readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/60 via-[#060612]/30 to-[#060612]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/40 via-transparent to-[#060612]/40" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/30 via-transparent to-[#060612]/90" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/20 via-transparent to-[#060612]/20" />
         </div>
 
         {/* Radial light behind hero text */}
@@ -149,7 +149,7 @@ export default function Home() {
 
         <motion.div
           style={{ opacity: heroOpacity, scale: heroScale, y: heroY }}
-          className="relative z-10 max-w-5xl mx-auto pt-24"
+          className="relative z-10 max-w-5xl mx-auto mt-auto pb-8"
         >
           {/* Floating badges */}
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
@@ -165,44 +165,7 @@ export default function Home() {
             </span>
           </motion.div>
 
-          {/* Main headline — Playfair luxury serif */}
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.3 }}
-            className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-4xl sm:text-5xl md:text-7xl font-bold leading-[1.1] mb-5 tracking-tight`}
-          >
-            {t("hero.title1")}
-            <br />
-            <span className="relative inline-block">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-300 to-yellow-400"
-                style={{ textShadow: "0 0 80px rgba(251,191,36,0.3)" }}>
-                {t("hero.title2")}
-              </span>
-              {/* Animated underline glow */}
-              <motion.span
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 1.2, delay: 1 }}
-                className="absolute -bottom-2 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-yellow-400 to-transparent origin-left"
-              />
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.7, duration: 1 }}
-            className="text-gray-300/90 text-base sm:text-lg md:text-xl mb-7 max-w-2xl mx-auto leading-relaxed"
-          >
-            {t("hero.subtitle").split(/<cert>|<\/cert>|<ar>|<\/ar>/).map((part, i) =>
-              i === 1 ? <span key={i} className="text-white font-medium">{part}</span> :
-              i === 3 ? <span key={i} className="text-yellow-400 font-medium">{part}</span> :
-              <span key={i}>{part}</span>
-            )}
-          </motion.p>
-
-          {/* CTA buttons */}
+          {/* CTA buttons — cover image already has the headline text */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
