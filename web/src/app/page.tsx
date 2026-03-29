@@ -26,7 +26,7 @@ const REVIEWS = [
 ];
 
 /* ─── Product Showcase: Continuous Scrolling Photo Gallery ─── */
-function ProductShowcase({ t, isAr }: { t: (k: string) => string; isAr: boolean }) {
+function ProductShowcase({ t, isAr, lang }: { t: (k: string) => string; isAr: boolean; lang: string }) {
   const photos = [
     { src: "/media/starmap-client-1.jpeg", name: t("gallery.client1"), occasion: t("gallery.occasion1") },
     { src: "/media/starmap-client-2.jpeg", name: t("gallery.client2"), occasion: t("gallery.occasion2") },
@@ -34,6 +34,9 @@ function ProductShowcase({ t, isAr }: { t: (k: string) => string; isAr: boolean 
     { src: "/media/starmap-client-4.jpeg", name: t("gallery.client4"), occasion: t("gallery.occasion4") },
     { src: "/media/starmap-client-5.jpeg", name: t("gallery.client5"), occasion: t("gallery.occasion5") },
     { src: "/media/starmap-client-6.jpeg", name: t("gallery.client6"), occasion: t("gallery.occasion6") },
+    { src: "/media/pic1.jpeg", name: isAr ? "عائلة سعيدة" : lang === "fr" ? "Famille heureuse" : "Happy Family", occasion: isAr ? "هدية عائلية" : lang === "fr" ? "Cadeau Famille" : "Family Gift" },
+    { src: "/media/pic3.jpeg", name: isAr ? "اكتشاف النجمة" : lang === "fr" ? "Découverte" : "Discovery", occasion: isAr ? "لحظة سحرية" : lang === "fr" ? "Moment Magique" : "Magic Moment" },
+    { src: "/media/prodacut.jpeg", name: isAr ? "الهدية المتكاملة" : lang === "fr" ? "Le Coffret" : "The Gift Set", occasion: isAr ? "هدية فاخرة" : lang === "fr" ? "Cadeau Premium" : "Premium Gift" },
   ];
 
   // Triple photos for seamless infinite loop
@@ -130,14 +133,15 @@ export default function Home() {
       <Navbar />
 
       {/* ═══════════ HERO ═══════════ */}
-      <section ref={heroRef} className="relative z-10 flex flex-col items-center justify-end min-h-screen px-4 text-center bg-[#060612]">
+      <section ref={heroRef} className="relative z-10 flex flex-col items-center justify-end min-h-screen px-4 text-center">
         {/* ── Cinematic cover image background ── */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <img
-            src="/media/hero-cover.png"
-            alt="Star4you - Name a Star"
-            className="absolute inset-0 w-full h-full object-contain object-top sm:object-cover opacity-80"
-          />
+          <video
+            autoPlay muted loop playsInline
+            className="absolute inset-0 w-full h-full object-cover opacity-50"
+          >
+            <source src="/media/hero-bg.mp4" type="video/mp4" />
+          </video>
           {/* Gradient overlays for readability */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/30 via-transparent to-[#060612]/90" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/20 via-transparent to-[#060612]/20" />
@@ -222,7 +226,7 @@ export default function Home() {
       </section>
 
       {/* ═══════════ PRODUCT SHOWCASE — Photos + Videos ═══════════ */}
-      <ProductShowcase t={t} isAr={isAr} />
+      <ProductShowcase t={t} isAr={isAr} lang={lang} />
 
       {/* ═══════════ EMOTIONAL SECTION (moved after catalog) ═══════════ */}
       <section className="py-16 md:py-24 px-4 relative z-10 overflow-hidden">
@@ -368,81 +372,6 @@ export default function Home() {
                 <span className="text-white text-xs md:text-sm font-medium leading-tight">{item.title}</span>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════ REAL PHOTOS LIFESTYLE SHOWCASE ═══════════ */}
-      <section className="py-16 md:py-20 px-4 relative z-10">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-10">
-            <p className="text-yellow-400 text-xs font-semibold tracking-widest uppercase mb-2">
-              {isAr ? 'لحظات حقيقية' : lang === 'fr' ? 'Moments Réels' : 'Real Moments'}
-            </p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-3`}>
-              {isAr ? 'عملاؤنا يعيشون التجربة' : lang === 'fr' ? "Nos Clients Vivent l'Expérience" : 'Our Customers Live the Experience'}
-            </h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-5">
-            {/* Couple & child unboxing */}
-            <motion.div
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="group relative rounded-2xl overflow-hidden border border-white/[0.08] bg-black/30"
-            >
-              <img src="/media/pic1.jpeg" alt="Happy family with Star4you gift box" className="w-full aspect-[4/5] object-cover group-hover:scale-[1.03] transition-transform duration-700" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4">
-                <span className="text-yellow-400 text-[10px] font-bold uppercase tracking-wider">
-                  {isAr ? 'لحظة سعادة عائلية' : lang === 'fr' ? 'Bonheur en Famille' : 'Family Joy'}
-                </span>
-                <p className="text-white text-sm font-semibold mt-1">
-                  {isAr ? 'صندوق الهدايا مع الإطار والشهادة' : lang === 'fr' ? 'Le coffret avec le cadre et le certificat' : 'Gift box with frame & certificate'}
-                </p>
-              </div>
-            </motion.div>
-
-            {/* Phone + box discovery */}
-            <motion.div
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="group relative rounded-2xl overflow-hidden border border-white/[0.08] bg-black/30"
-            >
-              <img src="/media/pic3.jpeg" alt="Discovering Star4you with phone and gift box" className="w-full aspect-[4/5] object-cover group-hover:scale-[1.03] transition-transform duration-700" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4">
-                <span className="text-yellow-400 text-[10px] font-bold uppercase tracking-wider">
-                  {isAr ? 'اكتشاف التطبيق' : lang === 'fr' ? "Découverte de l'App" : 'App Discovery'}
-                </span>
-                <p className="text-white text-sm font-semibold mt-1">
-                  {isAr ? 'افتح التطبيق واكتشف نجمتك' : lang === 'fr' ? "Ouvrez l'app et découvrez votre étoile" : 'Open the app & discover your star'}
-                </p>
-              </div>
-            </motion.div>
-
-            {/* Product on desk */}
-            <motion.div
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="group relative rounded-2xl overflow-hidden border border-white/[0.08] bg-black/30"
-            >
-              <img src="/media/prodacut.jpeg" alt="Star4you gift set on desk" className="w-full aspect-[4/5] object-cover group-hover:scale-[1.03] transition-transform duration-700" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4">
-                <span className="text-yellow-400 text-[10px] font-bold uppercase tracking-wider">
-                  {isAr ? 'الهدية المتكاملة' : lang === 'fr' ? 'Le Cadeau Complet' : 'The Complete Gift'}
-                </span>
-                <p className="text-white text-sm font-semibold mt-1">
-                  {isAr ? 'كل ما تحتاجه في صندوق واحد' : lang === 'fr' ? "Tout ce qu'il faut dans un coffret" : 'Everything in one premium box'}
-                </p>
-              </div>
-            </motion.div>
           </div>
         </div>
       </section>
