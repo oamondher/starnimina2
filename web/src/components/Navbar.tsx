@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import Logo from "@/components/Logo";
 import { useI18n, type Lang } from "@/lib/i18n";
 
 const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
