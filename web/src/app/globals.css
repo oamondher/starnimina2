@@ -124,3 +124,21 @@ details > summary::-webkit-details-marker {
 .etoile-glow {
   filter: drop-shadow(0 0 20px rgba(251,191,36,0.4)) drop-shadow(0 0 60px rgba(251,191,36,0.15));
 }
+
+/* ═══════════ NATIVE AD STYLING ═══════════ */
+/* Hide AdSense default borders / background to blend with our glass cards */
+.ad-container ins.adsbygoogle {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Override any AdSense iframe ugliness */
+.ad-container iframe {
+  border-radius: 12px;
+}
+
+/* Ensure ads don't cause layout shift */
+.ad-container {
+  min-height: 90px;
+  contain: layout;
+}

@@ -15,6 +15,7 @@ import ReviewCard from "@/components/ReviewCard";
 import PackageCard from "@/components/PackageCard";
 import PromoBanner from "@/components/PromoBanner";
 import { useI18n } from "@/lib/i18n";
+import { RecommendedSection, InlineNativeAd, FooterAdStrip } from "@/components/NativeAds";
 
 const REVIEWS = [
   { name: "Amira B.", rating: 5, content: "My husband literally cried when he opened it. The certificate is gorgeous and when we found the star with the app that night… magical. Best gift I've ever given.", occasion: "Anniversary", verified: true },
@@ -445,6 +446,10 @@ export default function Home() {
         </div>
       </section>
 
+      
+      {/* ═══════════ NATIVE ADS — "Curated For You" ═══════════ */}
+      <RecommendedSection isAr={isAr} lang={lang} slots={["AD_SLOT_1", "AD_SLOT_2", "AD_SLOT_3"]} />
+
       {/* ═══════════ PACKAGES ═══════════ */}
       <section id="packages" className="py-10 md:py-14 px-4 relative z-10">
         <div className="max-w-6xl mx-auto">
@@ -626,6 +631,9 @@ export default function Home() {
         </div>
       </section>
 
+            {/* ═══════════ NATIVE AD — Inline ═══════════ */}
+      <InlineNativeAd slot="AD_SLOT_4" isAr={isAr} lang={lang} />
+
       {/* ═══════════ FAQ ═══════════ */}
       <section className="py-16 md:py-20 px-4 relative z-10">
         <div className="max-w-3xl mx-auto">
@@ -659,6 +667,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ═══════════ NATIVE AD — Footer strip ═══════════ */}
+      <FooterAdStrip slot="AD_SLOT_5" />
 
       <Footer />
     </div>
