@@ -168,26 +168,55 @@ export default function Home() {
 
         <motion.div
           style={{ opacity: heroOpacity, scale: heroScale, y: heroY }}
-          className="relative z-10 max-w-4xl mx-auto pb-24 sm:pb-32"
+          className="relative z-10 max-w-4xl mx-auto pb-32 sm:pb-44"
         >
           {/* Title — Playfair luxury serif, cinematic entrance */}
           <motion.h1
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.2, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="font-playfair text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.08] mb-6 tracking-tight text-white"
+            className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.08] mb-6 tracking-tight text-white`}
           >
-            <span className="block">Offrez plus qu&apos;un cadeau&hellip;</span>
-            <span className="block mt-2 relative">
-              offrez une{" "}
-              <span className="relative inline-block">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
-                  étoile.
+            {isAr ? (
+              <>
+                <span className="block font-[family-name:var(--font-arabic)]">قدّم أكثر من هدية…</span>
+                <span className="block mt-2 relative font-[family-name:var(--font-arabic)]">
+                  قدّم{" "}
+                  <span className="relative inline-block">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
+                      نجمة.
+                    </span>
+                    <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
+                  </span>
                 </span>
-                {/* Glow halo behind "étoile" */}
-                <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
-              </span>
-            </span>
+              </>
+            ) : lang === "en" ? (
+              <>
+                <span className="block">Give more than a gift&hellip;</span>
+                <span className="block mt-2 relative">
+                  give a{" "}
+                  <span className="relative inline-block">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
+                      star.
+                    </span>
+                    <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
+                  </span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="block">Offrez plus qu&apos;un cadeau&hellip;</span>
+                <span className="block mt-2 relative">
+                  offrez une{" "}
+                  <span className="relative inline-block">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
+                      étoile.
+                    </span>
+                    <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
+                  </span>
+                </span>
+              </>
+            )}
           </motion.h1>
 
           {/* Animated underline — cinematic sweep */}
@@ -205,7 +234,7 @@ export default function Home() {
             transition={{ duration: 1, delay: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="text-gray-300/90 text-base sm:text-lg md:text-xl lg:text-2xl mb-10 max-w-2xl mx-auto leading-relaxed font-light tracking-wide"
           >
-            Un moment unique, gravé dans le ciel, à son nom, pour toujours.
+            {isAr ? "لحظة فريدة، محفورة في السماء، باسمه، إلى الأبد." : lang === "en" ? "A unique moment, engraved in the sky, in their name, forever." : "Un moment unique, gravé dans le ciel, à son nom, pour toujours."}
           </motion.p>
 
           {/* CTA — single golden button, premium feel */}
@@ -220,7 +249,7 @@ export default function Home() {
               {/* Shimmer sweep on hover */}
               <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
               <span className="relative flex items-center gap-2">
-                Offrir une étoile
+                {isAr ? "أهدِ نجمة" : lang === "en" ? "Gift a Star" : "Offrir une étoile"}
                 <Star className="w-4 h-4 fill-black/60 group-hover:rotate-[20deg] transition-transform duration-300" />
               </span>
             </Link>
