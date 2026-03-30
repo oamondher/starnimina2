@@ -106,3 +106,21 @@ details > summary {
 details > summary::-webkit-details-marker {
   display: none;
 }
+
+/* ── Cinematic Hero Animations ── */
+
+/* Sparkle particle float + fade */
+@keyframes sparkle-float {
+  0% { opacity: 0; transform: translateY(0) scale(0.5); }
+  20% { opacity: 1; transform: translateY(-10px) scale(1); }
+  80% { opacity: 0.6; transform: translateY(-40px) scale(0.8); }
+  100% { opacity: 0; transform: translateY(-60px) scale(0.3); }
+}
+.sparkle-particle {
+  animation: sparkle-float 3s ease-in-out infinite;
+}
+
+/* Étoile text glow */
+.etoile-glow {
+  filter: drop-shadow(0 0 20px rgba(251,191,36,0.4)) drop-shadow(0 0 60px rgba(251,191,36,0.15));
+}

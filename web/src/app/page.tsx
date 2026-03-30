@@ -132,78 +132,118 @@ export default function Home() {
       <PromoBanner />
       <Navbar />
 
-      {/* ═══════════ HERO ═══════════ */}
-      <section ref={heroRef} className="relative z-10 flex flex-col items-center justify-end min-h-screen px-4 text-center">
-        {/* ── Cinematic cover image background ── */}
+            {/* ═══════════ HERO ═══════════ */}
+      <section ref={heroRef} className="relative z-10 flex flex-col items-center justify-end min-h-screen px-4 text-center overflow-hidden">
+        {/* ── Cinematic video background ── */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <video
             autoPlay muted loop playsInline
-            className="absolute inset-0 w-full h-full object-cover opacity-50"
+            className="absolute inset-0 w-full h-full object-cover"
           >
             <source src="/media/hero-new.mp4" type="video/mp4" />
           </video>
-          {/* Gradient overlays for readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/30 via-transparent to-[#060612]/90" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/20 via-transparent to-[#060612]/20" />
+          {/* Cinematic gradient overlays — deep dark vignette */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/70 via-[#060612]/20 to-[#060612]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#060612] via-transparent to-transparent opacity-80" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/50 via-transparent to-[#060612]/50" />
+          {/* Cinematic warm light from center */}
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px]"
+            style={{ background: "radial-gradient(circle, rgba(251,191,36,0.05) 0%, rgba(99,102,241,0.03) 30%, transparent 60%)" }} />
         </div>
 
-        {/* Radial light behind hero text */}
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(251,191,36,0.06) 0%, transparent 60%)" }} />
+        {/* Sparkle particles — very minimal */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute w-1 h-1 rounded-full bg-yellow-400/60 sparkle-particle"
+              style={{
+                left: `${15 + i * 14}%`,
+                top: `${20 + (i % 3) * 25}%`,
+                animationDelay: `${i * 0.8}s`,
+              }}
+            />
+          ))}
+        </div>
 
         <motion.div
           style={{ opacity: heroOpacity, scale: heroScale, y: heroY }}
-          className="relative z-10 max-w-5xl mx-auto mt-auto pb-8"
+          className="relative z-10 max-w-4xl mx-auto pb-24 sm:pb-32"
         >
-          {/* Floating badges */}
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-            className="flex flex-wrap justify-center gap-3 mb-5">
-            <span className="inline-flex items-center gap-1.5 bg-yellow-400/10 border border-yellow-400/25 rounded-full px-4 py-1.5 text-yellow-400 text-xs font-semibold backdrop-blur-sm">
-              <Star className="w-3.5 h-3.5 fill-yellow-400" /> {t("hero.badge1")}
+          {/* Title — Playfair luxury serif, cinematic entrance */}
+          <motion.h1
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.2, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="font-playfair text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.08] mb-6 tracking-tight text-white"
+          >
+            <span className="block">Offrez plus qu&apos;un cadeau&hellip;</span>
+            <span className="block mt-2 relative">
+              offrez une{" "}
+              <span className="relative inline-block">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
+                  étoile.
+                </span>
+                {/* Glow halo behind "étoile" */}
+                <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
+              </span>
             </span>
-            <span className="inline-flex items-center gap-1.5 bg-emerald-400/10 border border-emerald-400/25 rounded-full px-4 py-1.5 text-emerald-400 text-xs font-semibold backdrop-blur-sm">
-              <ShieldCheck className="w-3.5 h-3.5" /> {t("hero.badge2")}
-            </span>
-            <span className="inline-flex items-center gap-1.5 bg-blue-400/10 border border-blue-400/25 rounded-full px-4 py-1.5 text-blue-300 text-xs font-semibold backdrop-blur-sm">
-              <Globe className="w-3.5 h-3.5" /> {t("hero.badge3")}
-            </span>
-          </motion.div>
+          </motion.h1>
 
-          {/* CTA buttons — cover image already has the headline text */}
+          {/* Animated underline — cinematic sweep */}
+          <motion.div
+            initial={{ scaleX: 0, opacity: 0 }}
+            animate={{ scaleX: 1, opacity: 1 }}
+            transition={{ duration: 1.5, delay: 1.2, ease: "easeOut" }}
+            className="mx-auto mb-8 h-[1px] w-48 sm:w-64 bg-gradient-to-r from-transparent via-yellow-400/60 to-transparent origin-center"
+          />
+
+          {/* Subtitle — clean sans-serif, delayed fade */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="text-gray-300/90 text-base sm:text-lg md:text-xl lg:text-2xl mb-10 max-w-2xl mx-auto leading-relaxed font-light tracking-wide"
+          >
+            Un moment unique, gravé dans le ciel, à son nom, pour toujours.
+          </motion.p>
+
+          {/* CTA — single golden button, premium feel */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center mb-10"
+            transition={{ delay: 1.2, duration: 0.8 }}
+            className="flex justify-center"
           >
             <Link href="/collections/stars"
-              className="group relative inline-flex items-center justify-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-base overflow-hidden transition-all hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98]">
-              <span className="absolute inset-0 bg-gradient-to-r from-yellow-300 to-amber-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+              className="group relative inline-flex items-center justify-center gap-3 bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-black font-semibold px-10 py-4 rounded-full text-base sm:text-lg overflow-hidden transition-all duration-500 hover:shadow-[0_0_60px_rgba(251,191,36,0.4)] hover:scale-[1.03] active:scale-[0.97]">
+              {/* Shimmer sweep on hover */}
+              <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
               <span className="relative flex items-center gap-2">
-                {t("hero.cta1")}
-                <ArrowRight className={`w-5 h-5 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
+                Offrir une étoile
+                <Star className="w-4 h-4 fill-black/60 group-hover:rotate-[20deg] transition-transform duration-300" />
               </span>
-            </Link>
-            <Link href="/lookup"
-              className="group inline-flex items-center justify-center gap-2 border border-white/20 text-white px-7 py-3.5 rounded-full text-base backdrop-blur-sm hover:bg-white/10 hover:border-white/30 transition-all">
-              <Telescope className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-              {t("hero.cta2")}
             </Link>
           </motion.div>
         </motion.div>
 
-        {/* Scroll hint */}
+        {/* Scroll hint — minimal */}
         <motion.div
-          animate={{ y: [0, 10, 0] }}
-          transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-gray-600"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 2.5, duration: 1 }}
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5"
         >
-          <span className="text-[10px] uppercase tracking-[0.2em]">{t("hero.scroll")}</span>
-          <ChevronDown className="w-5 h-5" />
+          <motion.div
+            animate={{ y: [0, 6, 0] }}
+            transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+          >
+            <ChevronDown className="w-5 h-5 text-white/30" />
+          </motion.div>
         </motion.div>
       </section>
 
-      {/* ═══════════ TRUST BAR ═══════════ */}
+{/* ═══════════ TRUST BAR ═══════════ */}
       <section className="relative z-10 py-8 border-y border-white/[0.06]">
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
