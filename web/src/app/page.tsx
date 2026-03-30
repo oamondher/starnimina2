@@ -140,7 +140,7 @@ export default function Home() {
             autoPlay muted loop playsInline
             className="absolute inset-0 w-full h-full object-cover opacity-50"
           >
-            <source src="/media/hero-bg.mp4" type="video/mp4" />
+            <source src="/media/hero-new.mp4" type="video/mp4" />
           </video>
           {/* Gradient overlays for readability */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/30 via-transparent to-[#060612]/90" />
