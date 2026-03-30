@@ -4,6 +4,8 @@ import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
 import { LayoutShell } from "@/components/LayoutShell";
 import AuthProvider from "@/components/AuthProvider";
+import TrackingPixels from "@/components/TrackingPixels";
+import { AdSenseScript } from "@/components/AdBanner";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -93,6 +95,10 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${inter.variable} ${playfair.variable} ${notoArabic.variable} ${cormorant.variable}`} suppressHydrationWarning>
       <body className="bg-[#060612] text-white antialiased">
+        {/* Tracking Pixels: Meta, Google Ads, TikTok */}
+        <TrackingPixels />
+        {/* Google AdSense loader */}
+        <AdSenseScript />
         {/* JSON-LD Structured Data */}
         <script
           type="application/ld+json"
