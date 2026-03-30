@@ -5,15 +5,15 @@ import Script from "next/script";
 
 /* ──────────────────────────────────────────────────────────
    REPLACE WITH YOUR REAL ADSENSE PUBLISHER ID
-   Format: ca-pub-XXXXXXXXXXXXXXXXXX
+   Format: ca-pub-5708964272473819XX
    ────────────────────────────────────────────────────────── */
-const ADSENSE_PUB_ID = "ca-pub-XXXXXXXXXXXXXXXX";
+const ADSENSE_PUB_ID = "ca-pub-5708964272473819";
 
 /* ──────────────────────────────────────────────────────────
    AdSense loader script (add once in layout)
    ────────────────────────────────────────────────────────── */
 export function AdSenseScript() {
-  if (ADSENSE_PUB_ID === "ca-pub-XXXXXXXXXXXXXXXX") return null;
+  if (ADSENSE_PUB_ID === "ca-pub-5708964272473819") return null;
 
   return (
     <Script
@@ -54,7 +54,7 @@ export default function AdBanner({
   const pushed = useRef(false);
 
   useEffect(() => {
-    if (ADSENSE_PUB_ID === "ca-pub-XXXXXXXXXXXXXXXX") return;
+    if (ADSENSE_PUB_ID === "ca-pub-5708964272473819") return;
     if (pushed.current) return;
 
     try {
@@ -66,7 +66,7 @@ export default function AdBanner({
     }
   }, []);
 
-  if (ADSENSE_PUB_ID === "ca-pub-XXXXXXXXXXXXXXXX") return null;
+  if (ADSENSE_PUB_ID === "ca-pub-5708964272473819") return null;
 
   const styleMap: Record<AdFormat, React.CSSProperties> = {
     auto: { display: "block" },

@@ -94,6 +94,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className={`${inter.variable} ${playfair.variable} ${notoArabic.variable} ${cormorant.variable}`} suppressHydrationWarning>
+      <head>
+        <meta name="google-adsense-account" content="ca-pub-5708964272473819" />
+      </head>
       <body className="bg-[#060612] text-white antialiased">
         {/* Tracking Pixels: Meta, Google Ads, TikTok */}
         <TrackingPixels />
