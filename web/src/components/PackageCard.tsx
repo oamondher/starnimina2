@@ -1,8 +1,9 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { PACKAGES, PackageType } from "@/lib/packages";
-import { Check, Star } from "lucide-react";
+import { Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 interface Props {
@@ -39,7 +40,15 @@ export default function PackageCard({ pkg, index }: Props) {
       )}
 
       <div className="text-center mb-4">
-        <div className="text-2xl mb-2">⭐</div>
+        <div className="relative w-24 h-24 mx-auto mb-3">
+          <Image
+            src={pkg.image}
+            alt={name}
+            fill
+            className="object-cover rounded-full"
+            sizes="96px"
+          />
+        </div>
         <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-lg font-bold mb-1`}>{name}</h3>
         <p className="text-gray-400 text-xs">{tagline}</p>
         <div className="mt-3">

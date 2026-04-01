@@ -92,8 +92,14 @@ function ProductCard({
             "absolute -inset-6 rounded-full blur-3xl opacity-30",
             isPopular ? "bg-yellow-400/20" : isPremium ? "bg-purple-400/20" : "bg-blue-400/15"
           )} />
-          <div className="relative text-7xl">
-            {pkg.id === "standard" ? "⭐" : pkg.id === "constellation" ? "✨" : "💫"}
+          <div className="relative w-24 h-24">
+            <Image
+              src={pkg.image}
+              alt={pkg.name}
+              fill
+              className="object-cover rounded-full"
+              sizes="96px"
+            />
           </div>
         </div>
       </div>
