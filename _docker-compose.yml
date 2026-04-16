@@ -1,0 +1,162 @@
+# =========================================================
+#  Star4you — Docker Compose (Production - Hardened)
+#  Run:  docker compose up -d --build
+# =========================================================
+
+services:
+  # ---- Next.js App ----
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: starnomina-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - DATABASE_URL=file:/app/data/starnomina.db
+      - HOSTNAME=0.0.0.0
+      - PORT=3000
+    volumes:
+      - starnomina-data:/app/data
+    networks:
+      - starnomina-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+          cpus: '2.0'
+          pids: 200
+        reservations:
+          memory: 256M
+    tmpfs:
+      - /tmp:size=100M,noexec,nosuid
+
+  # ---- Toolbox App ----
+  toolbox:
+    build:
+      context: /opt/toolbox
+      dockerfile: Dockerfile
+    container_name: toolbox-app
+    restart: unless-stopped
+    environment:
+      - HOSTNAME=0.0.0.0
+      - PORT=3001
+    networks:
+      - starnomina-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
+          pids: 150
+        reservations:
+          memory: 128M
+    tmpfs:
+      - /tmp:size=100M,noexec,nosuid
+
+  # ---- Nginx Reverse Proxy + SSL ----
+  nginx:
+    image: nginx:alpine
+    container_name: starnomina-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - certbot-etc:/etc/letsencrypt:ro
+      - certbot-var:/var/lib/letsencrypt
+      - certbot-webroot:/var/www/certbot:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      toolbox:
+        condition: service_healthy
+    networks:
+      - starnomina-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETGID
+      - SETUID
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '1.0'
+          pids: 100
+        reservations:
+          memory: 64M
+    read_only: true
+    tmpfs:
+      - /tmp:size=50M,noexec,nosuid
+      - /var/cache/nginx:size=50M
+      - /var/run:size=10M
+
+  # ---- Certbot (Let's Encrypt SSL) ----
+  certbot:
+    image: certbot/certbot
+    container_name: starnomina-certbot
+    volumes:
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/lib/letsencrypt
+      - certbot-webroot:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'"
+    depends_on:
+      - nginx
+    networks:
+      - starnomina-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.5'
+          pids: 50
+
+volumes:
+  starnomina-data:
+    driver: local
+  certbot-etc:
+    driver: local
+  certbot-var:
+    driver: local
+  certbot-webroot:
+    driver: local
+
+networks:
+  starnomina-net:
+    driver: bridge

@@ -24,6 +24,7 @@ type Order = {
   price: number;
   currency: string;
   paymentStatus: string;
+  paymentMethod: string | null;
   orderStatus: string;
   trackingNumber: string | null;
   shippingName: string | null;
@@ -48,6 +49,14 @@ const paymentBadge: Record<string, { cls: string; label: string }> = {
   paid: { cls: "bg-green-500/10 text-green-400 border-green-500/20", label: "Paid" },
   pending: { cls: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20", label: "Pending" },
   refunded: { cls: "bg-red-500/10 text-red-400 border-red-500/20", label: "Refunded" },
+};
+
+const paymentMethodLabel: Record<string, { name: string; color: string }> = {
+  flouci: { name: "Flouci", color: "text-[#FFD700]" },
+  binance: { name: "Binance Pay", color: "text-[#F0B90B]" },
+  virement: { name: "Virement Bancaire", color: "text-blue-400" },
+  cod: { name: "Cash à la livraison", color: "text-green-400" },
+  stripe: { name: "Stripe", color: "text-purple-400" },
 };
 
 const orderBadge: Record<string, { cls: string; label: string }> = {
@@ -118,9 +127,19 @@ export default function AdminOrdersPage() {
           <h1 className="text-2xl font-bold">Orders</h1>
           <p className="text-gray-500 text-sm mt-0.5">{total} total orders</p>
         </div>
-        <button onClick={fetchOrders} className="p-2 rounded-lg hover:bg-white/5 text-gray-400">
-          <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href="/api/admin/guide"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-xs font-semibold hover:bg-yellow-400/20 transition-all"
+          >
+            <FileText className="w-3.5 h-3.5" /> Star Guide
+          </a>
+          <button onClick={fetchOrders} className="p-2 rounded-lg hover:bg-white/5 text-gray-400">
+            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -210,7 +229,14 @@ export default function AdminOrdersPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={cn("text-[10px] px-2 py-0.5 rounded-full border", pb.cls)}>{pb.label}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className={cn("text-[10px] px-2 py-0.5 rounded-full border", pb.cls)}>{pb.label}</span>
+                          {order.paymentMethod && (
+                            <span className={cn("text-[10px]", paymentMethodLabel[order.paymentMethod]?.color || "text-gray-400")}>
+                              {paymentMethodLabel[order.paymentMethod]?.name || order.paymentMethod}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className={cn("text-[10px] px-2 py-0.5 rounded-full border", ob.cls)}>{ob.label}</span>
@@ -422,6 +448,37 @@ function OrderDetailDrawer({
             </div>
           )}
 
+          {/* Validate Manual Payment — for flouci/binance/virement orders */}
+          {order.paymentMethod && ["flouci", "binance", "virement"].includes(order.paymentMethod) && order.paymentStatus !== "paid" && (
+            <div className="bg-gradient-to-br from-amber-500/5 to-yellow-500/5 border border-amber-500/20 rounded-xl p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-5 h-5 text-amber-400" />
+                <div>
+                  <p className="text-sm font-semibold text-white">Valider le paiement</p>
+                  <p className="text-[11px] text-gray-500">
+                    Méthode : <span className={paymentMethodLabel[order.paymentMethod]?.color || "text-white"}>
+                      {paymentMethodLabel[order.paymentMethod]?.name || order.paymentMethod}
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <div className="bg-black/20 rounded-lg p-3 text-xs text-gray-400 space-y-1">
+                <p><strong className="text-white">Client :</strong> {order.buyerName}</p>
+                <p><strong className="text-white">Email :</strong> {order.buyerEmail}</p>
+                <p><strong className="text-white">Montant :</strong> {order.price} {order.currency}</p>
+                <p><strong className="text-white">Code :</strong> <span className="text-yellow-400 font-mono">{order.registrationCode}</span></p>
+              </div>
+              <button
+                onClick={() => onUpdate(order.id, { paymentStatus: "paid", orderStatus: "processing" })}
+                disabled={updating}
+                className="w-full flex items-center justify-center gap-2 bg-green-500/10 border border-green-500/30 text-green-400 rounded-lg py-3 text-sm font-bold hover:bg-green-500/20 transition-all disabled:opacity-50"
+              >
+                <CheckCircle className="w-5 h-5" />
+                ✅ Paiement reçu — Valider la commande
+              </button>
+            </div>
+          )}
+
           {/* Shipping */}
           {order.shippingName && (
             <Section title="Shipping">
@@ -570,6 +627,27 @@ function OrderDetailDrawer({
                 </a>
                 <button
                   onClick={() => downloadAsPng(`/api/admin/keepsakecard/${order.id}`, `KeepsakeCard-${order.registrationCode}`)}
+                  className="flex-1 flex items-center justify-center gap-2 text-xs font-semibold bg-indigo-400/10 border border-indigo-400/30 text-indigo-400 rounded-lg py-2.5 hover:bg-indigo-400/20 transition-all"
+                >
+                  <Image className="w-3.5 h-3.5" /> PNG
+                </button>
+              </div>
+            </div>
+
+            {/* Star Guide Booklet */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-white/80 flex items-center gap-1.5"><FileText className="w-3.5 h-3.5 text-emerald-400" /> Star Guide</p>
+              <div className="flex gap-2">
+                <a
+                  href="/api/admin/guide"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 flex items-center justify-center gap-2 text-xs font-semibold bg-emerald-400/10 border border-emerald-400/30 text-emerald-400 rounded-lg py-2.5 hover:bg-emerald-400/20 transition-all"
+                >
+                  <Download className="w-3.5 h-3.5" /> PDF
+                </a>
+                <button
+                  onClick={() => downloadAsPng(`/api/admin/guide`, `StarGuide`)}
                   className="flex-1 flex items-center justify-center gap-2 text-xs font-semibold bg-indigo-400/10 border border-indigo-400/30 text-indigo-400 rounded-lg py-2.5 hover:bg-indigo-400/20 transition-all"
                 >
                   <Image className="w-3.5 h-3.5" /> PNG

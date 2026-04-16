@@ -11,5 +11,5 @@ import Constants from "expo-constants";
 const extra = Constants.expirationDate ? {} : (Constants.expoConfig?.extra ?? {});
 
 export const API_BASE: string = __DEV__
-  ? "http://10.0.2.2:3000" // Android emulator → host machine localhost
+  ? "https://starnomina.tn" // Use production API even in dev (works on real device + emulator)
   : (extra as Record<string, string>).apiUrl ?? "https://starnomina.tn";

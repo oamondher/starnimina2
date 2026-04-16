@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, type Lang } from "@/lib/i18n";
+import Logo from "@/components/Logo";
 
 const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
   { code: "fr", label: "Français", flag: "🇫🇷" },
@@ -49,10 +50,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2 group">
-            <span className="text-2xl font-bold tracking-tight">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 group-hover:from-yellow-300 group-hover:to-yellow-500 transition-all">Star</span><span className="text-white/90">4you</span>
-            </span>
-            <span className="hidden sm:inline-flex items-center bg-yellow-400/10 border border-yellow-400/20 rounded-full px-1.5 py-0.5 text-[8px] font-bold text-yellow-400 tracking-wider uppercase">TN</span>
+            <Logo size={36} showText={true} />
           </Link>
           <div className="hidden md:flex items-center gap-6">
             {links.map(l => (

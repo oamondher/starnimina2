@@ -14,10 +14,12 @@ import {
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Accelerometer } from "expo-sensors";
 import * as Location from "expo-location";
+import * as Haptics from "expo-haptics";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
 import { playLockOn, playTwinkle } from "../sounds";
+import { COLORS } from "../theme";
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, "ARFinder">;
@@ -159,6 +161,7 @@ export default function ARFinderScreen({ navigation, route }: Props) {
       // Lock-on effect when getting close
       const closeNow = dAlt < 5;
       if (closeNow && !wasClose) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         playLockOn();
         // Expanding ring animation
         ringExpand.setValue(0);
@@ -325,9 +328,9 @@ export default function ARFinderScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000" },
-  centered: { flex: 1, backgroundColor: "#060612", alignItems: "center", justifyContent: "center", gap: 12 },
-  light: { color: "#9ca3af" },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,10,0.2)" },
+  centered: { flex: 1, backgroundColor: COLORS.spaceDark, alignItems: "center", justifyContent: "center", gap: 12 },
+  light: { color: COLORS.textSecondary },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,10,0.15)" },
 
   // Scan ring
   scanRing: {
@@ -338,8 +341,8 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 100,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.3)",
-    borderTopColor: "#FFD700",
+    borderColor: "rgba(255,184,0,0.3)",
+    borderTopColor: COLORS.gold,
     borderRightColor: "transparent",
   },
 
@@ -352,12 +355,12 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
     borderWidth: 3,
-    borderColor: "#00ff88",
+    borderColor: COLORS.emerald,
   },
 
   // Grid
-  hLine: { position: "absolute", top: height / 2, left: 0, right: 0, height: 1, backgroundColor: "rgba(255,215,0,0.2)" },
-  vLine: { position: "absolute", top: 0, bottom: 0, left: width / 2, width: 1, backgroundColor: "rgba(255,215,0,0.2)" },
+  hLine: { position: "absolute", top: height / 2, left: 0, right: 0, height: 1, backgroundColor: "rgba(255,184,0,0.15)" },
+  vLine: { position: "absolute", top: 0, bottom: 0, left: width / 2, width: 1, backgroundColor: "rgba(255,184,0,0.15)" },
 
   // Reticle
   reticle: {
@@ -368,44 +371,44 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
     borderWidth: 2,
-    borderColor: "#FFD700",
+    borderColor: COLORS.gold,
     alignItems: "center",
     justifyContent: "center",
   },
   reticleClose: {
-    borderColor: "#00ff88",
-    shadowColor: "#00ff88",
+    borderColor: COLORS.emerald,
+    shadowColor: COLORS.emerald,
     shadowOpacity: 1,
     shadowRadius: 30,
     elevation: 10,
   },
-  reticleInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#FFD700" },
-  reticleInnerClose: { backgroundColor: "#00ff88", width: 12, height: 12, borderRadius: 6 },
+  reticleInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.gold },
+  reticleInnerClose: { backgroundColor: COLORS.emerald, width: 14, height: 14, borderRadius: 7 },
   reticleCorner: {
     position: "absolute",
-    width: 18,
-    height: 18,
-    borderColor: "#FFD700",
+    width: 20,
+    height: 20,
+    borderColor: COLORS.gold,
     borderWidth: 2,
   },
-  cornerClose: { borderColor: "#00ff88" },
+  cornerClose: { borderColor: COLORS.emerald },
 
   // Star label
   starLabel: {
     position: "absolute",
     top: height / 2 + 55,
     alignSelf: "center",
-    backgroundColor: "rgba(0,0,0,0.8)",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 24,
+    backgroundColor: "rgba(0,0,0,0.85)",
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 28,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.4)",
+    borderColor: "rgba(255,184,0,0.3)",
     alignItems: "center",
   },
-  starLabelText: { color: "#FFD700", fontWeight: "bold", fontSize: 15 },
-  starLabelClose: { color: "#00ff88" },
-  foundText: { color: "#00ff88", fontSize: 10, fontWeight: "bold", letterSpacing: 3, marginTop: 2 },
+  starLabelText: { color: COLORS.gold, fontWeight: "800", fontSize: 16, letterSpacing: 0.5 },
+  starLabelClose: { color: COLORS.emerald },
+  foundText: { color: COLORS.emerald, fontSize: 10, fontWeight: "bold", letterSpacing: 3, marginTop: 3 },
 
   // HUD
   hudTop: {
@@ -413,21 +416,21 @@ const styles = StyleSheet.create({
     top: Platform.OS === "ios" ? 100 : 60,
     left: 16,
     right: 16,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    borderRadius: 16,
-    padding: 14,
+    backgroundColor: "rgba(5,7,10,0.80)",
+    borderRadius: 20,
+    padding: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,215,0,0.15)",
+    borderColor: "rgba(255,184,0,0.12)",
   },
-  hudCode: { color: "#FFD700", fontFamily: "monospace", fontSize: 12, textAlign: "center", marginBottom: 8, letterSpacing: 2 },
-  hudCoords: { flexDirection: "row", justifyContent: "center", gap: 20, alignItems: "center" },
+  hudCode: { color: COLORS.gold, fontFamily: "monospace", fontSize: 12, textAlign: "center", marginBottom: 10, letterSpacing: 3 },
+  hudCoords: { flexDirection: "row", justifyContent: "center", gap: 24, alignItems: "center" },
   hudCoordItem: { alignItems: "center" },
-  hudCoordLabel: { color: "#6b7280", fontSize: 9, fontWeight: "bold", letterSpacing: 2 },
-  hudCoordValue: { color: "#fff", fontSize: 18, fontWeight: "bold", fontFamily: "monospace" },
-  hudCoordDivider: { width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.15)" },
+  hudCoordLabel: { color: COLORS.textMuted, fontSize: 9, fontWeight: "bold", letterSpacing: 2 },
+  hudCoordValue: { color: "#fff", fontSize: 20, fontWeight: "800", fontFamily: "monospace" },
+  hudCoordDivider: { width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.1)" },
   hudInfo: { color: "#d1d5db", fontSize: 11, textAlign: "center" },
-  warnBadge: { backgroundColor: "rgba(248,113,113,0.15)", borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10, marginTop: 8, alignSelf: "center" },
-  hudWarn: { color: "#f87171", fontSize: 11, textAlign: "center", fontWeight: "600" },
+  warnBadge: { backgroundColor: "rgba(251,113,133,0.12)", borderRadius: 10, paddingVertical: 5, paddingHorizontal: 12, marginTop: 10, alignSelf: "center" },
+  hudWarn: { color: COLORS.rose, fontSize: 11, textAlign: "center", fontWeight: "600" },
 
   // Compass
   compassWrap: {
@@ -438,36 +441,36 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   compassArrow: { width: 50, height: 50, alignItems: "center", justifyContent: "center" },
-  compassArrowText: { color: "#FFD700", fontSize: 28, textShadowColor: "rgba(255,215,0,0.5)", textShadowRadius: 10 },
-  compassLabel: { color: "#d1d5db", fontSize: 12, textAlign: "center", fontWeight: "500" },
+  compassArrowText: { color: COLORS.gold, fontSize: 28, textShadowColor: "rgba(255,184,0,0.5)", textShadowRadius: 12 },
+  compassLabel: { color: COLORS.textSecondary, fontSize: 12, textAlign: "center", fontWeight: "500" },
 
   // Accuracy
   accuracyBadge: {
     position: "absolute",
     bottom: 60,
     alignSelf: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 24,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 28,
     borderWidth: 1,
   },
-  accuracyClose: { backgroundColor: "rgba(0,255,136,0.15)", borderColor: "rgba(0,255,136,0.5)" },
-  accuracyFar: { backgroundColor: "rgba(255,215,0,0.1)", borderColor: "rgba(255,215,0,0.3)" },
-  accuracyText: { color: "#fff", fontSize: 14, fontWeight: "bold" },
+  accuracyClose: { backgroundColor: "rgba(52,211,153,0.12)", borderColor: "rgba(52,211,153,0.4)" },
+  accuracyFar: { backgroundColor: "rgba(255,184,0,0.08)", borderColor: "rgba(255,184,0,0.25)" },
+  accuracyText: { color: "#fff", fontSize: 14, fontWeight: "800" },
 
   // Back
   backBtn: {
     position: "absolute",
     top: Platform.OS === "ios" ? 50 : 20,
     right: 20,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(5,7,10,0.8)",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    borderColor: "rgba(255,255,255,0.12)",
   },
   backBtnText: { color: "#fff", fontSize: 18, fontWeight: "bold" },
 });

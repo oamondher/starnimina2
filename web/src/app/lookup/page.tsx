@@ -172,7 +172,7 @@ function LookupInner() {
   const constellation = result?.star.constellation ? constellationFullName(result.star.constellation) : null;
 
   return (
-    <div className="relative min-h-screen">
+    <div className="relative min-h-screen vignette">
       <StarField />
       <Navbar />
       <div className="relative z-10 max-w-3xl mx-auto px-4 pt-28 pb-20">
@@ -183,11 +183,11 @@ function LookupInner() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-10"
         >
-          <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-1.5 text-xs text-white/50 tracking-widest uppercase mb-6">
+          <div className="inline-flex items-center gap-2 glass-panel rounded-full px-4 py-1.5 text-xs text-white/50 tracking-widest uppercase mb-6">
             <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
             Celestial Registry Online
           </div>
-          <h1 className="font-playfair text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 bg-clip-text text-transparent">
+          <h1 className="font-playfair text-3xl md:text-4xl font-bold mb-4 text-gold">
             Star Lookup
           </h1>
           <p className="text-gray-400 max-w-md mx-auto">
@@ -203,8 +203,8 @@ function LookupInner() {
           className="relative mb-8"
         >
           <div className="relative group">
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-yellow-400/20 via-amber-400/10 to-yellow-400/20 rounded-2xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
-            <div className="relative flex gap-3 bg-[#0a0a1e]/80 backdrop-blur-xl border border-white/10 rounded-2xl p-2 focus-within:border-yellow-400/30 transition-colors">
+            <div className="absolute -inset-0.5 bg-gradient-to-r from-[var(--gold-start)]/20 via-[var(--gold-start)]/10 to-[var(--gold-start)]/20 rounded-2xl blur opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
+            <div className="relative flex gap-3 glass-panel rounded-2xl p-2 focus-within:border-[var(--gold-start)]/30">
               <input
                 value={code}
                 onChange={e => setCode(e.target.value)}
@@ -215,14 +215,13 @@ function LookupInner() {
               <button
                 onClick={lookup}
                 disabled={loading}
-                className="relative bg-gradient-to-r from-yellow-400 to-amber-500 text-black font-bold px-8 py-3 rounded-xl hover:shadow-[0_0_30px_rgba(251,191,36,0.4)] transition-all disabled:opacity-50 overflow-hidden group/btn"
+                className="btn-luxury px-8 py-3 rounded-xl disabled:opacity-50"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
                 ) : (
                   <>
                     <Search className="w-5 h-5 relative z-10" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-amber-500 to-yellow-400 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
                   </>
                 )}
               </button>
@@ -318,7 +317,7 @@ function LookupInner() {
                   >
                     <button
                       onClick={copyCode}
-                      className="group flex items-center gap-3 bg-white/5 hover:bg-white/8 border border-white/10 hover:border-yellow-400/30 rounded-xl px-5 py-2.5 transition-all"
+                      className="group flex items-center gap-3 glass-panel hover:border-[var(--gold-start)]/30 rounded-xl px-5 py-2.5"
                     >
                       <span className="text-[10px] tracking-[3px] text-gray-500 uppercase">Code</span>
                       <span className="font-mono text-lg text-white tracking-wider">{result.registrationCode}</span>
@@ -400,7 +399,7 @@ function LookupInner() {
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
               >
                 {/* Stellar Properties */}
-                <div className="relative overflow-hidden bg-[#080820]/80 backdrop-blur-sm rounded-2xl border border-white/5 p-6">
+                <div className="relative overflow-hidden glass-panel rounded-3xl p-6">
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent" />
                   <h3 className="text-[11px] tracking-[3px] text-cyan-400/50 uppercase font-bold mb-4">Stellar Classification</h3>
 
@@ -441,7 +440,7 @@ function LookupInner() {
                 </div>
 
                 {/* Registration Info */}
-                <div className="relative overflow-hidden bg-[#080820]/80 backdrop-blur-sm rounded-2xl border border-white/5 p-6">
+                <div className="relative overflow-hidden glass-panel rounded-3xl p-6">
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
                   <h3 className="text-[11px] tracking-[3px] text-amber-400/50 uppercase font-bold mb-4">Registration Record</h3>
 
@@ -484,9 +483,9 @@ function LookupInner() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 1.3 }}
-                className="relative overflow-hidden rounded-2xl border border-yellow-400/10 group hover:border-yellow-400/25 transition-colors"
+                className="relative overflow-hidden rounded-3xl border border-[var(--gold-start)]/10 glass-panel group hover:border-[var(--gold-start)]/25"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/[0.03] via-amber-400/[0.05] to-yellow-400/[0.03]" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[var(--gold-start)]/[0.03] via-[var(--gold-start)]/[0.05] to-[var(--gold-start)]/[0.03]" />
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                 <div className="relative flex flex-col md:flex-row items-center gap-4 p-6 md:p-8">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400/20 to-amber-500/10 border border-yellow-400/20 flex items-center justify-center shrink-0">
@@ -501,7 +500,7 @@ function LookupInner() {
                     </p>
                   </div>
                   <div className="shrink-0">
-                    <div className="bg-gradient-to-r from-yellow-400 to-amber-500 text-black font-bold px-6 py-3 rounded-xl text-sm shadow-[0_0_20px_rgba(251,191,36,0.15)] hover:shadow-[0_0_30px_rgba(251,191,36,0.3)] transition-shadow cursor-pointer">
+                    <div className="btn-luxury px-6 py-3 text-sm cursor-pointer">
                       Get the App
                     </div>
                   </div>

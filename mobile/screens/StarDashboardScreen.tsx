@@ -18,12 +18,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
+import * as Haptics from "expo-haptics";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
 import { API_BASE } from "../config";
 import { playSuccess, playTap, playTwinkle } from "../sounds";
-import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, FONTS } from "../theme";
+import { COLORS, GRADIENTS, GLASS_CARD, GLASS_CARD_GOLD, NEO_GLASS, NEO_GLASS_GOLD, FONTS, SHADOWS } from "../theme";
 import { useI18n } from "../i18n";
 import {
   schedulePersonalizedNotifications,
@@ -254,6 +255,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
   const showCoordExplanation = (key: string) => {
     const info = COORD_EXPLANATIONS[key];
     if (info) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       playTap();
       Alert.alert(info.title, info.text);
     }
@@ -283,6 +285,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
   }, []);
 
   const toggleNotifications = async (val: boolean) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (val) {
       if (!data) return;
       try {
@@ -296,6 +299,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
         const count = await schedulePersonalizedNotifications(userData);
         setNotifyEnabled(true);
         playSuccess();
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         Alert.alert(
           t("dash.notifyEnabled"),
           t("dash.notifyEnabledMsg", { count: String(count) }),
@@ -315,9 +319,11 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <Text style={{ fontSize: 56 }}>⭐</Text>
-        <ActivityIndicator color="#FFD700" size="large" />
+        <LinearGradient colors={[COLORS.spaceDark, COLORS.spaceMid, COLORS.spaceDeep]} style={StyleSheet.absoluteFill} />
+        <Text style={{ fontSize: 56 }}>✦</Text>
+        <ActivityIndicator color={COLORS.gold} size="large" style={{ marginTop: 12 }} />
         <Text style={styles.loadingText}>{t("dash.loading")}</Text>
+        <Text style={{ color: COLORS.textDim, fontSize: 11, marginTop: 4 }}>Star4you</Text>
       </View>
     );
   }
@@ -655,6 +661,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   playTwinkle();
                   navigation.navigate("Star3DView", {
                     starName: data.starName,
@@ -683,6 +690,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   playTap();
                   navigation.navigate("ARFinder", {
                     code: data.registrationCode,
@@ -706,6 +714,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   playTap();
                   navigation.navigate("Downloads", {
                     starName: data.starName,
@@ -734,6 +743,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   playTap();
                   navigation.navigate("StarFacts");
                 }}
@@ -752,6 +762,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   playTwinkle();
                   navigation.navigate("StarStory", {
                     starName: data.starName,
@@ -903,29 +914,29 @@ const styles = StyleSheet.create({
 
   // Star visual
   starVisual: { width: 100, height: 100, alignItems: "center", justifyContent: "center", marginTop: 6, marginBottom: 6 },
-  glowOuter: { position: "absolute", width: 90, height: 90, borderRadius: 45, backgroundColor: COLORS.gold },
+  glowOuter: { position: "absolute", width: 100, height: 100, borderRadius: 50, backgroundColor: COLORS.gold },
   glowInner: { position: "absolute", width: 50, height: 50, borderRadius: 25, backgroundColor: COLORS.gold },
   starDot: {
-    width: 16, height: 16, borderRadius: 8, backgroundColor: COLORS.gold,
-    shadowColor: COLORS.gold, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 16,
+    width: 18, height: 18, borderRadius: 9, backgroundColor: COLORS.gold,
+    shadowColor: COLORS.gold, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 20,
   },
 
   // Header
   header: { alignItems: "center", marginBottom: 16, width: "100%" },
-  starName: { color: COLORS.gold, fontSize: 24, fontWeight: "bold", textAlign: "center", marginBottom: 4, letterSpacing: 2.5 },
+  starName: { color: COLORS.gold, fontSize: 26, fontWeight: "800", textAlign: "center", marginBottom: 4, letterSpacing: 3, textShadowColor: "rgba(255,184,0,0.3)", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 20 },
   dedicatedTo: { color: COLORS.textPrimary, fontSize: 14, marginBottom: 6 },
   codeBadge: {
-    ...GLASS_CARD_GOLD, borderRadius: 20,
-    paddingHorizontal: 16, paddingVertical: 5,
+    ...NEO_GLASS_GOLD, borderRadius: 24,
+    paddingHorizontal: 18, paddingVertical: 6,
   },
   registrationCode: { color: COLORS.gold, fontFamily: FONTS.mono, fontSize: 12, letterSpacing: 2 },
 
   // Sections
   section: {
-    ...GLASS_CARD,
+    ...NEO_GLASS,
     padding: 16, marginBottom: 12, width: W - 40,
   },
-  sectionTitle: { color: COLORS.gold, fontWeight: "bold", fontSize: 12, marginBottom: 4, letterSpacing: 2 },
+  sectionTitle: { color: COLORS.gold, fontWeight: "800", fontSize: 12, marginBottom: 4, letterSpacing: 2 },
   sectionHint: { color: COLORS.textMuted, fontSize: 10, marginBottom: 10, letterSpacing: 0.5 },
 
   // Coordinates
@@ -973,35 +984,35 @@ const styles = StyleSheet.create({
 
   // Registration Certificate
   certSection: {
-    borderWidth: 2, borderColor: COLORS.goldBorder, borderRadius: 18,
-    padding: 18, marginBottom: 12, width: W - 40,
+    borderWidth: 2, borderColor: COLORS.goldBorder, borderRadius: 22,
+    padding: 20, marginBottom: 12, width: W - 40,
     backgroundColor: COLORS.goldSurface,
   },
   certHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  certTitle: { color: COLORS.gold, fontSize: 13, fontWeight: "bold", letterSpacing: 2 },
+  certTitle: { color: COLORS.gold, fontSize: 13, fontWeight: "800", letterSpacing: 2 },
   certBadge: {
-    backgroundColor: COLORS.goldVeryDim, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
+    backgroundColor: COLORS.goldVeryDim, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: COLORS.goldBorder,
   },
   certBadgeText: { color: COLORS.gold, fontSize: 10, fontWeight: "bold", letterSpacing: 2 },
   certDivider: { width: "100%", height: 1, backgroundColor: COLORS.goldBorder, marginVertical: 8 },
-  certRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5 },
+  certRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
   certLabel: { color: COLORS.textMuted, fontSize: 11 },
   certValue: { color: COLORS.gold, fontSize: 11, fontWeight: "bold", fontFamily: FONTS.mono, letterSpacing: 1 },
 
-  // Action buttons
+  // Action buttons — modern neo-glass
   actionBtn: {
     marginBottom: 10, overflow: "hidden",
-    ...GLASS_CARD,
-    elevation: 5, width: W - 40,
+    ...NEO_GLASS,
+    ...SHADOWS.card, width: W - 40,
   },
   actionBtnGradient: {
     flexDirection: "row", alignItems: "center",
-    paddingVertical: 16, paddingHorizontal: 18, gap: 12,
+    paddingVertical: 18, paddingHorizontal: 18, gap: 12,
   },
-  actionBtnEmoji: { fontSize: 26 },
-  actionBtnText: { color: COLORS.spaceDark, fontWeight: "bold", fontSize: 15 },
-  actionBtnDesc: { color: "rgba(0,0,0,0.5)", fontSize: 10, marginTop: 2 },
+  actionBtnEmoji: { fontSize: 28 },
+  actionBtnText: { color: COLORS.spaceDark, fontWeight: "800", fontSize: 15 },
+  actionBtnDesc: { color: "rgba(255,255,255,0.35)", fontSize: 11, marginTop: 2 },
 
   // Footer
   siteUrl: {

@@ -1,0 +1,19 @@
+# Exclude web app (1.7GB)
+web/
+
+# Exclude Python virtual environments
+.venv/
+.venv-1/
+
+# Exclude root node_modules (mobile has its own)
+node_modules/
+
+# Git
+.git/
+
+# IDE
+.vscode/
+.idea/
+
+# Build artifacts
+*.tgz

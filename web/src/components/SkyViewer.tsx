@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { X, MapPin, Compass, Sparkles, ExternalLink, Search } from "lucide-react";
+import { X, MapPin, Compass, Sparkles, ExternalLink, Search, Play, Pause, FastForward, SkipForward, Clock } from "lucide-react";
 import type { SkyEngine } from "@/lib/sky-engine/SkyEngine";
 import type { ObserverLocation, StarPickData } from "@/lib/sky-engine/types";
-import { NAMED_STARS, type NamedStar } from "@/lib/sky-engine";
+import { NAMED_STARS, DSO_CATALOG, type NamedStar, type DSOEntry } from "@/lib/sky-engine";
 import { cn } from "@/lib/utils";
 
 interface SkyViewerProps {
@@ -89,26 +89,33 @@ export default function SkyViewer({
   const [showGrid, setShowGrid] = useState(false);
   const [showPlanets, setShowPlanets] = useState(true);
   const [showMoonDisc, setShowMoonDisc] = useState(true);
+  const [showDSOs, setShowDSOs] = useState(true);
+  const [showHorizon, setShowHorizon] = useState(false);
   const [autoRotate, setAutoRotateState] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(0);
   const [showPanel, setShowPanel] = useState(defaultPanelOpen);
   const [selectedStar, setSelectedStar] = useState<StarPickData | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
+  // ── Time controls ──
+  const [timeSpeed, setTimeSpeedState] = useState(0);
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const [showTimePanel, setShowTimePanel] = useState(false);
+
   // ── Search state ──
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
-  /** Searchable objects: named stars + planets + moon */
+  /** Searchable objects: named stars + planets + moon + DSOs */
   interface SearchableItem {
     name: string;
     ra: number;
     dec: number;
     mag: number;
-    type: 'star' | 'planet' | 'moon';
+    type: 'star' | 'planet' | 'moon' | 'dso';
   }
 
-  /** Filter stars/planets/moon by search query */
+  /** Filter stars/planets/moon/DSOs by search query */
   const searchResults = useMemo(() => {
     if (searchQuery.length < 1) return [] as SearchableItem[];
     const q = searchQuery.toLowerCase();
@@ -116,8 +123,15 @@ export default function SkyViewer({
     // Start with named stars
     const results: SearchableItem[] = NAMED_STARS
       .filter((s) => s.name.toLowerCase().includes(q))
-      .slice(0, 10)
+      .slice(0, 6)
       .map((s) => ({ ...s, type: 'star' as const }));
+
+    // Add DSOs
+    for (const dso of DSO_CATALOG) {
+      if (dso.name.toLowerCase().includes(q) || dso.id.toLowerCase().includes(q) || dso.desc.toLowerCase().includes(q)) {
+        results.push({ name: `${dso.id} — ${dso.name}`, ra: dso.ra, dec: dso.dec, mag: dso.mag, type: 'dso' });
+      }
+    }
 
     // Add planets if they match
     if (engineRef.current) {
@@ -134,7 +148,7 @@ export default function SkyViewer({
       }
     }
 
-    return results.slice(0, 8);
+    return results.slice(0, 10);
   }, [searchQuery]);
 
   /** Navigate camera to a searched star/planet */
@@ -206,12 +220,15 @@ export default function SkyViewer({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Sync FOV display with engine scroll zoom
+  // Sync FOV and time display with engine
   useEffect(() => {
     if (!loaded) return;
     const interval = setInterval(() => {
       if (engineRef.current) {
         setFov(Math.round(engineRef.current.getFov()));
+        if (engineRef.current.getRealTimeMode()) {
+          setCurrentTime(engineRef.current.getTime());
+        }
       }
     }, 200);
     return () => clearInterval(interval);
@@ -267,6 +284,44 @@ export default function SkyViewer({
       engineRef.current?.setGrid(!v);
       return !v;
     });
+  }, []);
+
+  const handleDSOToggle = useCallback(() => {
+    setShowDSOs((v) => {
+      engineRef.current?.setDSOs(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleHorizonToggle = useCallback(() => {
+    setShowHorizon((v) => {
+      engineRef.current?.setHorizon(!v);
+      return !v;
+    });
+  }, []);
+
+  // ── Time control handlers ──
+  const handleTimeSpeed = useCallback((speed: number) => {
+    setTimeSpeedState(speed);
+    if (engineRef.current) {
+      engineRef.current.setTimeSpeed(speed);
+    }
+  }, []);
+
+  const handleTimeJump = useCallback((hours: number) => {
+    if (engineRef.current) {
+      engineRef.current.addTime(hours * 3600 * 1000);
+      setCurrentTime(engineRef.current.getTime());
+    }
+  }, []);
+
+  const handleSetNow = useCallback(() => {
+    if (engineRef.current) {
+      engineRef.current.setTime(new Date());
+      setTimeSpeedState(0);
+      engineRef.current.setTimeSpeed(0);
+      setCurrentTime(new Date());
+    }
   }, []);
 
   const handlePlanetsToggle = useCallback(() => {
@@ -461,7 +516,7 @@ export default function SkyViewer({
                   >
                     <X className="w-4 h-4" />
                   </button>
-                )}
+                )}item.type === 'dso' ? '\uD83C\uDF0C' : 
               </div>
 
               {/* Search dropdown */}
@@ -554,7 +609,8 @@ export default function SkyViewer({
                 <ToggleSwitch label="Atmosphere" checked={showAtmosphere} onChange={handleAtmosphereToggle} />
                 <ToggleSwitch label="Milky Way" checked={showMilkyWay} onChange={handleMilkyWayToggle} />
                 <ToggleSwitch label="Constellations" checked={showConstellationLines} onChange={handleConstellationToggle} />
-
+                <ToggleSwitch label="Deep Sky Objects" checked={showDSOs} onChange={handleDSOToggle} />
+                <ToggleSwitch label="Horizon" checked={showHorizon} onChange={handleHorizonToggle} />
                 <ToggleSwitch label="Coord Grid" checked={showGrid} onChange={handleGridToggle} />
                 <ToggleSwitch label="Planets" checked={showPlanets} onChange={handlePlanetsToggle} />
                 <ToggleSwitch label="Moon" checked={showMoonDisc} onChange={handleMoonToggle} />
@@ -565,6 +621,106 @@ export default function SkyViewer({
                 <span className="text-[10px] text-white/30 block">
                   {starCount.toLocaleString()} stars rendered
                 </span>
+              </div>
+
+              {/* Time Controls */}
+              <div className="pt-2 border-t border-white/5">
+                <button
+                  onClick={() => setShowTimePanel((v) => !v)}
+                  className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-amber-400/80 hover:text-amber-400 transition-colors w-full"
+                >
+                  <Clock className="w-3 h-3" />
+                  <span>Time Controls</span>
+                  <span className="ml-auto text-white/40">{showTimePanel ? '▾' : '▸'}</span>
+                </button>
+                
+                {showTimePanel && (
+                  <div className="mt-2 space-y-2">
+                    {/* Current time display */}
+                    <div className="bg-white/5 rounded-lg px-2.5 py-1.5">
+                      <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Observation Time</p>
+                      <p className="text-xs font-mono text-white/80">
+                        {currentTime.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                      </p>
+                      <p className="text-xs font-mono text-white/60">
+                        {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </p>
+                    </div>
+
+                    {/* Playback controls */}
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        onClick={() => handleTimeJump(-6)}
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+                        title="Back 6 hours"
+                      >
+                        <SkipForward className="w-3.5 h-3.5 rotate-180" />
+                      </button>
+                      <button
+                        onClick={() => handleTimeJump(-1)}
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+                        title="Back 1 hour"
+                      >
+                        <FastForward className="w-3.5 h-3.5 rotate-180" />
+                      </button>
+                      <button
+                        onClick={() => timeSpeed === 0 ? handleTimeSpeed(1) : handleTimeSpeed(0)}
+                        className={cn(
+                          "p-2 rounded-lg transition-colors",
+                          timeSpeed !== 0 ? "bg-amber-400/20 text-amber-400" : "hover:bg-white/10 text-white/60 hover:text-white"
+                        )}
+                        title={timeSpeed === 0 ? "Play (real-time)" : "Pause"}
+                      >
+                        {timeSpeed === 0 ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                      </button>
+                      <button
+                        onClick={() => handleTimeJump(1)}
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+                        title="Forward 1 hour"
+                      >
+                        <FastForward className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleTimeJump(6)}
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+                        title="Forward 6 hours"
+                      >
+                        <SkipForward className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Speed presets */}
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {[
+                        { label: '1×', speed: 1 },
+                        { label: '60×', speed: 60 },
+                        { label: '300×', speed: 300 },
+                        { label: '3600×', speed: 3600 },
+                      ].map(({ label, speed }) => (
+                        <button
+                          key={label}
+                          onClick={() => handleTimeSpeed(speed)}
+                          className={cn(
+                            "px-2 py-0.5 rounded text-[10px] font-mono transition-colors",
+                            timeSpeed === speed
+                              ? "bg-amber-400/20 text-amber-400 border border-amber-400/30"
+                              : "bg-white/5 text-white/50 hover:text-white/80 border border-white/10"
+                          )}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Reset to now */}
+                    <button
+                      onClick={handleSetNow}
+                      className="w-full text-[10px] text-center text-amber-400/60 hover:text-amber-400 transition-colors py-1"
+                    >
+                      Reset to Now
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}

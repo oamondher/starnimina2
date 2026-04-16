@@ -199,6 +199,27 @@ export default function DownloadsScreen({ navigation, route }: Props) {
             {downloadingPdf === "starmap" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>📥 {t("dl.downloadPdf")}</Text>}
           </LinearGradient>
         </TouchableOpacity>
+
+        <Text style={styles.sectionLabel}>💳 {t("dl.keepsakeCard")}</Text>
+        <TouchableOpacity
+          style={[styles.saveBtn, { borderRadius: 14, marginBottom: 12 }]}
+          onPress={async () => {
+            setDownloadingPdf("keepsakecard");
+            try {
+              const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=keepsakecard`;
+              await Linking.openURL(url);
+            } catch {
+              Alert.alert(t("app.error"), "Could not download PDF.");
+            } finally {
+              setDownloadingPdf(null);
+            }
+          }}
+          disabled={!!downloadingPdf}
+        >
+          <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={[styles.saveBtnGrad, { borderRadius: 14 }]}>
+            {downloadingPdf === "keepsakecard" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>📥 {t("dl.downloadPdf")}</Text>}
+          </LinearGradient>
+        </TouchableOpacity>
       </View>
 
       {/* ═══════════════════ CERTIFICATE ═══════════════════ */}

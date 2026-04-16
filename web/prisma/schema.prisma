@@ -63,13 +63,16 @@ model Registration {
   packageType            String // standard, constellation, binary
   certificateDesign      String    @default("classic") // classic, modern, romantic, cosmic
   certificateFrame       String    @default("none") // none, elegance, celestial, nebula, aurora, stardust
-  certificateBg          String    @default("default") // default, bg1, bg2, bg3, bg4, bg5, bg6
+  certificateBg          String    @default("default") // default, bg1, bg2, bg3, bg4, bg5, bg6, premium
   certificateOrientation String    @default("portrait") // portrait, landscape
+  starMapBg              String    @default("default") // default, cosmic, ocean
+  starMapFrame           String    @default("none") // none, elegance, celestial, nebula, aurora, stardust
   deliveryType           String    @default("giftbox") // digital, giftbox
   // Order
   price                  Float
   currency               String    @default("USD")
   paymentIntentId        String?   @unique
+  paymentMethod          String?   // flouci, binance, virement, stripe, cod
   paymentStatus          String    @default("pending") // pending, paid, refunded
   orderStatus            String    @default("processing") // processing, shipped, delivered
   // Delivery

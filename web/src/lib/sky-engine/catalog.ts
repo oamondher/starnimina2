@@ -190,7 +190,7 @@ export function buildStarCatalog(limitMag: number = 7.0): StarCatalogData {
 
     // Size: brighter = bigger, with a log scale
     const flux = Math.pow(10, -0.4 * (mag + 1.5));
-    sizes[i] = Math.max(1.0, Math.min(28, Math.sqrt(flux) * 80));
+    sizes[i] = Math.max(1.0, Math.min(16, Math.sqrt(flux) * 48));
 
     magnitudes[i] = mag;
     bvIndices[i] = bv;
@@ -240,7 +240,7 @@ export async function fetchAndBuildCatalog(
         colors[i * 3 + 1] = g;
         colors[i * 3 + 2] = b;
         const flux = Math.pow(10, -0.4 * (mag + 1.5));
-        sizes[i] = Math.max(1.0, Math.min(28, Math.sqrt(flux) * 80));
+        sizes[i] = Math.max(1.0, Math.min(16, Math.sqrt(flux) * 48));
         magnitudes[i] = mag;
         bvIndices[i] = bv;
       }

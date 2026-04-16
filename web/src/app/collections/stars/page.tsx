@@ -86,20 +86,32 @@ function ProductCard({
       )}
 
       {/* Image area */}
-      <div className="relative pt-12 pb-6 px-8 flex justify-center">
+      <div className="relative pt-14 pb-8 px-8 flex justify-center">
         <div className="relative">
+          {/* Outer glow */}
           <div className={cn(
-            "absolute -inset-6 rounded-full blur-3xl opacity-30",
-            isPopular ? "bg-yellow-400/20" : isPremium ? "bg-purple-400/20" : "bg-blue-400/15"
+            "absolute -inset-8 rounded-3xl blur-3xl opacity-40",
+            isPopular ? "bg-yellow-400/25" : isPremium ? "bg-purple-400/25" : "bg-blue-400/20"
           )} />
-          <div className="relative w-24 h-24">
-            <Image
-              src={pkg.image}
-              alt={pkg.name}
-              fill
-              className="object-cover rounded-full"
-              sizes="96px"
-            />
+          {/* Frame */}
+          <div className={cn(
+            "relative w-44 h-44 rounded-2xl p-[3px]",
+            "bg-gradient-to-b",
+            isPopular
+              ? "from-yellow-400/60 via-yellow-400/25 to-amber-400/10 shadow-[0_0_30px_rgba(251,191,36,0.25)]"
+              : isPremium
+              ? "from-purple-400/60 via-purple-400/25 to-violet-400/10 shadow-[0_0_30px_rgba(168,85,247,0.25)]"
+              : "from-blue-400/50 via-blue-400/20 to-cyan-400/10 shadow-[0_0_30px_rgba(96,165,250,0.2)]"
+          )}>
+            <div className="relative w-full h-full rounded-[13px] overflow-hidden bg-[#0c0c24]">
+              <Image
+                src={pkg.image}
+                alt={pkg.name}
+                fill
+                className="object-cover"
+                sizes="176px"
+              />
+            </div>
           </div>
         </div>
       </div>

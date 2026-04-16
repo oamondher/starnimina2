@@ -20,6 +20,59 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.error": "Erreur",
     "app.ok": "OK",
 
+    // ── Tabs ──
+    "tab.home": "Accueil",
+    "tab.lookup": "Recherche",
+    "tab.sky": "Ciel",
+    "tab.stars": "Mes Étoiles",
+    "tab.about": "À propos",
+
+    // ── About menu ──
+    "about.facts": "Faits & Guide Étoiles",
+    "about.lang": "Changer la Langue",
+    "about.contact": "Nous Contacter",
+    "about.terms": "Conditions d'utilisation",
+    "about.privacy": "Politique de confidentialité",
+    "about.universe": "L'univers en chiffres",
+    "about.stars": "Étoiles estimées",
+    "about.constellations": "Constellations",
+    "about.starFacts": "Faits étoiles",
+    "about.gift": "Offrir une Étoile",
+    "about.giftDesc": "Visitez starnomina.tn pour offrir une étoile unique",
+    "about.madeIn": "Fait avec ❤️ en Tunisie",
+    "about.registry": "Registre International d'Étoiles",
+    "about.currentLang": "Français",
+
+    // ── Home ──
+    "home.welcome": "Découvrez votre étoile dans le cosmos ✦",
+    "home.searchPlaceholder": "Entrez votre code d'étoile…",
+    "home.dailyFact": "✨ Le saviez-vous ?",
+    "home.quickActions": "Actions rapides",
+    "home.constellations": "Constellations",
+    "home.seeAll": "Voir tout",
+
+    // ── Sky ──
+    "sky.searchPlaceholder": "Rechercher une étoile…",
+    "sky.mapTitle": "🌌 Carte du Ciel Interactive",
+    "sky.mapDesc": "Touchez et faites glisser pour explorer. Pincez pour zoomer.",
+    "sky.findStar": "Trouver Mon Étoile",
+    "sky.openMap": "Ouvrir la Carte du Ciel",
+    "nav.home": "Accueil",
+    "nav.sky": "Ciel",
+    "nav.downloads": "Télécharger",
+    "nav.menu": "Menu",
+
+    // ── Stars ──
+    "stars.title": "Mes Étoiles",
+    "stars.empty": "Aucune étoile sauvegardée",
+    "stars.emptyDesc": "Recherchez votre étoile pour la retrouver ici",
+    "stars.findStar": "Trouver Mon Étoile",
+
+    // ── Downloads ──
+    "dl.subtitle": "Téléchargez vos documents officiels pour {name}",
+    "dl.pdfSection": "Documents PDF",
+    "dl.failed": "Téléchargement échoué",
+
     // ── Splash ──
     "splash.caption1": "Chaque étoile a une histoire…",
     "splash.caption2": "La vôtre vous attend dans le ciel.",
@@ -145,6 +198,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "dl.saved": "Sauvegardé dans la galerie !",
     "dl.realCert": "📄 Certificat Officiel (PDF)",
     "dl.realMap": "🗺️ Carte du Ciel (PDF)",
+    "dl.keepsakeCard": "💳 Carte Souvenir (PDF)",
     "dl.downloadPdf": "Télécharger le PDF",
 
     // ── Star Facts ──
@@ -173,6 +227,59 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.back": "Back",
     "app.error": "Error",
     "app.ok": "OK",
+
+    // ── Tabs ──
+    "tab.home": "Home",
+    "tab.lookup": "Search",
+    "tab.sky": "Sky",
+    "tab.stars": "My Stars",
+    "tab.about": "About",
+
+    // ── About menu ──
+    "about.facts": "Star Facts & Guide",
+    "about.lang": "Change Language",
+    "about.contact": "Contact Us",
+    "about.terms": "Terms of Service",
+    "about.privacy": "Privacy Policy",
+    "about.universe": "The Universe in Numbers",
+    "about.stars": "Estimated Stars",
+    "about.constellations": "Constellations",
+    "about.starFacts": "Star Facts",
+    "about.gift": "Gift a Star",
+    "about.giftDesc": "Visit starnomina.tn to gift a unique star",
+    "about.madeIn": "Made with ❤️ in Tunisia",
+    "about.registry": "International Star Registry",
+    "about.currentLang": "English",
+
+    // ── Home ──
+    "home.welcome": "Discover your star in the cosmos ✦",
+    "home.searchPlaceholder": "Enter your star code…",
+    "home.dailyFact": "✨ Did you know?",
+    "home.quickActions": "Quick Actions",
+    "home.constellations": "Constellations",
+    "home.seeAll": "See All",
+
+    // ── Sky ──
+    "sky.searchPlaceholder": "Search for a star…",
+    "sky.mapTitle": "🌌 Interactive Sky Map",
+    "sky.mapDesc": "Touch and drag to explore. Pinch to zoom.",
+    "sky.findStar": "Find My Star",
+    "sky.openMap": "Open Sky Map",
+    "nav.home": "Home",
+    "nav.sky": "Sky",
+    "nav.downloads": "Download",
+    "nav.menu": "Menu",
+
+    // ── Stars ──
+    "stars.title": "My Stars",
+    "stars.empty": "No saved stars",
+    "stars.emptyDesc": "Search for your star to find it here",
+    "stars.findStar": "Find My Star",
+
+    // ── Downloads ──
+    "dl.subtitle": "Download your official documents for {name}",
+    "dl.pdfSection": "PDF Documents",
+    "dl.failed": "Download failed",
 
     "splash.caption1": "Every star has a story…",
     "splash.caption2": "Yours is waiting in the sky.",
@@ -292,6 +399,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "dl.saved": "Saved to gallery!",
     "dl.realCert": "📄 Official Certificate (PDF)",
     "dl.realMap": "🗺️ Star Map (PDF)",
+    "dl.keepsakeCard": "💳 Keepsake Card (PDF)",
     "dl.downloadPdf": "Download PDF",
 
     "facts.title": "💡 Did You Know?",
@@ -317,10 +425,63 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.error": "خطأ",
     "app.ok": "حسناً",
 
-    "splash.caption1": "كل نجمة لها قصة…",
-    "splash.caption2": "نجمتك تنتظرك في السماء.",
-    "splash.caption3": "هدية تتألق إلى الأبد.",
-    "splash.button": "استكشف النجوم",
+    // ── Tabs ──
+    "tab.home": "الرئيسية",
+    "tab.lookup": "بحث",
+    "tab.sky": "السماء",
+    "tab.stars": "نجومي",
+    "tab.about": "حول",
+
+    // ── About menu ──
+    "about.facts": "حقائق و دليل النجوم",
+    "about.lang": "تغيير اللغة",
+    "about.contact": "اتصل بنا",
+    "about.terms": "شروط الاستخدام",
+    "about.privacy": "سياسة الخصوصية",
+    "about.universe": "الكون بالأرقام",
+    "about.stars": "نجوم تقديرية",
+    "about.constellations": "أبراج",
+    "about.starFacts": "حقائق النجوم",
+    "about.gift": "أهدِ نجمة",
+    "about.giftDesc": "زُر starnomina.tn لإهداء نجمة فريدة",
+    "about.madeIn": "صُنع بـ ❤️ في تونس",
+    "about.registry": "السجل الدولي للنجوم",
+    "about.currentLang": "العربية",
+
+    // ── Home ──
+    "home.welcome": "اكتشف نجمتك في الكون ✦",
+    "home.searchPlaceholder": "أدخل رمز نجمتك…",
+    "home.dailyFact": "✨ هل تعلم؟",
+    "home.quickActions": "إجراءات سريعة",
+    "home.constellations": "الأبراج",
+    "home.seeAll": "عرض الكل",
+
+    // ── Sky ──
+    "sky.searchPlaceholder": "ابحث عن نجمة…",
+    "sky.mapTitle": "🌌 خريطة السماء التفاعلية",
+    "sky.mapDesc": "المس واسحب للاستكشاف. اقرص للتكبير.",
+    "sky.findStar": "ابحث عن نجمتي",
+    "sky.openMap": "فتح خريطة السماء",
+    "nav.home": "الرئيسية",
+    "nav.sky": "السماء",
+    "nav.downloads": "تحميل",
+    "nav.menu": "القائمة",
+
+    // ── Stars ──
+    "stars.title": "نجومي",
+    "stars.empty": "لا توجد نجوم محفوظة",
+    "stars.emptyDesc": "ابحث عن نجمتك للعثور عليها هنا",
+    "stars.findStar": "ابحث عن نجمتي",
+
+    // ── Downloads ──
+    "dl.subtitle": "حمّل مستنداتك الرسمية لـ {name}",
+    "dl.pdfSection": "مستندات PDF",
+    "dl.failed": "فشل التحميل",
+
+    "splash.caption1": "كل نجمة تحمل سرًّا… وسرُّك ينتظرك",
+    "splash.caption2": "في السماء، اسمك محفور بين النجوم",
+    "splash.caption3": "هدية من نور لا ينطفئ أبدًا",
+    "splash.button": "✦  استكشف النجوم",
 
     "find.title": "ابحث عن نجمتك",
     "find.subtitle": "أدخل رمز التسجيل لاكتشاف نجمتك في الكون",
@@ -435,6 +596,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "dl.saved": "تم الحفظ في المعرض!",
     "dl.realCert": "📄 الشهادة الرسمية (PDF)",
     "dl.realMap": "🗺️ خريطة النجوم (PDF)",
+    "dl.keepsakeCard": "💳 بطاقة تذكارية (PDF)",
     "dl.downloadPdf": "تحميل PDF",
 
     "facts.title": "💡 هل تعلم؟",

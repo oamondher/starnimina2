@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { generateRegistrationCode } from "@/lib/utils";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from "@/lib/email";
 import Stripe from "stripe";
 
 const stripeKey = process.env.STRIPE_SECRET_KEY;
@@ -134,6 +134,14 @@ export async function POST(req: NextRequest) {
         if (regWithStar) {
           await sendOrderConfirmationEmail(regWithStar as never);
           console.log(`✅ Confirmation email sent to ${buyerEmail}`);
+
+          // Notify admin of new order
+          try {
+            await sendAdminNewOrderEmail(regWithStar as never);
+            console.log(`✅ Admin notification sent for order ${registration.registrationCode}`);
+          } catch (adminErr) {
+            console.error(`❌ Failed to send admin notification:`, adminErr);
+          }
         }
       } catch (err) {
         console.error(`❌ Failed to send confirmation email to ${buyerEmail}:`, err);
@@ -173,4 +181,40 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({ registration });
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { registrationCode, paymentMethod } = body;
+
+    if (!registrationCode || !paymentMethod) {
+      return NextResponse.json({ error: "registrationCode and paymentMethod required" }, { status: 400 });
+    }
+
+    const allowed = ["flouci", "binance", "virement", "stripe", "cod"];
+    if (!allowed.includes(paymentMethod)) {
+      return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
+    }
+
+    const registration = await prisma.registration.findUnique({
+      where: { registrationCode },
+    });
+    if (!registration) {
+      return NextResponse.json({ error: "Registration not found" }, { status: 404 });
+    }
+
+    await prisma.registration.update({
+      where: { registrationCode },
+      data: {
+        paymentMethod,
+        paymentStatus: paymentMethod === "virement" ? "pending" : "pending",
+      },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+  }
 }

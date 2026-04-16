@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import Logo from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
 
 /* ── SVG social icons ── */
@@ -65,23 +64,23 @@ export default function Footer() {
 
   return (
     <footer
-      className="relative z-10 border-t border-yellow-400/10 bg-gradient-to-b from-[#060612]/95 via-[#080818]/98 to-[#040410] backdrop-blur-md mt-8"
+      className="relative z-10 border-t border-[var(--gold-start)]/[0.08] bg-gradient-to-b from-[#060B18]/95 via-[#080c1e]/98 to-[#040410] backdrop-blur-xl mt-8"
       dir={dir}
     >
       {/* ── Decorative top border glow ── */}
-      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-yellow-400/30 to-transparent" />
-      <div className="absolute top-0 inset-x-0 h-8 bg-gradient-to-b from-yellow-400/[0.03] to-transparent pointer-events-none" />
+      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[var(--gold-start)]/30 to-transparent" />
+      <div className="absolute top-0 inset-x-0 h-12 bg-gradient-to-b from-[var(--gold-start)]/[0.03] to-transparent pointer-events-none" />
 
       <div className="max-w-6xl mx-auto px-4 pt-16 pb-8">
         {/* ── Main grid ── */}
         <div className="grid md:grid-cols-5 gap-10 mb-14">
           {/* Brand + Social */}
           <div className="md:col-span-2 space-y-5">
-            <Link href="/" className="flex items-center gap-3 group">
-              <img src="/media/logo4you.png" alt="Star4you" className="h-9 w-auto" />
-              <span className="text-xl font-bold bg-gradient-to-r from-yellow-200 to-yellow-400 bg-clip-text text-transparent group-hover:from-yellow-300 group-hover:to-yellow-500 transition-all">
-                Star4you
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <span className="text-xl font-bold tracking-tight">
+                <span className="text-gold">Star</span><span className="text-white/90">4you</span>
               </span>
+              <span className="inline-flex items-center bg-[var(--gold-start)]/10 border border-[var(--gold-start)]/20 rounded-full px-2 py-0.5 text-[8px] font-bold text-[var(--gold-mid)] tracking-wider uppercase">TN</span>
             </Link>
             <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
               {t("footer.desc")}
@@ -100,7 +99,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.name}
-                    className={`w-10 h-10 rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-center text-gray-400 transition-all duration-300 ${social.hoverColor}`}
+                    className={`w-11 h-11 rounded-2xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl flex items-center justify-center text-gray-400 transition-all duration-300 hover:scale-110 ${social.hoverColor}`}
                   >
                     <social.icon className="w-[18px] h-[18px]" />
                   </a>
@@ -113,7 +112,7 @@ export default function Footer() {
               href="mailto:contact@starnomina.tn"
               className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-yellow-400 transition-colors group"
             >
-              <MailIcon className="w-4 h-4 group-hover:text-yellow-400 transition-colors" />
+              <MailIcon className="w-4 h-4 group-hover:text-[var(--gold-mid)] transition-colors" />
               {t("footer.email")}
             </a>
           </div>
@@ -126,10 +125,10 @@ export default function Footer() {
               {t("footer.info")}
             </h4>
             <ul className="space-y-2.5 text-sm text-gray-400">
-              <li><Link href="/about" className="hover:text-yellow-400 transition-colors">{t("footer.about")}</Link></li>
-              <li><Link href="/star-map" className="hover:text-yellow-400 transition-colors">{t("footer.starMap")}</Link></li>
-              <li><Link href="/lookup" className="hover:text-yellow-400 transition-colors">{t("footer.lookup")}</Link></li>
-              <li><Link href="/mobile" className="hover:text-yellow-400 transition-colors">{t("footer.mobile")}</Link></li>
+              <li><Link href="/about" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.about")}</Link></li>
+              <li><Link href="/star-map" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.starMap")}</Link></li>
+              <li><Link href="/lookup" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.lookup")}</Link></li>
+              <li><Link href="/mobile" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.mobile")}</Link></li>
             </ul>
           </div>
 
@@ -139,28 +138,28 @@ export default function Footer() {
               {t("footer.legal")}
             </h4>
             <ul className="space-y-2.5 text-sm text-gray-400">
-              <li><Link href="/privacy" className="hover:text-yellow-400 transition-colors">{t("footer.privacy")}</Link></li>
-              <li><Link href="/terms" className="hover:text-yellow-400 transition-colors">{t("footer.terms")}</Link></li>
-              <li><Link href="/refunds" className="hover:text-yellow-400 transition-colors">{t("footer.refunds")}</Link></li>
-              <li><Link href="/contact" className="hover:text-yellow-400 transition-colors">{t("footer.contact")}</Link></li>
+              <li><Link href="/privacy" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.privacy")}</Link></li>
+              <li><Link href="/terms" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.terms")}</Link></li>
+              <li><Link href="/refunds" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.refunds")}</Link></li>
+              <li><Link href="/contact" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.contact")}</Link></li>
             </ul>
           </div>
         </div>
 
         {/* ── Bottom bar ── */}
-        <div className="border-t border-white/[0.06] pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <p className="text-gray-500 text-sm">
+        <div className="border-t border-white/[0.04] pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <p className="text-gray-600 text-sm">
             © {new Date().getFullYear()} Star4you. {t("footer.rights")}
           </p>
 
           {/* Payment badges */}
           <div className="flex items-center gap-3 flex-wrap justify-center">
-            <span className="text-gray-500 text-xs">{t("footer.payments")}</span>
+            <span className="text-gray-600 text-xs">{t("footer.payments")}</span>
             <div className="flex items-center gap-2">
-              <span className="bg-white/[0.06] border border-white/10 text-white text-xs px-3 py-1.5 rounded-lg font-medium">Stripe</span>
-              <span className="bg-blue-600/15 border border-blue-500/20 text-blue-300 text-xs px-3 py-1.5 rounded-lg font-medium">Visa</span>
-              <span className="bg-orange-600/15 border border-orange-500/20 text-orange-300 text-xs px-3 py-1.5 rounded-lg font-medium">MC</span>
-              <span className="bg-blue-700/15 border border-blue-600/20 text-blue-300 text-xs px-3 py-1.5 rounded-lg font-medium">PayPal</span>
+              <span className="bg-white/[0.04] border border-white/[0.08] text-white/70 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">Stripe</span>
+              <span className="bg-blue-600/10 border border-blue-500/15 text-blue-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">Visa</span>
+              <span className="bg-orange-600/10 border border-orange-500/15 text-orange-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">MC</span>
+              <span className="bg-blue-700/10 border border-blue-600/15 text-blue-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">PayPal</span>
             </div>
           </div>
         </div>

@@ -51,7 +51,7 @@ function ProductShowcase({ t, isAr, lang }: { t: (k: string) => string; isAr: bo
 
       <div className="max-w-6xl mx-auto relative z-10">
         <div className="text-center mb-10">
-          <p className="text-yellow-400 text-xs font-semibold tracking-widest uppercase mb-2">{t("gallery.label")}</p>
+          <p className="text-[var(--gold-mid)] text-xs font-semibold tracking-widest uppercase mb-2">{t("gallery.label")}</p>
           <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-3`}>{t("gallery.title")}</h2>
           <p className="text-gray-400 text-sm max-w-lg mx-auto">{t("gallery.subtitle")}</p>
         </div>
@@ -89,17 +89,17 @@ function ProductShowcase({ t, isAr, lang }: { t: (k: string) => string; isAr: bo
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                     <div className="absolute bottom-0 left-0 right-0 p-3">
                       <div className="flex items-center gap-1.5 mb-1">
-                        <div className="w-1.5 h-1.5 rounded-full bg-yellow-400" />
-                        <span className="text-yellow-400 text-[10px] font-semibold uppercase tracking-wider">{item.occasion}</span>
+                        <div className="w-1.5 h-1.5 rounded-full bg-[var(--gold-mid)]" />
+                        <span className="text-[var(--gold-mid)] text-[10px] font-semibold uppercase tracking-wider">{item.occasion}</span>
                       </div>
                       <p className="text-white font-semibold text-xs">{t("gallery.orderedBy")} {item.name}</p>
                     </div>
                   </div>
                   {/* Frame corner accents */}
-                  <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-yellow-400/20 rounded-tl-lg" />
-                  <div className="absolute top-1 right-1 w-3 h-3 border-t border-r border-yellow-400/20 rounded-tr-lg" />
-                  <div className="absolute bottom-1 left-1 w-3 h-3 border-b border-l border-yellow-400/20 rounded-bl-lg" />
-                  <div className="absolute bottom-1 right-1 w-3 h-3 border-b border-r border-yellow-400/20 rounded-br-lg" />
+                  <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-[var(--gold-start)]/20 rounded-tl-lg" />
+                  <div className="absolute top-1 right-1 w-3 h-3 border-t border-r border-[var(--gold-start)]/20 rounded-tr-lg" />
+                  <div className="absolute bottom-1 left-1 w-3 h-3 border-b border-l border-[var(--gold-start)]/20 rounded-bl-lg" />
+                  <div className="absolute bottom-1 right-1 w-3 h-3 border-b border-r border-[var(--gold-start)]/20 rounded-br-lg" />
                 </div>
               </div>
             ))}
@@ -108,7 +108,7 @@ function ProductShowcase({ t, isAr, lang }: { t: (k: string) => string; isAr: bo
 
         <div className="text-center mt-6">
           <Link href="/collections/stars"
-            className="group inline-flex items-center gap-2 text-yellow-400 hover:text-yellow-300 font-semibold text-xs transition-colors">
+            className="group inline-flex items-center gap-2 text-[var(--gold-mid)] hover:text-[var(--gold-end)] font-semibold text-xs transition-colors">
             {t("gallery.cta")}
             <ArrowRight className={`w-3 h-3 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
           </Link>
@@ -128,7 +128,7 @@ export default function Home() {
   const isAr = lang === "ar";
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden" dir={dir}>
+    <div className="relative min-h-screen overflow-x-hidden vignette" dir={dir}>
       <StarField />
       <PromoBanner />
       <Navbar />
@@ -144,9 +144,9 @@ export default function Home() {
             <source src="/media/hero-new.mp4" type="video/mp4" />
           </video>
           {/* Cinematic gradient overlays — deep dark vignette */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#060612]/70 via-[#060612]/20 to-[#060612]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#060612] via-transparent to-transparent opacity-80" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#060612]/50 via-transparent to-[#060612]/50" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#060B18]/70 via-[#060B18]/20 to-[#060B18]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#060B18] via-transparent to-transparent opacity-80" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#060B18]/50 via-transparent to-[#060B18]/50" />
           {/* Cinematic warm light from center */}
           <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px]"
             style={{ background: "radial-gradient(circle, rgba(251,191,36,0.05) 0%, rgba(99,102,241,0.03) 30%, transparent 60%)" }} />
@@ -157,7 +157,7 @@ export default function Home() {
           {[...Array(6)].map((_, i) => (
             <div
               key={i}
-              className="absolute w-1 h-1 rounded-full bg-yellow-400/60 sparkle-particle"
+              className="absolute w-1 h-1 rounded-full bg-[var(--gold-mid)]/60 sparkle-particle"
               style={{
                 left: `${15 + i * 14}%`,
                 top: `${20 + (i % 3) * 25}%`,
@@ -184,10 +184,10 @@ export default function Home() {
                 <span className="block mt-2 relative font-[family-name:var(--font-arabic)]">
                   قدّم{" "}
                   <span className="relative inline-block">
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
+                    <span className="text-gold etoile-glow">
                       نجمة.
                     </span>
-                    <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
+                    <span className="absolute -inset-2 bg-[var(--gold-mid)]/20 rounded-full blur-xl -z-10 animate-pulse" />
                   </span>
                 </span>
               </>
@@ -197,10 +197,10 @@ export default function Home() {
                 <span className="block mt-2 relative">
                   give a{" "}
                   <span className="relative inline-block">
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
+                    <span className="text-gold etoile-glow">
                       star.
                     </span>
-                    <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
+                    <span className="absolute -inset-2 bg-[var(--gold-mid)]/20 rounded-full blur-xl -z-10 animate-pulse" />
                   </span>
                 </span>
               </>
@@ -210,10 +210,10 @@ export default function Home() {
                 <span className="block mt-2 relative">
                   offrez une{" "}
                   <span className="relative inline-block">
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-400 etoile-glow">
+                    <span className="text-gold etoile-glow">
                       étoile.
                     </span>
-                    <span className="absolute -inset-2 bg-yellow-400/20 rounded-full blur-xl -z-10 animate-pulse" />
+                    <span className="absolute -inset-2 bg-[var(--gold-mid)]/20 rounded-full blur-xl -z-10 animate-pulse" />
                   </span>
                 </span>
               </>
@@ -225,7 +225,7 @@ export default function Home() {
             initial={{ scaleX: 0, opacity: 0 }}
             animate={{ scaleX: 1, opacity: 1 }}
             transition={{ duration: 1.5, delay: 1.2, ease: "easeOut" }}
-            className="mx-auto mb-8 h-[1px] w-48 sm:w-64 bg-gradient-to-r from-transparent via-yellow-400/60 to-transparent origin-center"
+            className="mx-auto mb-8 h-[1px] w-48 sm:w-64 bg-gradient-to-r from-transparent via-[var(--gold-mid)]/60 to-transparent origin-center"
           />
 
           {/* Subtitle — clean sans-serif, delayed fade */}
@@ -246,7 +246,7 @@ export default function Home() {
             className="flex justify-center"
           >
             <Link href="/collections/stars"
-              className="group relative inline-flex items-center justify-center gap-3 bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-black font-semibold px-10 py-4 rounded-full text-base sm:text-lg overflow-hidden transition-all duration-500 hover:shadow-[0_0_60px_rgba(251,191,36,0.4)] hover:scale-[1.03] active:scale-[0.97]">
+              className="btn-luxury text-base px-10 py-4">
               {/* Shimmer sweep on hover */}
               <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
               <span className="relative flex items-center gap-2">
@@ -280,7 +280,7 @@ export default function Home() {
             {[
               { icon: Truck, title: t("trust.codTitle"), desc: t("trust.codDesc"), color: "text-emerald-400" },
               { icon: Timer, title: t("trust.deliveryTitle"), desc: t("trust.deliveryDesc"), color: "text-blue-400" },
-              { icon: ShieldCheck, title: t("trust.guaranteeTitle"), desc: t("trust.guaranteeDesc"), color: "text-yellow-400" },
+              { icon: ShieldCheck, title: t("trust.guaranteeTitle"), desc: t("trust.guaranteeDesc"), color: "text-[var(--gold-mid)]" },
               { icon: Phone, title: t("trust.supportTitle"), desc: t("trust.supportDesc"), color: "text-purple-400" },
             ].map((item) => (
               <div key={item.title} className="flex gap-3 items-start p-3 rounded-xl">
@@ -311,7 +311,7 @@ export default function Home() {
               viewport={{ once: true }}
               transition={{ duration: 0.7 }}
             >
-              <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("emotion.label")}</p>
+              <p className="text-[var(--gold-mid)] text-sm font-semibold tracking-widest uppercase mb-3">{t("emotion.label")}</p>
               <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-4xl font-bold mb-5 leading-tight`}>
                 {t("emotion.title")}
               </h2>
@@ -339,7 +339,7 @@ export default function Home() {
                 ))}
               </div>
               <Link href="/collections/stars"
-                className="group inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-base hover:shadow-[0_0_50px_rgba(251,191,36,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all">
+                className="btn-luxury text-base px-8 py-3.5">
                 {t("emotion.cta")}
                 <ArrowRight className={`w-5 h-5 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
               </Link>
@@ -353,7 +353,7 @@ export default function Home() {
               transition={{ duration: 0.7, delay: 0.2 }}
               className="relative"
             >
-              <div className="absolute -inset-4 bg-gradient-to-b from-yellow-400/5 to-purple-400/5 rounded-3xl blur-2xl" />
+              <div className="absolute -inset-4 bg-gradient-to-b from-[var(--gold-start)]/5 to-purple-400/5 rounded-3xl blur-2xl" />
               <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/30">
                 <img
                   src="/media/gift-experience-full.jpeg"
@@ -364,7 +364,7 @@ export default function Home() {
                 <div className="absolute bottom-3 left-3 right-3 bg-black/80 backdrop-blur-md rounded-lg p-3 border border-white/10">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="text-yellow-400 font-bold text-xs">⭐ {lang === 'ar' ? 'تجربة الهدية الكاملة' : lang === 'fr' ? 'Expérience Cadeau Complète' : 'Complete Gift Experience'}</div>
+                      <div className="text-[var(--gold-mid)] font-bold text-xs">⭐ {lang === 'ar' ? 'تجربة الهدية الكاملة' : lang === 'fr' ? 'Expérience Cadeau Complète' : 'Complete Gift Experience'}</div>
                       <div className="text-gray-400 text-[10px] mt-0.5 truncate">{t("trust.codTitle")} · {t("trust.deliveryTitle")}</div>
                     </div>
                     <div className="text-right shrink-0">
@@ -387,14 +387,14 @@ export default function Home() {
       <section className="py-16 md:py-20 px-4 relative z-10">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-10">
-            <p className="text-yellow-400/80 text-xs font-semibold tracking-[0.25em] uppercase mb-3">{t("hiw.label")}</p>
+            <p className="text-[var(--gold-mid)]/80 text-xs font-semibold tracking-[0.25em] uppercase mb-3">{t("hiw.label")}</p>
             <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-3`}>{t("hiw.title")}</h2>
             <p className="text-gray-500 text-sm max-w-md mx-auto">{t("hiw.subtitle")}</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-4 md:gap-5">
             {[
-              { step: "01", icon: Star, title: t("hiw.step1.title"), desc: t("hiw.step1.desc"), gradient: "from-yellow-400/10 to-amber-400/5", border: "border-yellow-400/15", accent: "text-yellow-400", glow: "bg-yellow-400/10" },
+              { step: "01", icon: Star, title: t("hiw.step1.title"), desc: t("hiw.step1.desc"), gradient: "from-[var(--gold-start)]/10 to-amber-400/5", border: "border-[var(--gold-start)]/15", accent: "text-[var(--gold-mid)]", glow: "bg-[var(--gold-mid)]/10" },
               { step: "02", icon: Sparkles, title: t("hiw.step2.title"), desc: t("hiw.step2.desc"), gradient: "from-blue-400/10 to-indigo-400/5", border: "border-blue-400/15", accent: "text-blue-400", glow: "bg-blue-400/10" },
               { step: "03", icon: Eye, title: t("hiw.step3.title"), desc: t("hiw.step3.desc"), gradient: "from-purple-400/10 to-violet-400/5", border: "border-purple-400/15", accent: "text-purple-400", glow: "bg-purple-400/10" },
             ].map((item, i) => (
@@ -437,8 +437,8 @@ export default function Home() {
               { icon: Package, title: t("why.delivery.title") },
               { icon: Sparkles, title: t("why.ar.title") },
             ].map((item) => (
-              <div key={item.title} className="flex items-center gap-2 bg-white/[0.03] rounded-xl p-3 border border-white/[0.06]">
-                <item.icon className="w-5 h-5 text-yellow-400 shrink-0" />
+              <div key={item.title} className="flex items-center gap-2 glass-panel rounded-2xl p-3.5">
+                <item.icon className="w-5 h-5 text-[var(--gold-mid)] shrink-0" />
                 <span className="text-white text-xs md:text-sm font-medium leading-tight">{item.title}</span>
               </div>
             ))}
@@ -453,7 +453,7 @@ export default function Home() {
       {/* ═══════════ PACKAGES ═══════════ */}
       <section id="packages" className="py-10 md:py-14 px-4 relative z-10">
         <div className="max-w-6xl mx-auto">
-          <p className="text-center text-yellow-400 text-xs font-semibold tracking-widest uppercase mb-2">{t("pkg.label")}</p>
+          <p className="text-center text-[var(--gold-mid)] text-xs font-semibold tracking-widest uppercase mb-2">{t("pkg.label")}</p>
           <h2 className={`text-center ${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-6`}>{t("pkg.title")}</h2>
 
           <div className="grid md:grid-cols-3 gap-5">
@@ -476,7 +476,7 @@ export default function Home() {
       <section className="py-16 md:py-20 px-4 relative z-10">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
-            <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("incl.label")}</p>
+            <p className="text-[var(--gold-mid)] text-sm font-semibold tracking-widest uppercase mb-3">{t("incl.label")}</p>
             <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-4`}>{t("incl.title")}</h2>
           </div>
 
@@ -489,7 +489,7 @@ export default function Home() {
             ].map((item, i) => (
               <div
                 key={item.title}
-                className="group bg-white/[0.03] rounded-2xl p-8 border border-white/[0.06] hover:border-white/15 transition-all text-center"
+                className="group luxury-card glass-panel rounded-3xl p-8 text-center"
               >
                 {item.image ? (
                   <div className="mb-5 group-hover:scale-105 transition-transform overflow-hidden rounded-xl">
@@ -517,10 +517,10 @@ export default function Home() {
         <div className="max-w-6xl mx-auto relative z-10">
           <div className="grid md:grid-cols-2 gap-10 items-center">
             <div>
-              <p className="text-yellow-400/80 text-xs font-semibold tracking-[0.25em] uppercase mb-3">{t("app.label")}</p>
+              <p className="text-[var(--gold-mid)]/80 text-xs font-semibold tracking-[0.25em] uppercase mb-3">{t("app.label")}</p>
               <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-5`}>
                 {t("app.title1")} <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-300">{t("app.title2")}</span>
+                <span className="text-gold">{t("app.title2")}</span>
               </h2>
               <div className="space-y-4">
                 {[
@@ -528,9 +528,9 @@ export default function Home() {
                   { icon: Smartphone, title: t("app.ar.title"), desc: t("app.ar.desc") },
                   { icon: Eye, title: t("app.explore.title"), desc: t("app.explore.desc") },
                 ].map((f) => (
-                  <div key={f.title} className="flex gap-4 p-4 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:border-white/15 transition-all group">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center">
-                      <f.icon className="w-5 h-5 text-yellow-400" />
+                  <div key={f.title} className="flex gap-4 p-4 rounded-2xl glass-panel group">
+                    <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-[var(--gold-mid)]/10 border border-[var(--gold-start)]/20 flex items-center justify-center">
+                      <f.icon className="w-5 h-5 text-[var(--gold-mid)]" />
                     </div>
                     <div>
                       <div className="font-semibold text-white mb-0.5">{f.title}</div>
@@ -595,10 +595,10 @@ export default function Home() {
       {/* ═══════════ SOCIAL PROOF STATS ═══════════ */}
       <section className="py-8 px-4 relative z-10">
         <div className="max-w-4xl mx-auto">
-          <div className="bg-gradient-to-r from-yellow-400/5 via-yellow-400/[0.08] to-yellow-400/5 border border-yellow-400/10 rounded-2xl p-8">
+          <div className="glass-panel rounded-3xl p-8 border-[var(--gold-start)]/10">
             <div className="grid grid-cols-3 gap-6 text-center">
               <div>
-                <div className="text-2xl md:text-3xl font-bold text-yellow-400">99.2%</div>
+                <div className="text-2xl md:text-3xl font-bold text-[var(--gold-mid)]">99.2%</div>
                 <div className="text-gray-400 text-xs mt-1 uppercase tracking-wider">{t("social.satisfactionRate")}</div>
               </div>
               <div>
@@ -618,7 +618,7 @@ export default function Home() {
       <section className="py-16 md:py-20 px-4 relative z-10">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("reviews.label")}</p>
+            <p className="text-[var(--gold-mid)] text-sm font-semibold tracking-widest uppercase mb-3">{t("reviews.label")}</p>
             <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-4`}>
               {t("reviews.title")}
             </h2>
@@ -638,7 +638,7 @@ export default function Home() {
       <section className="py-16 md:py-20 px-4 relative z-10">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-10">
-            <p className="text-yellow-400 text-sm font-semibold tracking-widest uppercase mb-3">{t("faq.label")}</p>
+            <p className="text-[var(--gold-mid)] text-sm font-semibold tracking-widest uppercase mb-3">{t("faq.label")}</p>
             <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold`}>{t("faq.title")}</h2>
           </div>
 
@@ -655,7 +655,7 @@ export default function Home() {
             ].map((faq, i) => (
               <details
                 key={i}
-                className="group bg-white/[0.03] border border-white/[0.06] rounded-xl overflow-hidden hover:border-white/15 transition-colors"
+                className="group glass-panel rounded-2xl overflow-hidden"
               >
                 <summary className="cursor-pointer p-5 font-semibold flex justify-between items-center list-none text-white">
                   {faq.q}

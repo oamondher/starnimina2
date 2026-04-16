@@ -282,8 +282,8 @@ export default function StarField() {
         if (sy < -20 || sy > H + 20) continue;
 
         const altitude = 1.0 - sy / H;
-        const scintStrength = 0.15 + (1.0 - altitude) * 0.35;
-        const twinkle = 1.0 - scintStrength * 0.5 * (1 + Math.sin(t * s.twinkleSpeed + s.twinklePhase));
+        const scintStrength = 0.2 + (1.0 - altitude) * 0.45;
+        const twinkle = 1.0 - scintStrength * 0.5 * (1 + Math.sin(t * s.twinkleSpeed * 1.2 + s.twinklePhase));
         const alpha = Math.min(1.0, s.flux * 0.8) * twinkle;
         if (alpha < 0.02) continue;
 
@@ -294,20 +294,22 @@ export default function StarField() {
         const radius = s.baseR * (0.85 + twinkle * 0.15);
 
         if (s.mag < 3.0) {
-          // Bright star: glow + gradient core
-          const glowR = radius * (5 + (3.0 - s.mag) * 2);
-          const glowA = fa * (0.08 + (3.0 - s.mag) * 0.02);
+          // Bright star: enhanced glow + gradient core (bigger = stronger glow)
+          const brightFactor = Math.max(0, 3.0 - s.mag);
+          const glowR = radius * (6 + brightFactor * 3);
+          const glowA = fa * (0.12 + brightFactor * 0.04);
           const gg = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR);
           gg.addColorStop(0, `rgba(${s.colorStr},${glowA})`);
-          gg.addColorStop(0.3, `rgba(${s.colorStr},${glowA * 0.4})`);
+          gg.addColorStop(0.2, `rgba(${s.colorStr},${glowA * 0.5})`);
+          gg.addColorStop(0.5, `rgba(${s.colorStr},${glowA * 0.15})`);
           gg.addColorStop(1, "transparent");
           ctx.fillStyle = gg;
           ctx.beginPath(); ctx.arc(sx, sy, glowR, 0, Math.PI * 2); ctx.fill();
 
           if (s.mag < 1.5) {
-            const spikeLen = radius * (12 + (1.5 - s.mag) * 8);
-            ctx.strokeStyle = `rgba(${s.colorStr},${fa * 0.2})`;
-            ctx.lineWidth = 0.6;
+            const spikeLen = radius * (15 + (1.5 - s.mag) * 10);
+            ctx.strokeStyle = `rgba(${s.colorStr},${fa * 0.25})`;
+            ctx.lineWidth = 0.7;
             for (let i = 0; i < 4; i++) {
               const ang = (i / 4) * Math.PI + 0.3;
               const cos = Math.cos(ang), sin = Math.sin(ang);
@@ -318,13 +320,13 @@ export default function StarField() {
             }
           }
 
-          const cg = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * 1.8);
+          const cg = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * 2.0);
           cg.addColorStop(0, `rgba(255,255,255,${fa})`);
-          cg.addColorStop(0.3, `rgba(${s.colorStr},${fa * 0.9})`);
-          cg.addColorStop(0.7, `rgba(${s.colorStr},${fa * 0.3})`);
+          cg.addColorStop(0.25, `rgba(${s.colorStr},${fa * 0.9})`);
+          cg.addColorStop(0.6, `rgba(${s.colorStr},${fa * 0.35})`);
           cg.addColorStop(1, "transparent");
           ctx.fillStyle = cg;
-          ctx.beginPath(); ctx.arc(sx, sy, radius * 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(sx, sy, radius * 2.0, 0, Math.PI * 2); ctx.fill();
         } else {
           // Faint star: simple circle (no gradient)
           ctx.fillStyle = `rgba(${s.colorStr},${fa})`;

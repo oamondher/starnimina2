@@ -23,4 +23,6 @@ export type {
 } from './types';
 export type { PlanetData, MoonData } from './astro';
 export { CONSTELLATIONS, buildConstellationLines } from './constellations';
+export { DSO_CATALOG, dsoColor, dsoSymbol } from './dso';
+export type { DSOEntry, DSOType } from './dso';
 

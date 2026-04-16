@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { generateCertificatePDF, generateStarMapPDF } from "@/lib/pdf";
+import { generateCertificatePDF, generateStarMapPDF, generateKeepsakeCardPDF } from "@/lib/pdf";
 
 /**
- * GET /api/documents?code=SR-2026-ABCDEF&type=certificate|starmap
+ * GET /api/documents?code=SR-2026-ABCDEF&type=certificate|starmap|keepsakecard
  *
  * Public but code-protected endpoint for downloading real PDFs.
  * Used by the mobile app so clients can download their documents
@@ -12,7 +12,7 @@ import { generateCertificatePDF, generateStarMapPDF } from "@/lib/pdf";
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code");
-  const type = searchParams.get("type"); // "certificate" or "starmap"
+  const type = searchParams.get("type"); // "certificate", "starmap", or "keepsakecard"
 
   if (!code || !type) {
     return NextResponse.json(
@@ -21,9 +21,9 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  if (!["certificate", "starmap"].includes(type)) {
+  if (!["certificate", "starmap", "keepsakecard"].includes(type)) {
     return NextResponse.json(
-      { error: "Invalid document type. Use 'certificate' or 'starmap'" },
+      { error: "Invalid document type. Use 'certificate', 'starmap', or 'keepsakecard'" },
       { status: 400 }
     );
   }
@@ -48,9 +48,12 @@ export async function GET(req: NextRequest) {
     if (type === "certificate") {
       pdfBuffer = await generateCertificatePDF(registration as never);
       filename = `Star4you-Certificate-${registration.registrationCode}.pdf`;
-    } else {
+    } else if (type === "starmap") {
       pdfBuffer = await generateStarMapPDF(registration as never);
       filename = `Star4you-StarMap-${registration.registrationCode}.pdf`;
+    } else {
+      pdfBuffer = await generateKeepsakeCardPDF(registration as never);
+      filename = `Star4you-KeepsakeCard-${registration.registrationCode}.pdf`;
     }
 
     const uint8 = new Uint8Array(pdfBuffer);

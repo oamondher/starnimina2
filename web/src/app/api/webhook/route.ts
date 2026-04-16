@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
-import { sendOrderConfirmationEmail } from "@/lib/email";
+import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from "@/lib/email";
 
 const stripeKey = process.env.STRIPE_SECRET_KEY;
 const stripe = stripeKey && !stripeKey.includes("placeholder")
@@ -42,6 +42,12 @@ export async function POST(req: NextRequest) {
         await sendOrderConfirmationEmail(registration as never);
       } catch (err) {
         console.error("Failed to send confirmation email:", err);
+      }
+      // Notify admin
+      try {
+        await sendAdminNewOrderEmail(registration as never);
+      } catch (err) {
+        console.error("Failed to send admin notification:", err);
       }
       // Certificate + star map PDFs will be sent later by the cron job
     }

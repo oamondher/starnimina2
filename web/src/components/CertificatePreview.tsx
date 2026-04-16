@@ -220,9 +220,25 @@ export default function CertificatePreview({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [bgImg, setBgImg] = useState<HTMLImageElement | null>(null);
   const [logoImg, setLogoImg] = useState<HTMLImageElement | null>(null);
+  const [cinzelLoaded, setCinzelLoaded] = useState(false);
+
+  const isPremiumBg = certBg.startsWith("premium");
+  const isNewPremium = isPremiumBg && certBg !== "premium";
 
   /* Resolve the actual bg image path */
   const bgSrc = getCertBgSrc(certBg);
+
+  /* Load Cinzel font for premium certificate */
+  useEffect(() => {
+    if (!isPremiumBg) return;
+    const font = new FontFace("Cinzel", "url(/fonts/Cinzel-Variable.ttf)");
+    font.load().then((loaded) => {
+      document.fonts.add(loaded);
+      setCinzelLoaded(true);
+    }).catch(() => {
+      setCinzelLoaded(true); // fallback to serif
+    });
+  }, [isPremiumBg]);
 
   /* Load background & logo images — reload when bgSrc changes */
   useEffect(() => {
@@ -321,8 +337,10 @@ export default function CertificatePreview({
      * ══════════════════════════════════════════════════════════ */
 
     /* ────── CERTIFICATE TITLE (top, elegant & restrained) ────── */
+    /* For premium bg: skip the certificate title entirely */
     let y = H * 0.065;
 
+    if (!isPremiumBg) {
     setShadow(10);
     ctx.textAlign = "center";
     ctx.font = `${W * 0.015}px 'Helvetica Neue', sans-serif`;
@@ -357,6 +375,17 @@ export default function CertificatePreview({
     ctx.fillText("INTERNATIONAL STAR REGISTRY", CX, y);
     ctx.letterSpacing = "0px";
     clearShadow();
+    } else {
+      // Premium: skip certificate title, start lower to align with the bg design
+      // premium3 & premium4 have a decorative line — push name further down
+      if (certBg === "premium3" || certBg === "premium4") {
+        y = H * 0.28;
+      } else if (certBg === "premium5" || certBg === "premium6" || certBg === "premium7") {
+        y = H * 0.26;
+      } else {
+        y = H * 0.22;
+      }
+    }
 
     /* ── breathing space + divider ── */
     y += H * 0.03;
@@ -365,37 +394,183 @@ export default function CertificatePreview({
     /* ══════════════════════════════════════════════════════════
      *   ⭐ STAR NAME — THE HERO ELEMENT
      *   Takes up the most visual space. Eye lands here instantly.
+     *   For PREMIUM: Cinzel font, uppercase, gold metallic gradient,
+     *   wide letter-spacing, outer glow (feuille d'or effect).
      * ══════════════════════════════════════════════════════════ */
     y += H * 0.055;
 
+    /**
+     * drawGoldLeafText — Premium Cinzel gold-leaf text with outer glow.
+     * Simulates metallic gold leaf printing on dark galactic background.
+     */
+    const drawGoldLeafText = (text: string, cx: number, ty: number, fontSize: number, charSpacing?: number) => {
+      const upper = text.toUpperCase();
+      const spacing = charSpacing ?? fontSize * 0.35;
+      const cinzelFont = `bold ${fontSize}px Cinzel, 'Playfair Display', Georgia, serif`;
+
+      // Outer glow layers (subtle golden luminosity)
+      const glowLayers = [
+        { offset: 6, alpha: 0.08, color: "#CFAE5D" },
+        { offset: 4, alpha: 0.12, color: "#E2C97E" },
+        { offset: 2, alpha: 0.15, color: "#F5E6A8" },
+      ];
+
+      ctx.textAlign = "center";
+      for (const layer of glowLayers) {
+        ctx.save();
+        ctx.font = cinzelFont;
+        ctx.fillStyle = hex2rgba(layer.color, layer.alpha);
+        ctx.letterSpacing = `${spacing}px`;
+        ctx.shadowColor = hex2rgba(layer.color, layer.alpha * 2);
+        ctx.shadowBlur = layer.offset * 4;
+        ctx.fillText(upper, cx, ty);
+        ctx.restore();
+      }
+
+      // Main text: deep gold base
+      ctx.save();
+      ctx.font = cinzelFont;
+      ctx.fillStyle = "#CFAE5D";
+      ctx.letterSpacing = `${spacing}px`;
+      ctx.shadowColor = "rgba(207,174,93,0.4)";
+      ctx.shadowBlur = 8;
+      ctx.fillText(upper, cx, ty);
+      ctx.restore();
+
+      // Light gold highlight: clip top half for gradient simulation
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, ty - fontSize, W, fontSize * 0.55);
+      ctx.clip();
+      ctx.font = cinzelFont;
+      ctx.fillStyle = hex2rgba("#F5E6A8", 0.6);
+      ctx.letterSpacing = `${spacing}px`;
+      ctx.textAlign = "center";
+      ctx.fillText(upper, cx, ty);
+      ctx.restore();
+    };
+
+    /**
+     * drawWhiteRoyalText — Premium platinum engraved text.
+     * Soft platinum-white with bluish tint, embossed/engraved look,
+     * polished metal glow, micro highlights, frosted glass shimmer.
+     */
+    const drawWhiteRoyalText = (text: string, cx: number, ty: number, fontSize: number, charSpacing?: number) => {
+      const upper = text.toUpperCase();
+      const spacing = charSpacing ?? fontSize * 0.35;
+      const cinzelFont = `bold ${fontSize}px Cinzel, 'Playfair Display', Georgia, serif`;
+
+      // Layer 1: Deep shadow underneath for engraved/carved depth
+      ctx.save();
+      ctx.font = cinzelFont;
+      ctx.fillStyle = "rgba(10,12,20,0.6)";
+      ctx.letterSpacing = `${spacing}px`;
+      ctx.textAlign = "center";
+      ctx.fillText(upper, cx, ty + fontSize * 0.04);
+      ctx.restore();
+
+      // Layer 2: Outer platinum glow — polished metal luminosity
+      const glowLayers = [
+        { offset: 10, alpha: 0.06, color: "#A0B0C8" },   // cool blue outer haze
+        { offset: 7,  alpha: 0.09, color: "#B8C8E0" },   // platinum blue mid
+        { offset: 4,  alpha: 0.14, color: "#D0DCF0" },   // light platinum
+        { offset: 2,  alpha: 0.20, color: "#E4ECF8" },   // near-white frost
+      ];
+
+      ctx.textAlign = "center";
+      for (const layer of glowLayers) {
+        ctx.save();
+        ctx.font = cinzelFont;
+        ctx.fillStyle = hex2rgba(layer.color, layer.alpha);
+        ctx.letterSpacing = `${spacing}px`;
+        ctx.shadowColor = hex2rgba(layer.color, layer.alpha * 2.5);
+        ctx.shadowBlur = layer.offset * 3.5;
+        ctx.fillText(upper, cx, ty);
+        ctx.restore();
+      }
+
+      // Layer 3: Main text — platinum white with cool blue tint
+      ctx.save();
+      ctx.font = cinzelFont;
+      ctx.letterSpacing = `${spacing}px`;
+      ctx.textAlign = "center";
+      // Create vertical gradient: bright platinum top → softer blue-grey bottom (emboss)
+      const mainGrad = ctx.createLinearGradient(0, ty - fontSize, 0, ty + fontSize * 0.15);
+      mainGrad.addColorStop(0, "#F4F6FC");     // bright platinum top
+      mainGrad.addColorStop(0.35, "#E8EDF8");  // soft platinum
+      mainGrad.addColorStop(0.6, "#D4DCF0");   // cooler midtone
+      mainGrad.addColorStop(1, "#B8C4DA");     // blue-grey shadow at bottom
+      ctx.fillStyle = mainGrad;
+      ctx.shadowColor = "rgba(200,215,240,0.45)";
+      ctx.shadowBlur = 12;
+      ctx.fillText(upper, cx, ty);
+      ctx.restore();
+
+      // Layer 4: Top highlight — bright reflective stripe (polished metal catch light)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, ty - fontSize, W, fontSize * 0.38);
+      ctx.clip();
+      ctx.font = cinzelFont;
+      ctx.letterSpacing = `${spacing}px`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = hex2rgba("#FFFFFF", 0.55);
+      ctx.shadowColor = "rgba(230,240,255,0.5)";
+      ctx.shadowBlur = 6;
+      ctx.fillText(upper, cx, ty);
+      ctx.restore();
+
+      // Layer 5: Micro highlight edge — thin bright line at very top (glass refraction)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, ty - fontSize, W, fontSize * 0.15);
+      ctx.clip();
+      ctx.font = cinzelFont;
+      ctx.letterSpacing = `${spacing}px`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = hex2rgba("#FFFFFF", 0.3);
+      ctx.fillText(upper, cx, ty);
+      ctx.restore();
+
+      // Layer 6: Bottom edge light — subtle reflected glow from below (engraved bevel)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, ty - fontSize * 0.05, W, fontSize * 0.18);
+      ctx.clip();
+      ctx.font = cinzelFont;
+      ctx.letterSpacing = `${spacing}px`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = hex2rgba("#C8D4E8", 0.2);
+      ctx.fillText(upper, cx, ty);
+      ctx.restore();
+    };
+
     const isBinaryPreview = packageType === "binary" && secondStarName;
+
+    const drawPremiumText = isNewPremium ? drawWhiteRoyalText : drawGoldLeafText;
 
     if (isBinaryPreview) {
       const name1 = starName?.trim() || "Star One";
       const name2 = secondStarName?.trim() || "Star Two";
       const combinedLen = name1.length + name2.length;
-      let fontSize = W * 0.055;
-      if (combinedLen > 20) fontSize = W * 0.045;
-      if (combinedLen > 30) fontSize = W * 0.036;
+      let fontSize = isPremiumBg ? W * 0.045 : W * 0.042;
+      if (combinedLen > 20) fontSize = isPremiumBg ? W * 0.038 : W * 0.036;
+      if (combinedLen > 30) fontSize = isPremiumBg ? W * 0.030 : W * 0.030;
 
-      setShadow(30, hex2rgba(c.accent, 0.5));
-      ctx.font = `bold ${fontSize}px Georgia, 'Playfair Display', serif`;
-      ctx.fillStyle = c.accent;
-      ctx.fillText(name1, CX, y);
-      y += fontSize * 0.9;
-
+      drawPremiumText(name1, CX, y, fontSize);
+      y += fontSize * 1.2;
       ctx.font = `italic ${W * 0.022}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.accent, 0.5);
+      ctx.fillStyle = isNewPremium ? hex2rgba("#ffffff", 0.5) : hex2rgba("#d4a84c", 0.5);
+      ctx.textAlign = "center";
       ctx.fillText("&", CX, y);
       y += W * 0.032;
+      drawPremiumText(name2, CX, y, fontSize);
+      y += fontSize * 0.5;
 
-      ctx.font = `bold ${fontSize}px Georgia, 'Playfair Display', serif`;
-      ctx.fillStyle = c.accent;
-      ctx.fillText(name2, CX, y);
-      y += fontSize * 0.25;
-
+      if (!isPremiumBg) {
       clearShadow();
-      const maxNameW = Math.max(ctx.measureText(name1).width, ctx.measureText(name2).width);
+      ctx.font = `bold ${fontSize}px Cinzel, 'Playfair Display', Georgia, serif`;
+      const maxNameW = Math.max(ctx.measureText(name1.toUpperCase()).width, ctx.measureText(name2.toUpperCase()).width);
       const uW = Math.min(maxNameW * 1.2, W * 0.65);
       ctx.strokeStyle = hex2rgba(c.accent, 0.5); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(CX - uW / 2, y); ctx.lineTo(CX + uW / 2, y); ctx.stroke();
@@ -408,29 +583,30 @@ export default function CertificatePreview({
       ctx.letterSpacing = "4px";
       ctx.fillText("BINARY STAR SYSTEM", CX, y);
       ctx.letterSpacing = "0px";
+      }
     } else {
       const name = starName?.trim() || "Your Star Name";
-      let fontSize = W * 0.072;
-      if (name.length > 10) fontSize = W * 0.062;
-      if (name.length > 16) fontSize = W * 0.050;
-      if (name.length > 24) fontSize = W * 0.038;
+      let fontSize = isPremiumBg ? W * 0.055 : W * 0.052;
+      if (name.length > 10) fontSize = isPremiumBg ? W * 0.048 : W * 0.045;
+      if (name.length > 16) fontSize = isPremiumBg ? W * 0.040 : W * 0.038;
+      if (name.length > 24) fontSize = isPremiumBg ? W * 0.032 : W * 0.030;
 
-      setShadow(30, hex2rgba(c.accent, 0.5));
-      ctx.font = `bold ${fontSize}px Georgia, 'Playfair Display', serif`;
-      ctx.fillStyle = c.accent;
-      ctx.fillText(name, CX, y);
+      drawPremiumText(name, CX, y, fontSize);
+      y += fontSize * 0.4;
 
+      if (!isPremiumBg) {
       clearShadow();
-      const nameW = Math.min(ctx.measureText(name).width * 1.1, W * 0.65);
-      y += fontSize * 0.15;
+      ctx.font = `bold ${fontSize}px Cinzel, 'Playfair Display', Georgia, serif`;
+      const nameW = Math.min(ctx.measureText(name.toUpperCase()).width * 1.1, W * 0.65);
       ctx.strokeStyle = hex2rgba(c.accent, 0.5); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(CX - nameW / 2, y); ctx.lineTo(CX + nameW / 2, y); ctx.stroke();
       ctx.strokeStyle = hex2rgba(c.accent, 0.2); ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.moveTo(CX - nameW / 2, y + 5); ctx.lineTo(CX + nameW / 2, y + 5); ctx.stroke();
+      }
     }
 
     /* ────── DEDICATION DATE — right after star name ────── */
-    if (dedicationDate) {
+    if (dedicationDate && !isPremiumBg) {
       y += H * 0.025;
       const d = new Date(dedicationDate);
       if (!isNaN(d.getTime())) {
@@ -494,25 +670,37 @@ export default function CertificatePreview({
       clearShadow();
     }
 
-    /* ────── EMOTIONAL DESCRIPTION ────── */
+    /* ────── EMOTIONAL DESCRIPTION + OCCASION ────── */
     y += H * 0.045;
     setShadow(6);
     ctx.font = `italic ${W * 0.015}px Georgia, 'Palatino Linotype', serif`;
     ctx.fillStyle = hex2rgba(c.text, 0.55);
-    ctx.fillText("This is to certify that the star designated in the", CX, y);
-    y += H * 0.020;
-    ctx.fillText("International Star Registry is hereby named as above.", CX, y);
+    ctx.textAlign = "center";
+
+    if (occasion) {
+      const phrase = occasionPhrase(occasion, dedicatedTo);
+      const certText = `This is to certify that the star named above has been duly registered in the International Star Registry — ${phrase}.`;
+      const certLines = wrapText(ctx, certText, W * 0.62);
+      for (const line of certLines) {
+        ctx.fillText(line, CX, y);
+        y += H * 0.020;
+      }
+    } else {
+      ctx.fillText("This is to certify that the star named above has been", CX, y);
+      y += H * 0.020;
+      ctx.fillText("duly registered in the International Star Registry.", CX, y);
+    }
     clearShadow();
 
     /* ── divider before data ── */
-    y += H * 0.035;
+    y += H * 0.020;
     drawDivider(ctx, CX, y, W * 0.40, c.accent);
 
     /* ══════════════════════════════════════════════════════════
      *   🔬 STAR DATA — small, subtle, refined
      *   Should NOT compete with the name for attention.
      * ══════════════════════════════════════════════════════════ */
-    y += H * 0.030;
+    y += H * 0.018;
 
     interface CoordRow { icon: string; label: string; value: string }
     const coordRows: CoordRow[] = star ? [
@@ -520,8 +708,8 @@ export default function CertificatePreview({
       { icon: "◎", label: "DECLINATION", value: decToDMS(star.dec) },
       { icon: "✦", label: "MAGNITUDE", value: star.mag.toFixed(2) },
       ...(star.dist ? [{ icon: "⬡", label: "DISTANCE", value: `${(star.dist * 3.26).toFixed(1)} ly` }] : []),
-      ...(star.spect ? [{ icon: "◈", label: "SPECTRAL TYPE", value: star.spect }] : []),
       ...(star.constellation ? [{ icon: "⟡", label: "CONSTELLATION", value: constellationFullName(star.constellation) }] : []),
+      ...(star.isBinary ? [{ icon: "◇", label: "SYSTEM", value: "Binary Star" }] : []),
     ] : [
       { icon: "⊕", label: "RIGHT ASCENSION", value: "— h  — m  — s" },
       { icon: "◎", label: "DECLINATION", value: "— °  — ′  — ″" },
@@ -542,7 +730,7 @@ export default function CertificatePreview({
     // Glass panel background
     ctx.save();
     ctx.shadowColor = hex2rgba(c.accent, 0.15); ctx.shadowBlur = 20;
-    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
     const borderR = 14;
     ctx.beginPath();
     ctx.moveTo(panelX + borderR, panelY);
@@ -611,14 +799,14 @@ export default function CertificatePreview({
       setShadow(3);
       ctx.textAlign = "left";
       ctx.font = `bold ${W * 0.007}px 'Helvetica Neue', sans-serif`;
-      ctx.fillStyle = hex2rgba(c.sub, 0.65);
+      ctx.fillStyle = hex2rgba(c.sub, 0.80);
       ctx.letterSpacing = "1.5px";
       ctx.fillText(row.label, cLabelX, coordY);
       ctx.letterSpacing = "0px";
 
       ctx.textAlign = "right";
       ctx.font = `bold ${W * 0.011}px 'Courier New', monospace`;
-      ctx.fillStyle = hex2rgba("#ffffff", 0.85);
+      ctx.fillStyle = hex2rgba("#ffffff", 0.95);
       ctx.shadowColor = hex2rgba(c.accent, 0.3); ctx.shadowBlur = 6;
       ctx.fillText(row.value, cValueX, coordY);
       clearShadow();
@@ -626,24 +814,37 @@ export default function CertificatePreview({
       coordY += rowH;
     }
 
-    y = panelY + panelH + H * 0.025;
+    y = panelY + panelH + H * 0.015;
 
     /* ── divider after data ── */
     drawDivider(ctx, CX, y, W * 0.35, c.accent, false);
 
     /* ────── PERSONAL MESSAGE — prominent monospace like registration code ────── */
-    y += H * 0.032;
+    y += H * 0.020;
 
     const msg = personalMessage?.trim();
     if (msg) {
       /* Message panel background */
-      const msgFontSize = W * 0.019;
-      ctx.font = `bold ${msgFontSize}px 'Courier New', monospace`;
-      const msgLines = wrapText(ctx, `\u201C ${msg} \u201D`, W * 0.58);
-      const msgLineH = H * 0.026;
-      const msgPanelPadY = H * 0.020;
-      const msgPanelH = msgPanelPadY * 2 + Math.min(msgLines.length, 8) * msgLineH;
       const msgPanelW = W * 0.68;
+      const msgPanelPadX = W * 0.03;
+      const msgInnerW = msgPanelW - msgPanelPadX * 2;
+      const msgPanelPadY = H * 0.020;
+      const maxMsgLines = 8;
+
+      // Auto-scale font: start large, shrink until it fits within maxMsgLines
+      let msgFontSize = W * 0.018;
+      let msgLineH = H * 0.024;
+      let msgLines: string[];
+      const quotedMsg = `\u201C ${msg} \u201D`;
+      do {
+        ctx.font = `bold ${msgFontSize}px 'Courier New', monospace`;
+        msgLines = wrapText(ctx, quotedMsg, msgInnerW);
+        if (msgLines.length <= maxMsgLines) break;
+        msgFontSize *= 0.9;
+        msgLineH *= 0.9;
+      } while (msgFontSize > W * 0.008);
+
+      const msgPanelH = msgPanelPadY * 2 + msgLines.length * msgLineH;
       const msgPanelX = CX - msgPanelW / 2;
       const msgPanelY = y - msgPanelPadY;
 
@@ -682,7 +883,7 @@ export default function CertificatePreview({
       ctx.font = `bold ${msgFontSize}px 'Courier New', monospace`;
       ctx.fillStyle = hex2rgba("#ffffff", 0.95);
       ctx.textAlign = "center";
-      for (let i = 0; i < Math.min(msgLines.length, 8); i++) {
+      for (let i = 0; i < msgLines.length; i++) {
         ctx.fillText(msgLines[i], CX, y);
         y += msgLineH;
       }
@@ -697,48 +898,41 @@ export default function CertificatePreview({
       y += H * 0.023;
     }
 
-    /* ────── OCCASION PHRASE ────── */
-    if (occasion) {
-      y += H * 0.010;
-      const phrase = occasionPhrase(occasion, dedicatedTo);
-      setShadow(5);
-      ctx.font = `italic ${W * 0.012}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.accent, 0.6);
-      ctx.textAlign = "center";
-      const phraseLines = wrapText(ctx, phrase, W * 0.65);
-      for (const line of phraseLines) {
-        ctx.fillText(line, CX, y);
-        y += H * 0.020;
-      }
-      clearShadow();
-    }
-
-    /* ────── Binary / Catalog info ────── */
-    if (star?.isBinary) {
-      y += H * 0.020;
-      ctx.font = `bold ${W * 0.010}px 'Helvetica Neue', sans-serif`;
-      ctx.fillStyle = hex2rgba(c.accent, 0.5);
-      ctx.textAlign = "center";
-      ctx.fillText("\u25C8 BINARY STAR SYSTEM", CX, y);
-    }
-    if (star?.properName) {
-      y += H * 0.018;
-      ctx.font = `italic ${W * 0.011}px Georgia, serif`;
-      ctx.fillStyle = hex2rgba(c.sub, 0.45);
-      ctx.textAlign = "center";
-      ctx.fillText(`Catalog name: \u201C${star.properName}\u201D`, CX, y);
-    }
-
     /* ══════════════════════════════════════════════════════════
-     *   BOTTOM SECTION — Registration & Seal
+     *   BOTTOM SECTION — Logo, Signature, then Footer (date + code)
      * ══════════════════════════════════════════════════════════ */
-    let botY = H * 0.82;
+
+    /* ────── LOGO SEAL (skip for premium — logo is baked into the bg) ────── */
+    if (logoImg && !isPremiumBg) {
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      const sealH = H * 0.060;
+      const sealAR = logoImg.naturalWidth / logoImg.naturalHeight;
+      const sealW = sealH * sealAR;
+      ctx.drawImage(logoImg, CX - sealW / 2, H * 0.845, sealW, sealH);
+      ctx.restore();
+    }
+
+    /* Signature line + auth text — above the footer */
+    clearShadow();
+    const sigLineY = H * 0.895;
+    const sigW = W * 0.22;
+    ctx.strokeStyle = hex2rgba(c.accent, 0.25);
+    ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(CX - sigW / 2, sigLineY); ctx.lineTo(CX + sigW / 2, sigLineY); ctx.stroke();
+    ctx.font = `italic ${W * 0.008}px Georgia, serif`;
+    ctx.fillStyle = hex2rgba(c.dim, 0.4);
+    ctx.textAlign = "center";
+    ctx.fillText("Authorized by the Star4you Registry", CX, sigLineY + H * 0.010);
+
+    /* ── FOOTER: date + code at the very bottom ── */
+    let botY = H * 0.925;
 
     /* Package type label */
     setShadow(5);
     const pkgName = packageType === "binary" ? "Binary Star Certificate" :
       packageType === "constellation" ? "Constellation Star Certificate" : "Standard Star Certificate";
-    ctx.font = `${W * 0.008}px 'Helvetica Neue', sans-serif`;
+    ctx.font = `${W * 0.007}px 'Helvetica Neue', sans-serif`;
     ctx.letterSpacing = "3px";
     ctx.fillStyle = hex2rgba(c.dim, 0.4);
     ctx.textAlign = "center";
@@ -747,10 +941,21 @@ export default function CertificatePreview({
     clearShadow();
 
     /* Registration Code Box */
-    botY += H * 0.015;
+    botY += H * 0.012;
+
+    /* ── Premium: Draw date just above registration code with Cinzel ── */
+    if (isPremiumBg && dedicationDate) {
+      const d = new Date(dedicationDate);
+      if (!isNaN(d.getTime())) {
+        const dateStr = d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+        const premDateFontSize = W * 0.016;
+        drawPremiumText(dateStr, CX, botY - H * 0.006, premDateFontSize, premDateFontSize * 0.2);
+        botY += H * 0.018;
+      }
+    }
     const code = registrationCode ?? "SR-" + new Date().getFullYear() + "-XXXXXX";
-    const codeBoxW = W * 0.38;
-    const codeBoxH = H * 0.040;
+    const codeBoxW = W * 0.36;
+    const codeBoxH = H * 0.032;
     const codeBoxX = CX - codeBoxW / 2;
     ctx.save();
     ctx.fillStyle = hex2rgba(c.accent, 0.04);
@@ -769,47 +974,23 @@ export default function CertificatePreview({
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
 
-    ctx.font = `bold ${W * 0.006}px 'Helvetica Neue', sans-serif`;
+    ctx.font = `bold ${W * 0.005}px 'Helvetica Neue', sans-serif`;
     ctx.letterSpacing = "3px";
     ctx.fillStyle = hex2rgba(c.dim, 0.4);
     ctx.textAlign = "center";
     ctx.fillText("REGISTRATION CODE", CX, botY + codeBoxH * 0.30);
     ctx.letterSpacing = "0px";
 
-    ctx.font = `bold ${W * 0.020}px 'Courier New', monospace`;
+    ctx.font = `bold ${W * 0.018}px 'Courier New', monospace`;
     ctx.fillStyle = hex2rgba(c.accent, 0.9);
     ctx.fillText(code, CX, botY + codeBoxH * 0.75);
-    botY += codeBoxH + H * 0.010;
+    botY += codeBoxH + H * 0.008;
 
     // Registration date
     const regDate = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-    ctx.font = `${W * 0.010}px 'Helvetica Neue', sans-serif`;
+    ctx.font = `${W * 0.009}px 'Helvetica Neue', sans-serif`;
     ctx.fillStyle = hex2rgba(c.sub, 0.5);
     ctx.fillText(`Registered on ${regDate}`, CX, botY);
-
-    /* ────── LOGO SEAL ────── */
-    if (logoImg) {
-      ctx.save();
-      ctx.globalAlpha = 0.85;
-      const sealH = H * 0.075;
-      const sealAR = logoImg.naturalWidth / logoImg.naturalHeight;
-      const sealW = sealH * sealAR;
-      ctx.drawImage(logoImg, CX - sealW / 2, H * 0.895, sealW, sealH);
-      ctx.restore();
-    }
-
-    /* Signature line */
-    botY += H * 0.018;
-    clearShadow();
-    const sigW = W * 0.22;
-    ctx.strokeStyle = hex2rgba(c.accent, 0.25);
-    ctx.lineWidth = 0.6;
-    ctx.beginPath(); ctx.moveTo(CX - sigW / 2, botY); ctx.lineTo(CX + sigW / 2, botY); ctx.stroke();
-
-    botY += H * 0.010;
-    ctx.font = `italic ${W * 0.008}px Georgia, serif`;
-    ctx.fillStyle = hex2rgba(c.dim, 0.4);
-    ctx.fillText("Authorized by the Star4you Registry", CX, botY);
 
     /* FOOTER */
     const footY = H * 0.985;
@@ -847,7 +1028,7 @@ export default function CertificatePreview({
     }
 
   }, [design, frame, orientation, starName, secondStarName, dedicatedTo, occasion, dedicationDate, personalMessage,
-      star, secondStar, registrationCode, packageType, bgImg, logoImg, isPaid]);
+      star, secondStar, registrationCode, packageType, bgImg, logoImg, isPaid, isPremiumBg, isNewPremium, cinzelLoaded]);
 
   useEffect(() => { render(); }, [render]);
 

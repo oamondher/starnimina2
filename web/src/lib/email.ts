@@ -320,3 +320,137 @@ export async function sendCertificateEmail(
     attachments,
   });
 }
+
+/* ────────────────────────────────────────────────────────
+   3. Admin Notification — New Order Alert
+   ──────────────────────────────────────────────────────── */
+export async function sendAdminNewOrderEmail(reg: RegistrationWithStar) {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!adminEmail) {
+    console.warn("⚠️ ADMIN_EMAIL not set, skipping admin notification");
+    return;
+  }
+
+  const orderDate = new Date(reg.createdAt).toLocaleDateString("fr-FR", {
+    day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+  });
+  const isCOD = reg.deliveryType === "giftbox";
+  const pkgLabel = reg.packageType.charAt(0).toUpperCase() + reg.packageType.slice(1);
+  const adminUrl = `${process.env.NEXT_PUBLIC_APP_URL}/admin`;
+
+  const html = `
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#06060f;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" style="background:#06060f;padding:24px 0;">
+    <tr><td align="center">
+      <table role="presentation" width="560" style="max-width:560px;width:100%;border-collapse:collapse;">
+        <!-- Header -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#0d0d2b,#111133);border-radius:12px 12px 0 0;padding:28px 24px;text-align:center;">
+            <div style="font-size:24px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;">STAR4YOU</div>
+            <div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,#f5c842,transparent);margin:16px auto;"></div>
+            <div style="font-size:20px;font-weight:700;color:#fff;">🔔 Nouvelle Commande !</div>
+          </td>
+        </tr>
+        <!-- Body -->
+        <tr>
+          <td style="background:#0f0f2a;padding:24px;">
+            <table role="presentation" width="100%" style="border-collapse:collapse;">
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Client</span><br>
+                  <strong style="color:#fff;font-size:15px;">${reg.buyerName}</strong>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Email</span><br>
+                  <span style="color:#fcd34d;font-size:15px;">${reg.buyerEmail}</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Téléphone</span><br>
+                  <span style="color:#fff;font-size:15px;">${reg.buyerPhone || "—"}</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Étoile</span><br>
+                  <strong style="color:#fcd34d;font-size:15px;">⭐ ${reg.starName}</strong>
+                  <span style="color:rgba(255,255,255,0.4);font-size:13px;margin-left:8px;">(${reg.star.constellation})</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Package</span><br>
+                  <span style="color:#fff;font-size:15px;">${pkgLabel}</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Type de livraison</span><br>
+                  <span style="color:#fff;font-size:15px;">${isCOD ? "📦 Gift Box (COD)" : "📧 Digital"}</span>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Prix</span><br>
+                  <strong style="color:#22c55e;font-size:17px;">${reg.price} ${reg.currency}</strong>
+                </td>
+              </tr>
+              ${isCOD && reg.shippingAddress ? `
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Adresse de livraison</span><br>
+                  <span style="color:#fff;font-size:14px;">${reg.shippingName || ""}<br>${reg.shippingAddress}, ${reg.shippingCity} ${reg.shippingZip || ""}</span>
+                </td>
+              </tr>` : ""}
+              ${reg.dedicatedTo ? `
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Dédicacé à</span><br>
+                  <span style="color:#fff;font-size:15px;">${reg.dedicatedTo}</span>
+                </td>
+              </tr>` : ""}
+              ${reg.personalMessage ? `
+              <tr>
+                <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Message personnel</span><br>
+                  <span style="color:rgba(255,255,255,0.8);font-size:14px;font-style:italic;">"${reg.personalMessage}"</span>
+                </td>
+              </tr>` : ""}
+              <tr>
+                <td style="padding:10px 0;">
+                  <span style="color:rgba(255,255,255,0.5);font-size:13px;">Date</span><br>
+                  <span style="color:#fff;font-size:14px;">${orderDate}</span>
+                </td>
+              </tr>
+            </table>
+            <!-- CTA -->
+            <div style="text-align:center;margin:24px 0 8px;">
+              <a href="${adminUrl}" style="display:inline-block;padding:12px 32px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;font-weight:700;font-size:14px;text-decoration:none;border-radius:8px;letter-spacing:0.5px;">Voir dans l'Admin →</a>
+            </div>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td style="background:#0a0a20;border-radius:0 0 12px 12px;padding:16px;text-align:center;">
+            <span style="color:rgba(255,255,255,0.3);font-size:12px;">Star4you Admin — starnomina.tn</span>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  await transporter.sendMail({
+    from: process.env.EMAIL_FROM,
+    to: adminEmail,
+    subject: `🔔 Nouvelle commande — ${reg.starName} (${pkgLabel}) — ${reg.buyerName}`,
+    html,
+  });
+}

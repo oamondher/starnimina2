@@ -58,9 +58,9 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     images: [
       {
-        url: "/media/prodacut.jpeg",
-        width: 1200,
-        height: 630,
+        url: "/media/og-logo.jpg",
+        width: 1536,
+        height: 1024,
         alt: "Starnomina - Coffret cadeau étoile personnalisé",
       },
     ],
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Starnomina — Nommez une Étoile ✦",
     description: "Offrez le cadeau le plus unique : une vraie étoile au nom de quelqu'un que vous aimez.",
-    images: ["/media/prodacut.jpeg"],
+    images: ["/media/og-logo.jpg"],
   },
   robots: {
     index: true,
@@ -97,7 +97,7 @@ export default function RootLayout({
       <head>
         <meta name="google-adsense-account" content="ca-pub-5708964272473819" />
       </head>
-      <body className="bg-[#060612] text-white antialiased">
+      <body className="bg-[#060B18] text-white antialiased">
         {/* Tracking Pixels: Meta, Google Ads, TikTok */}
         <TrackingPixels />
         {/* Google AdSense loader */}
@@ -114,7 +114,7 @@ export default function RootLayout({
                   "@id": "https://starnomina.tn/#organization",
                   name: "Starnomina",
                   url: "https://starnomina.tn",
-                  logo: "https://starnomina.tn/media/prodacut.jpeg",
+                  logo: "https://starnomina.tn/media/og-logo.jpg",
                   description: "Registre officiel de baptême d'étoiles en Tunisie. Nommez une étoile et offrez un cadeau inoubliable.",
                   contactPoint: {
                     "@type": "ContactPoint",

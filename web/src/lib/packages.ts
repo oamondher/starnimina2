@@ -114,7 +114,7 @@ export const CERTIFICATE_DESIGNS = [
   { value: "modern", label: "Modern Dark", preview: "/images/designs/modern.jpg" },
 ];
 
-export type CertBg = "default" | "bg1" | "bg2" | "bg3" | "bg4" | "bg5" | "bg6" | "premium";
+export type CertBg = "default" | "bg1" | "bg2" | "bg3" | "bg4" | "bg5" | "bg6" | "premium" | "premium2" | "premium3" | "premium4" | "premium5" | "premium6" | "premium7";
 
 export const CERTIFICATE_BACKGROUNDS: { value: CertBg; label: string; thumb: string; src: string; premium?: boolean }[] = [
   { value: "default", label: "Original",     thumb: "/media/certificate-bg.png", src: "/media/certificate-bg.png" },
@@ -124,7 +124,13 @@ export const CERTIFICATE_BACKGROUNDS: { value: CertBg; label: string; thumb: str
   { value: "bg4",     label: "Midnight",     thumb: "/media/cert-bg-4.jpg",      src: "/media/cert-bg-4.jpg" },
   { value: "bg5",     label: "Galaxy",       thumb: "/media/cert-bg-5.jpg",      src: "/media/cert-bg-5.jpg" },
   { value: "bg6",     label: "Starfield",    thumb: "/media/cert-bg-6.jpg",      src: "/media/cert-bg-6.jpg" },
-  { value: "premium", label: "Premium",      thumb: "/media/premium-cert-bg.jpeg", src: "/media/premium-cert-bg.jpeg", premium: true },
+  { value: "premium",  label: "Premium",      thumb: "/media/premium-cert-bg.jpeg",   src: "/media/premium-cert-bg.jpeg",   premium: true },
+  { value: "premium2", label: "Premium II",   thumb: "/media/premium-cert-bg-v2.png",  src: "/media/premium-cert-bg-v2.png",  premium: true },
+  { value: "premium3", label: "Premium III",  thumb: "/media/premium-cert-bg-3.png",   src: "/media/premium-cert-bg-3.png",   premium: true },
+  { value: "premium4", label: "Premium IV",   thumb: "/media/premium-cert-bg-4.png",   src: "/media/premium-cert-bg-4.png",   premium: true },
+  { value: "premium5", label: "Premium V",    thumb: "/media/premium-cert-bg-7.jpeg",  src: "/media/premium-cert-bg-7.jpeg",  premium: true },
+  { value: "premium6", label: "Premium VI",   thumb: "/media/premium-cert-bg-8.jpeg",  src: "/media/premium-cert-bg-8.jpeg",  premium: true },
+  { value: "premium7", label: "Premium VII",  thumb: "/media/premium-cert-bg-9.jpeg",  src: "/media/premium-cert-bg-9.jpeg",  premium: true },
 ];
 
 export function getCertBgSrc(bg?: string): string {

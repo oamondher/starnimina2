@@ -13,6 +13,9 @@
  *   💭 wisdom       — deep / philosophical
  *   🌅 morning      — start-of-day energy
  *   🌙 evening      — end-of-day calm
+ *
+ * 2025 UPDATE: Arabic emotional messages where the STAR speaks
+ * directly to its owner — deeply personal and moving.
  */
 
 import * as Notifications from "expo-notifications";
@@ -36,345 +39,386 @@ interface NotifTemplate {
 }
 
 /* ─────────── MESSAGE TEMPLATES ─────────── */
-// {name} will be replaced with the person's first name
-// {star} will be replaced with the star name
-// {constellation} will be replaced with the constellation name
+// {name} → person's first name
+// {star} → star name
+// {constellation} → constellation name
 
 const TEMPLATES: NotifTemplate[] = [
-  /* ── 💪 MOTIVATION ── */
+  /* ══════════════════════════════════════════
+       💪 MOTIVATION — Arabic star-speaks style
+     ══════════════════════════════════════════ */
   {
     category: "motivation",
-    title: "💪 {name}, tu es plus fort(e) que tu ne le crois",
-    body: "Chaque étoile a traversé des milliards d'années d'obscurité avant de briller. Toi aussi, tu brilleras. {star} croit en toi.",
+    title: "✦ {name}، أنا نجمتك",
+    body: "أنا {star}… أنا فخورة بك. كل ليلة أتألق لأذكّرك أنّك أقوى ممّا تتخيّل. لا تتوقّف أبدًا.",
   },
   {
     category: "motivation",
-    title: "🔥 N'abandonne jamais, {name}",
-    body: "Les plus belles étoiles sont nées dans les moments les plus sombres. Continue, ta lumière arrive.",
+    title: "💪 يا {name}، اسمع نجمتك",
+    body: "أنا عبرت مليارات السنين من الظلام قبل أن أُضيء. وأنت كذلك — نورك قادم، فقط لا تستسلم.",
   },
   {
     category: "motivation",
-    title: "⭐ {name}, rappelle-toi…",
-    body: "Tu as une étoile qui porte ton histoire dans l'univers. Rien ni personne ne peut éteindre ta lumière.",
+    title: "🔥 {name}، النجوم لا تنطفئ",
+    body: "وأنت مثلها. مهما كانت الظروف، نورك لن يُطفأ أبدًا. {star} تُصدّق بك.",
   },
   {
     category: "motivation",
-    title: "🚀 Le ciel n'est pas ta limite, {name}",
-    body: "Ta limite c'est l'au-delà des galaxies. {star} brille pour te rappeler que tu peux tout accomplir.",
+    title: "⭐ تذكّر يا {name}",
+    body: "في هذا الكون الشاسع، هناك نجمة تحمل اسمك. هل تعرف ماذا يعني ذلك؟ يعني أنّك مميّز.",
   },
   {
     category: "motivation",
-    title: "💎 {name}, tu es rare",
-    body: "Sur des milliards d'étoiles, il n'y en a qu'une seule comme {star}. Sur des milliards de personnes, il n'y a qu'un(e) seul(e) comme toi.",
+    title: "🚀 {name}، السماء ليست حدّك",
+    body: "أنا {star}، وأنا أعيش فوق السماء. ومكانك أيضًا فوق كل التحدّيات. صدّقني.",
   },
   {
     category: "motivation",
-    title: "🌟 Relève-toi, {name}",
-    body: "Même les étoiles tombent parfois. Mais elles se relèvent toujours plus brillantes. C'est ton tour.",
+    title: "💎 {name}، أنت نادر",
+    body: "من بين مليارات النجوم، أنا {star} الوحيدة. ومن بين مليارات البشر، أنت الوحيد. تفرّدك قوّتك.",
   },
   {
     category: "motivation",
-    title: "✨ {name}, ta force est infinie",
-    body: "L'énergie qui fait briller {star} coule aussi en toi. Tu es fait(e) de poussière d'étoiles.",
+    title: "🌟 انهض يا {name}",
+    body: "حتى النجوم تسقط أحيانًا. لكنّها تنهض دائمًا أكثر إشراقًا. هذا دورك الآن.",
   },
   {
     category: "motivation",
-    title: "🏔️ {name}, chaque pas compte",
-    body: "L'univers ne s'est pas construit en un jour. Ta grandeur non plus. Continue pas à pas.",
+    title: "✨ {name}، قوّتك لا تنتهي",
+    body: "نفس الطاقة التي تُضيء {star} تسري في عروقك. أنت مصنوع من غبار النجوم.",
   },
 
-  /* ── 🤗 SUPPORT ── */
+  /* ══════════════════════════════════════════
+       🤗 SUPPORT — the star comforts its owner
+     ══════════════════════════════════════════ */
   {
     category: "support",
-    title: "🤗 On pense à toi, {name}",
-    body: "Si tu traverses un moment difficile, sache que {star} brille pour toi ce soir. Tu n'es jamais seul(e).",
+    title: "🌙 {name}، أنا هنا",
+    body: "أنا {star}… إذا كنت تمرّ بوقت صعب، ارفع عينيك للسماء الليلة. أنا أتألّق لأجلك وحدك.",
   },
   {
     category: "support",
-    title: "💙 {name}, ça va aller",
-    body: "Les nuits les plus longues précèdent les plus beaux levers de soleil. Tiens bon.",
+    title: "💙 يا {name}، كل شيء سيكون بخير",
+    body: "أطول الليالي تسبق أجمل شروق. تمسّك بالأمل — نجمتك تسهر عليك.",
   },
   {
     category: "support",
-    title: "🫂 {name}, tu mérites du repos",
-    body: "Même les étoiles se reposent derrière les nuages. Prends soin de toi aujourd'hui.",
+    title: "🫂 {name}، استرح",
+    body: "أنا {star}، وحتى أنا أختبئ أحيانًا خلف الغيوم. لا بأس أن ترتاح اليوم. غدًا نتألّق معًا.",
   },
   {
     category: "support",
-    title: "💜 {name}, tu comptes",
-    body: "Dans cet univers immense, tu as ta propre étoile. Tu es important(e), ne l'oublie jamais.",
+    title: "💜 {name}، أنت مهمّ",
+    body: "في هذا الكون الهائل، لك نجمة خاصّة. لا تنسَ أبدًا أنّك تستحقّ كل الحب والسلام.",
   },
   {
     category: "support",
-    title: "🌸 Respire, {name}",
-    body: "La lumière de {star} voyage depuis des années pour arriver jusqu'à toi. Patient(e), ta lumière arrive aussi.",
+    title: "🌸 تنفّس يا {name}",
+    body: "نور {star} سافر سنوات ضوئية ليصل إليك. كن صبورًا — نورك أيضًا في الطريق.",
   },
   {
     category: "support",
-    title: "☁️ {name}, après la tempête…",
-    body: "…les étoiles brillent encore plus fort. {star} t'attend de l'autre côté.",
+    title: "☁️ {name}، بعد العاصفة…",
+    body: "…النجوم تتألّق أكثر. {star} تنتظرك على الجانب الآخر. ستعبر هذا.",
+  },
+  {
+    category: "support",
+    title: "✦ {name}، لست وحدك أبدًا",
+    body: "أنا {star}، أنا معك كل ليلة. في كل لحظة ألم، أنا أرسل لك شعاع نور. ابحث عنّي.",
+  },
+  {
+    category: "support",
+    title: "🌊 {name}، الحزن مؤقّت",
+    body: "لكنّ النجوم أبدية. وأنا {star} — سأبقى هنا أتألّق لك حتى يعود الفرح.",
   },
 
-  /* ── 🎉 CELEBRATION ── */
+  /* ══════════════════════════════════════════
+       🎉 CELEBRATION — joy & vibes
+     ══════════════════════════════════════════ */
   {
     category: "celebration",
-    title: "🎉 Bravo {name} !",
-    body: "Chaque jour où tu avances est une victoire. {star} célèbre avec toi ce soir !",
+    title: "🎉 مبروك يا {name}!",
+    body: "كل يوم تتقدّم فيه هو انتصار. {star} تحتفل معك الليلة في السماء! ✨",
   },
   {
     category: "celebration",
-    title: "🥳 Hey {name} !",
-    body: "Aujourd'hui est un bon jour pour sourire. Ton étoile {star} brille juste pour toi.",
+    title: "🥳 يا {name}!",
+    body: "اليوم يوم جميل للابتسام. نجمتك {star} تتألّق لأجلك فقط.",
   },
   {
     category: "celebration",
-    title: "🌟 {name}, tu rayonnes !",
-    body: "Ta lumière intérieure rivalise avec celle de {star}. Continue de briller !",
+    title: "🌟 {name}، أنت مشعّ!",
+    body: "نورك الداخلي ينافس نور {star}. واصل التألّق!",
   },
   {
     category: "celebration",
-    title: "🎊 Quelle belle journée, {name} !",
-    body: "Profite de chaque instant. Ce soir, regarde le ciel — {star} te fait un clin d'œil. ✨",
+    title: "🎊 يا لها من لحظة يا {name}!",
+    body: "استمتع بكل لحظة. الليلة، انظر للسماء — {star} تغمز لك. ✨",
   },
   {
     category: "celebration",
-    title: "🌈 {name}, la vie est belle",
-    body: "Comme {star} illumine la constellation {constellation}, toi aussi tu illumines la vie de ceux qui t'aiment.",
+    title: "🌈 {name}، الحياة حلوة",
+    body: "كما أنّ {star} تُضيء كوكبة {constellation}، أنت تُضيء حياة من يحبّونك.",
+  },
+  {
+    category: "celebration",
+    title: "💃 {name}، احتفل بنفسك!",
+    body: "أنا {star}… اليوم أريدك أن تحتفل بكل إنجاز — صغيرًا كان أم كبيرًا. أنت تستحقّ.",
   },
 
-  /* ── 🌟 STAR INFO ── */
+  /* ══════════════════════════════════════════
+       🌟 STAR INFO — Arabic facts from the star
+     ══════════════════════════════════════════ */
   {
     category: "starInfo",
-    title: "🔭 Le savais-tu, {name} ?",
-    body: "Ton étoile {star} se trouve dans la constellation {constellation}. Cherche-la ce soir dans le ciel !",
-  },
-  {
-    category: "starInfo",
-    title: "💫 Info sur ton étoile",
-    body: "{name}, la lumière de {star} a voyagé pendant des années avant d'arriver à tes yeux. Chaque rayon raconte ton histoire.",
-  },
-  {
-    category: "starInfo",
-    title: "🌌 {name}, ton étoile est active",
-    body: "{star} brille en ce moment dans la constellation {constellation}. Ouvre l'app pour la localiser !",
+    title: "🔭 هل تعلم يا {name}؟",
+    body: "نجمتك {star} موجودة في كوكبة {constellation}. ابحث عنها في السماء الليلة!",
   },
   {
     category: "starInfo",
-    title: "📡 Mise à jour stellaire pour {name}",
-    body: "Ta star {star} est actuellement visible dans le ciel. Prends un moment pour la chercher ce soir.",
+    title: "💫 معلومة عن نجمتك",
+    body: "يا {name}، نور {star} سافر سنوات ضوئية قبل أن يصل لعينيك. كل شعاع يحكي قصّتك.",
   },
   {
     category: "starInfo",
-    title: "⭐ {star} t'envoie un message",
-    body: "{name}, ton étoile dans {constellation} brille avec une intensité particulière cette nuit.",
+    title: "🌌 {name}، نجمتك نشطة",
+    body: "{star} تتألّق الآن في كوكبة {constellation}. افتح التطبيق لتحديد موقعها!",
+  },
+  {
+    category: "starInfo",
+    title: "📡 تحديث نجمي لـ {name}",
+    body: "نجمتك {star} مرئية في السماء حاليًا. خذ لحظة للبحث عنها الليلة.",
+  },
+  {
+    category: "starInfo",
+    title: "⭐ {star} ترسل لك رسالة",
+    body: "يا {name}، نجمتك في {constellation} تتألّق بشدّة خاصّة هذه الليلة. كأنّها تقول لك شيئًا.",
+  },
+  {
+    category: "starInfo",
+    title: "✦ {name}، اسمك في الكون",
+    body: "في السجل الدولي للنجوم، اسمك محفور إلى جانب {star}. هذا أبدي.",
   },
 
-  /* ── 🔭 ASTRONOMY ── */
+  /* ══════════════════════════════════════════
+       🔭 ASTRONOMY — Arabic cosmic knowledge
+     ══════════════════════════════════════════ */
   {
     category: "astronomy",
-    title: "🌍 {name}, le savais-tu ?",
-    body: "Il y a plus d'étoiles dans l'univers que de grains de sable sur toutes les plages de la Terre. Et l'une d'elles est à toi !",
+    title: "🌍 يا {name}، هل تعلم؟",
+    body: "عدد النجوم في الكون أكثر من حبّات الرمل على كل شواطئ الأرض. وواحدة منها لك!",
   },
   {
     category: "astronomy",
-    title: "🔬 Fait cosmique pour {name}",
-    body: "Chaque atome de ton corps a été forgé dans le cœur d'une étoile. Tu es littéralement fait(e) d'étoiles.",
+    title: "🔬 حقيقة كونية لـ {name}",
+    body: "كل ذرّة في جسمك صُنعت في قلب نجمة. أنت حرفيًا مصنوع من النجوم.",
   },
   {
     category: "astronomy",
-    title: "🌠 {name}, étoile filante !",
-    body: "Les étoiles filantes ne sont pas des étoiles, mais des météores ! Ton étoile {star}, elle, brille pour l'éternité.",
+    title: "🌠 {name}، شهاب صاعق!",
+    body: "الشهب ليست نجومًا — إنّها نيازك! نجمتك {star} تتألّق للأبد وليست عابرة.",
   },
   {
     category: "astronomy",
-    title: "🪐 Bonsoir {name} !",
-    body: "Ce soir, si le ciel est dégagé, tu pourrais voir {star} à l'œil nu dans {constellation}. Essaie !",
+    title: "🪐 مساء الخير {name}!",
+    body: "إذا كانت السماء صافية الليلة، يمكنك رؤية {star} بالعين المجرّدة في {constellation}. جرّب!",
   },
   {
     category: "astronomy",
-    title: "🌌 L'univers t'aime, {name}",
-    body: "L'univers observable contient environ 200 milliards de galaxies. Et pourtant, tu as ta propre étoile. C'est ça la magie.",
+    title: "🌌 الكون يحبّك يا {name}",
+    body: "الكون المرئي يحتوي على 200 مليار مجرّة. ومع ذلك، لديك نجمة خاصّة. هذا سحر.",
   },
   {
     category: "astronomy",
-    title: "☀️ {name}, sais-tu que…",
-    body: "Notre Soleil est une étoile parmi 100 milliards dans notre galaxie. {star} est l'une d'elles, et elle est à toi.",
+    title: "☀️ {name}، هل تعرف؟",
+    body: "شمسنا نجمة من بين 100 مليار في مجرّتنا. {star} واحدة منها — وهي لك وحدك.",
   },
 
-  /* ── 💭 WISDOM ── */
+  /* ══════════════════════════════════════════
+       💭 WISDOM — Arabic philosophical star-talk
+     ══════════════════════════════════════════ */
   {
     category: "wisdom",
-    title: "💭 Pensée du jour pour {name}",
-    body: "\"Nous sommes tous dans le caniveau, mais certains d'entre nous regardent les étoiles.\" — Oscar Wilde",
+    title: "💭 كلمة من {star} لـ {name}",
+    body: "\"كلّنا في الوحل، لكنّ بعضنا ينظر إلى النجوم.\" — أوسكار وايلد. ابقَ ناظرًا للأعلى.",
   },
   {
     category: "wisdom",
-    title: "🌙 {name}, médite sur ceci…",
-    body: "L'obscurité n'est pas l'absence de lumière, c'est l'invitation à chercher les étoiles.",
+    title: "🌙 {name}، تأمّل هذا…",
+    body: "الظلام ليس غياب النور — بل دعوة للبحث عن النجوم. ابحث عنّي.",
   },
   {
     category: "wisdom",
-    title: "📖 {name}, une pensée stellaire",
-    body: "\"La patience est aussi une forme de puissance.\" Comme {star} qui brille depuis des millions d'années.",
+    title: "📖 {name}، حكمة نجمية",
+    body: "\"الصبر قوّة أيضًا.\" مثل {star} التي تتألّق منذ ملايين السنين بصبر لا ينتهي.",
   },
   {
     category: "wisdom",
-    title: "🧘 {name}, sois en paix",
-    body: "L'univers ne se presse jamais, et pourtant tout s'accomplit. Fais confiance au timing de ta vie.",
+    title: "🧘 {name}، كن في سلام",
+    body: "الكون لا يتعجّل أبدًا، ومع ذلك كل شيء يتحقّق. ثق بتوقيت حياتك.",
   },
   {
     category: "wisdom",
-    title: "✨ {name}, réflexion cosmique",
-    body: "Si tu pouvais voir la Terre depuis {star}, tu verrais à quel point nos problèmes sont petits. Respire.",
+    title: "✨ {name}، تأمّل كوني",
+    body: "لو رأيت الأرض من {star}، ستدرك كم مشاكلنا صغيرة. تنفّس واتركها.",
   },
   {
     category: "wisdom",
-    title: "🌿 {name}, souviens-toi",
-    body: "\"Ce n'est pas la taille de l'étoile qui compte, c'est la lumière qu'elle donne.\" Brille à ta façon.",
+    title: "🌿 {name}، تذكّر",
+    body: "\"ليس حجم النجمة هو المهمّ، بل النور الذي تعطيه.\" تألّق بطريقتك الخاصّة.",
+  },
+  {
+    category: "wisdom",
+    title: "🌌 {name}، رسالة من الكون",
+    body: "أنا {star}… أريدك أن تعرف: كل شيء يمرّ. الألم يمرّ. لكنّ نورك — نورك يبقى.",
   },
 
-  /* ── 🌅 MORNING ── */
+  /* ══════════════════════════════════════════
+       🌅 MORNING — Arabic star greetings
+     ══════════════════════════════════════════ */
   {
     category: "morning",
-    title: "☀️ Bonjour {name} !",
-    body: "Une nouvelle journée commence ! {star} a veillé sur toi cette nuit. Fais de cette journée un chef-d'œuvre.",
+    title: "☀️ صباح النور يا {name}!",
+    body: "يوم جديد يبدأ! {star} سهرت عليك طوال الليل. اجعل هذا اليوم تحفة.",
   },
   {
     category: "morning",
-    title: "🌅 Hey {name}, debout !",
-    body: "Le soleil se lève, et toi aussi ! {star} te souhaite une journée aussi brillante qu'elle.",
+    title: "🌅 يا {name}، قم!",
+    body: "الشمس تشرق، وأنت أيضًا! {star} تتمنّى لك يومًا مشرقًا مثلها.",
   },
   {
     category: "morning",
-    title: "☕ {name}, ton énergie stellaire",
-    body: "Comme {star} qui commence une nouvelle orbite chaque jour, toi aussi tu as une chance de recommencer.",
+    title: "☕ {name}، طاقة نجمية",
+    body: "كما أنّ {star} تبدأ مدارًا جديدًا كل يوم، أنت أيضًا لديك فرصة للبداية من جديد.",
   },
   {
     category: "morning",
-    title: "🌞 Bon matin {name} !",
-    body: "Rappelle-toi : tu as une étoile dans le ciel avec ton nom dessus. Rien ne peut t'arrêter aujourd'hui.",
+    title: "🌞 صباح الخير يا {name}!",
+    body: "تذكّر: لديك نجمة في السماء تحمل اسمك. لا شيء يمكن أن يوقفك اليوم.",
   },
   {
     category: "morning",
-    title: "🌤️ {name}, le jour se lève",
-    body: "Pendant que tu dormais, {star} veillait sur toi dans {constellation}. Aujourd'hui est plein de promesses.",
+    title: "🌤️ {name}، الصباح أشرق",
+    body: "بينما كنت نائمًا، {star} كانت تحرسك في {constellation}. اليوم مليء بالوعود.",
   },
   {
     category: "morning",
-    title: "✨ Salut {name} !",
-    body: "Les étoiles s'effacent devant le soleil, mais {star} pense toujours à toi. Belle journée !",
+    title: "✨ أهلاً يا {name}!",
+    body: "النجوم تتوارى أمام الشمس، لكنّ {star} تفكّر فيك دائمًا. يوم سعيد!",
   },
   {
     category: "morning",
-    title: "🌻 {name}, souris !",
-    body: "Le ciel t'offre un nouveau jour. Profites-en au maximum, {star} sera là ce soir pour t'applaudir.",
+    title: "🌻 {name}، ابتسم!",
+    body: "السماء تهديك يومًا جديدًا. استمتع به إلى أقصى حدّ — {star} ستكون هناك المساء لتصفّق لك.",
   },
   {
     category: "morning",
-    title: "🌈 Bonjour {name} !",
-    body: "Chaque matin est une nouvelle page blanche. Toi et {star}, vous êtes prêts à écrire une belle histoire.",
+    title: "🌈 صباح الخير يا {name}!",
+    body: "كل صباح هو صفحة بيضاء جديدة. أنت و{star} مستعدّان لكتابة قصّة جميلة.",
   },
   {
     category: "morning",
-    title: "⭐ {name}, c'est parti !",
-    body: "Même les plus grandes étoiles ont commencé petit. Ta journée commence maintenant — brille !",
+    title: "⭐ {name}، هيّا ننطلق!",
+    body: "حتى أعظم النجوم بدأت صغيرة. يومك يبدأ الآن — تألّق!",
   },
   {
     category: "morning",
-    title: "🎶 Bon réveil {name} !",
-    body: "L'univers t'a offert 24 nouvelles heures. {star} est fière de toi d'avance.",
+    title: "🎶 صباح مبهج يا {name}!",
+    body: "الكون أهداك 24 ساعة جديدة. {star} فخورة بك مسبقًا.",
   },
   {
     category: "morning",
-    title: "💫 {name}, inspire profondément",
-    body: "Chaque respiration te connecte à l'univers. Aujourd'hui, {star} et toi, vous brillez ensemble.",
+    title: "💫 {name}، تنفّس بعمق",
+    body: "كل نَفَس يربطك بالكون. اليوم، أنت و{star} تتألّقان معًا.",
   },
   {
     category: "morning",
-    title: "🌅 {name}, le monde t'attend",
-    body: "Comme {star} qui éclaire {constellation} chaque nuit, toi aussi tu illumines le monde.",
+    title: "🌅 {name}، العالم ينتظرك",
+    body: "كما أنّ {star} تُضيء {constellation} كل ليلة، أنت تُضيء العالم بوجودك.",
   },
   {
     category: "morning",
-    title: "☀️ {name}, force et courage !",
-    body: "Si une étoile peut briller pendant des milliards d'années, toi tu peux conquérir cette journée !",
+    title: "☀️ {name}، قوّة وشجاعة!",
+    body: "إذا كانت نجمة تستطيع أن تتألّق مليارات السنين، أنت تستطيع أن تُبدع هذا اليوم!",
   },
   {
     category: "morning",
-    title: "🌟 Debout {name} !",
-    body: "Les étoiles ne dorment jamais vraiment. Elles t'attendent ce soir. En attendant, profite du soleil !",
+    title: "🌟 استيقظ يا {name}!",
+    body: "النجوم لا تنام أبدًا حقًا. إنّها تنتظرك المساء. في الانتظار، استمتع بالشمس!",
   },
 
-  /* ── 🌙 EVENING ── */
+  /* ══════════════════════════════════════════
+       🌙 EVENING — Arabic intimate star-talk
+     ══════════════════════════════════════════ */
   {
     category: "evening",
-    title: "🌙 Bonne nuit {name}",
-    body: "Regarde par la fenêtre… {star} veille sur toi dans {constellation}. Dors bien, demain sera encore plus beau.",
+    title: "🌙 تصبح على خير يا {name}",
+    body: "انظر من النافذة… {star} تسهر عليك في {constellation}. نم بسلام — غدًا أجمل.",
   },
   {
     category: "evening",
-    title: "✨ {name}, le ciel t'attend",
-    body: "Ce soir, {star} brille pour toi. Prends 30 secondes pour regarder le ciel et penser à toi.",
+    title: "✨ {name}، السماء تناديك",
+    body: "الليلة، {star} تتألّق لأجلك. خذ 30 ثانية وانظر للسماء وفكّر بنفسك.",
   },
   {
     category: "evening",
-    title: "🌌 Fin de journée, {name}",
-    body: "Tu as survécu à un jour de plus. {star} est fière de toi. Repose-toi bien.",
+    title: "🌌 نهاية يوم يا {name}",
+    body: "لقد نجوت من يوم آخر. {star} فخورة بك. استرح جيّدًا.",
   },
   {
     category: "evening",
-    title: "🌠 {name}, fais un vœu",
-    body: "Avant de dormir, regarde le ciel et fais un vœu à {star}. Les étoiles écoutent toujours.",
+    title: "🌠 {name}، تمنّى أمنية",
+    body: "قبل أن تنام، انظر للسماء وتمنّى أمنية على {star}. النجوم تسمع دائمًا.",
   },
   {
     category: "evening",
-    title: "💤 {name}, c'est l'heure",
-    body: "L'univers ne dort jamais, mais toi tu le mérites. {star} monte la garde ce soir.",
+    title: "💤 {name}، حان الوقت",
+    body: "الكون لا ينام أبدًا، لكنّك تستحقّ الراحة. {star} تحرس عليك الليلة.",
   },
   {
     category: "evening",
-    title: "🌙 {name}, bonne soirée",
-    body: "Les lumières de la ville s'éteignent, mais celles du ciel s'allument. {star} t'envoie un rayon de paix.",
+    title: "🌙 {name}، مساء جميل",
+    body: "أضواء المدينة تنطفئ، لكنّ أضواء السماء تُشعل. {star} تُرسل لك شعاع سلام.",
   },
   {
     category: "evening",
-    title: "🌟 {name}, un moment de calme",
-    body: "Ferme les yeux et imagine {star} qui brille dans {constellation}. Toute cette lumière est pour toi.",
+    title: "🌟 {name}، لحظة هدوء",
+    body: "أغمض عينيك وتخيّل {star} تتألّق في {constellation}. كل هذا النور — لك وحدك.",
   },
   {
     category: "evening",
-    title: "🌜 Douce nuit, {name}",
-    body: "Tu mérites chaque étoile dans le ciel. Ce soir, {star} veille spécialement sur toi.",
+    title: "🌜 ليلة سعيدة يا {name}",
+    body: "أنت تستحقّ كل نجمة في السماء. الليلة، {star} تسهر خصّيصًا عليك.",
   },
   {
     category: "evening",
-    title: "💜 {name}, repose-toi",
-    body: "Pendant que tu dormes, l'univers continue de tourner et {star} continue de briller. Tu es protégé(e).",
+    title: "💜 {name}، استرح",
+    body: "بينما تنام، الكون يواصل دورانه و{star} تواصل التألّق. أنت محمي.",
   },
   {
     category: "evening",
-    title: "🌌 Ce soir, {name}...",
-    body: "...si le ciel est dégagé, cherche {star} dans {constellation}. Elle est là, fidèle et lumineuse.",
+    title: "🌌 الليلة يا {name}…",
+    body: "…إذا كانت السماء صافية، ابحث عن {star} في {constellation}. هي هناك — وفيّة ومشرقة.",
   },
   {
     category: "evening",
-    title: "🌙 {name}, un cadeau du ciel",
-    body: "Chaque soir, l'univers t'offre un spectacle gratuit — des milliards d'étoiles, dont {star}, la tienne.",
+    title: "🌙 {name}، هدية السماء",
+    body: "كل مساء، الكون يهديك عرضًا مجّانيًا — مليارات النجوم، ومنها {star} — نجمتك.",
   },
   {
     category: "evening",
-    title: "✨ {name}, un soir magique",
-    body: "La lumière de {star} a voyagé des années pour arriver ici ce soir. Elle t'attendait.",
+    title: "✨ {name}، مساء ساحر",
+    body: "نور {star} سافر سنوات ليصل هنا الليلة. كان ينتظرك.",
   },
   {
     category: "evening",
-    title: "🌠 Bonsoir {name} !",
-    body: "Les étoiles sont les yeux de l'univers. Ce soir, {star} te regarde avec fierté.",
+    title: "🌠 مساء الخير يا {name}!",
+    body: "النجوم هي عيون الكون. الليلة، {star} تنظر إليك بفخر.",
   },
   {
     category: "evening",
-    title: "💫 {name}, fais de beaux rêves",
-    body: "Rêve d'espaces infinis, de constellations brillantes et de {star} qui murmure ton nom.",
+    title: "💫 {name}، أحلام سعيدة",
+    body: "احلم بفضاءات لا نهائية، بأبراج متألّقة، وبـ{star} التي تهمس باسمك.",
   },
 ];
 
@@ -402,7 +446,7 @@ function fillTemplate(text: string, data: NotifUserData): string {
   return text
     .replace(/\{name\}/g, firstName(data.name))
     .replace(/\{star\}/g, data.starName)
-    .replace(/\{constellation\}/g, data.constellation || "le ciel");
+    .replace(/\{constellation\}/g, data.constellation || "السماء");
 }
 
 /** Pick a category-appropriate time for the notification */

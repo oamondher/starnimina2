@@ -41,6 +41,7 @@ import {
   atmosphereVertexShader,
   atmosphereFragmentShader,
   milkyWayVertexShader,
+  milkyWayFragmentShader,
   proceduralMilkyWayFragmentShader,
   planetVertexShader,
   planetFragmentShader,
@@ -48,8 +49,13 @@ import {
   gridFragmentShader,
   deepSpaceVertexShader,
   deepSpaceFragmentShader,
+  dsoVertexShader,
+  dsoFragmentShader,
+  horizonVertexShader,
+  horizonFragmentShader,
 } from './shaders';
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
+import { DSO_CATALOG, dsoColor, type DSOEntry } from './dso';
 
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
 
@@ -129,6 +135,22 @@ export class SkyEngine {
   private labelOverlay: HTMLDivElement | null = null;
   private planetData: PlanetData[] = [];
   private moonData: MoonData | null = null;
+
+  // ── DSOs (Deep Sky Objects) ──
+  private dsoPoints: THREE.Points | null = null;
+  private showDSOs: boolean = true;
+
+  // ── Horizon / Ground ──
+  private horizonMesh: THREE.Mesh | null = null;
+  private showHorizon: boolean = false;
+
+  // ── Milky Way texture ──
+  private milkyWayTexture: THREE.Texture | null = null;
+
+  // ── Time controls ──
+  private timeSpeed: number = 0;  // 0 = paused (manual), 1 = real-time, N = Nx speed
+  private realTimeMode: boolean = false;
+  private lastFrameTime: number = Date.now();
 
   // ── Visibility toggles ──
   private showConstellations: boolean;
@@ -241,6 +263,8 @@ export class SkyEngine {
     if (this.showMilkyWay) this.buildMilkyWay();
     if (this.showAtmosphere) this.buildAtmosphere();
     this.buildConstellations();
+    this.buildDSOs();
+    this.buildHorizon();
 
     this.buildGrid();
     this.buildPlanets();
@@ -307,16 +331,49 @@ export class SkyEngine {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // MILKY WAY — Procedural (no texture needed)
+  // MILKY WAY — NASA Tycho panoramic texture with procedural fallback
   // ═══════════════════════════════════════════════════════════════
 
   private buildMilkyWay(): void {
     const geometry = new THREE.SphereGeometry(490, 64, 32);
     geometry.scale(-1, 1, 1); // Render inside
 
-    // Rotate to align galactic plane with celestial coordinates
-    // Galactic center ≈ RA 17h 45m, Dec -29° → rotate sphere accordingly
-    const material = new THREE.ShaderMaterial({
+    // Try loading the real NASA Tycho panoramic texture
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      '/media/milkyway-panorama.jpg',
+      (texture) => {
+        // Texture loaded — use photographic Milky Way
+        this.milkyWayTexture = texture;
+        texture.colorSpace = THREE.SRGBColorSpace;
+        
+        const material = new THREE.ShaderMaterial({
+          vertexShader: milkyWayVertexShader,
+          fragmentShader: milkyWayFragmentShader,
+          uniforms: {
+            uTexture: { value: texture },
+            uBrightness: { value: 1.6 },
+            uContrast: { value: 1.4 },
+          },
+          side: THREE.BackSide,
+          transparent: true,
+          depthWrite: false,
+        });
+
+        if (this.milkyWayMesh) {
+          // Replace the procedural material with the texture one
+          (this.milkyWayMesh.material as THREE.Material).dispose();
+          this.milkyWayMesh.material = material;
+        }
+      },
+      undefined,
+      () => {
+        // Texture load failed — keep procedural fallback (already set)
+      }
+    );
+
+    // Start with procedural shader (instant render, no load wait)
+    const proceduralMaterial = new THREE.ShaderMaterial({
       vertexShader: milkyWayVertexShader,
       fragmentShader: proceduralMilkyWayFragmentShader,
       uniforms: {
@@ -327,7 +384,7 @@ export class SkyEngine {
       depthWrite: false,
     });
 
-    this.milkyWayMesh = new THREE.Mesh(geometry, material);
+    this.milkyWayMesh = new THREE.Mesh(geometry, proceduralMaterial);
     // Rotate so the galactic plane aligns with the Milky Way band
     // Galactic north pole is at RA 12h51m, Dec +27.13°
     this.milkyWayMesh.rotation.x = -62.87 * (Math.PI / 180);
@@ -503,6 +560,87 @@ export class SkyEngine {
     this.updatePlanetPositions();
   }
 
+  // ═══════════════════════════════════════════════════════════════
+  // DSOs — Deep Sky Objects (Messier catalog)
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildDSOs(): void {
+    const catalog = DSO_CATALOG;
+    const count = catalog.length;
+    if (count === 0) return;
+
+    const SPHERE_RADIUS = 496;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const dso = catalog[i];
+      const [x, y, z] = raDecToCartesian(dso.ra, dso.dec, SPHERE_RADIUS);
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+
+      const [r, g, b] = dsoColor(dso.type);
+      colors[i * 3] = r;
+      colors[i * 3 + 1] = g;
+      colors[i * 3 + 2] = b;
+
+      // Size: larger angular objects render bigger, scaled by magnitude
+      const angularFactor = Math.max(1, Math.sqrt(dso.size / 10));
+      const magFactor = Math.pow(10, -0.4 * (dso.mag - 4));
+      sizes[i] = Math.max(4, Math.min(20, angularFactor * magFactor * 8));
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: dsoVertexShader,
+      fragmentShader: dsoFragmentShader,
+      uniforms: {
+        uFov: { value: this.fov },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      },
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    this.dsoPoints = new THREE.Points(geometry, material);
+    this.dsoPoints.visible = this.showDSOs;
+    this.celestialSphere.add(this.dsoPoints);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // HORIZON — Ground plane with gradient and compass labels
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildHorizon(): void {
+    // Large sphere below the horizon line
+    const geometry = new THREE.SphereGeometry(485, 64, 32);
+    geometry.scale(-1, 1, 1);
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: horizonVertexShader,
+      fragmentShader: horizonFragmentShader,
+      uniforms: {
+        uHorizonColor: { value: new THREE.Color(0.04, 0.06, 0.12) },
+        uGroundColor: { value: new THREE.Color(0.01, 0.01, 0.03) },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+    });
+
+    this.horizonMesh = new THREE.Mesh(geometry, material);
+    this.horizonMesh.visible = this.showHorizon;
+    this.scene.add(this.horizonMesh); // Scene not celestial sphere (horizon is fixed)
+  }
+
   private updatePlanetPositions(): void {
     // Remove old
     if (this.planetPoints) {
@@ -569,8 +707,8 @@ export class SkyEngine {
     this.moonTexture = loader.load('/media/moon-texture.jpg');
     this.moonDispMap = loader.load('/media/moon-displacement.jpg');
 
-    // Create sphere geometry — big enough to be prominent
-    const geometry = new THREE.SphereGeometry(18, 64, 64);
+    // Create sphere geometry — noticeably larger than any star
+    const geometry = new THREE.SphereGeometry(38, 64, 64);
 
     const material = new THREE.MeshPhongMaterial({
       color: 0xffffff,
@@ -691,6 +829,43 @@ export class SkyEngine {
       }
     }
 
+    // DSO labels (show when zoomed in enough)
+    if (this.showDSOs && this.fov < 50) {
+      for (const dso of DSO_CATALOG) {
+        const [dx, dy, dz] = raDecToCartesian(dso.ra, dso.dec, 496);
+        const scr = project(new THREE.Vector3(dx, dy, dz));
+        if (scr.behind || scr.x < -50 || scr.x > w + 50 || scr.y < -50 || scr.y > h + 50) continue;
+
+        const [cr, cg, cb] = dsoColor(dso.type);
+        const lbl = document.createElement('div');
+        lbl.textContent = dso.name || dso.id;
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 10}px;transform:translateX(-50%);color:rgba(${Math.round(cr * 255)},${Math.round(cg * 255)},${Math.round(cb * 255)},0.75);font-size:9px;font-weight:500;white-space:nowrap;font-family:monospace;text-shadow:0 0 4px rgba(0,0,0,0.8);`;
+        this.labelOverlay!.appendChild(lbl);
+      }
+    }
+
+    // Compass cardinal direction labels (when horizon visible)
+    if (this.showHorizon) {
+      const compassDirs: [string, number][] = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
+      for (const [label, azDeg] of compassDirs) {
+        const azRad = azDeg * (Math.PI / 180);
+        const R = 480;
+        const pos = new THREE.Vector3(
+          R * Math.sin(azRad),
+          -2, // Slightly below horizon
+          R * Math.cos(azRad)
+        );
+        const scr = project(pos);
+        if (scr.behind || scr.x < -20 || scr.x > w + 20 || scr.y < -20 || scr.y > h + 20) continue;
+
+        const isCardinal = label.length === 1;
+        const lbl = document.createElement('div');
+        lbl.textContent = label;
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y}px;transform:translateX(-50%);color:rgba(${isCardinal ? '255,200,100' : '180,160,120'},${isCardinal ? '0.85' : '0.5'});font-size:${isCardinal ? '13' : '10'}px;font-weight:${isCardinal ? '700' : '500'};white-space:nowrap;font-family:monospace;text-shadow:0 0 8px rgba(0,0,0,0.9);letter-spacing:2px;`;
+        this.labelOverlay!.appendChild(lbl);
+      }
+    }
+
     // Constellation labels (only when zoomed out enough)
     if (this.showConstellations && this.fov > 15) {
       for (const c of CONSTELLATIONS) {
@@ -761,6 +936,20 @@ export class SkyEngine {
     this.animationId = requestAnimationFrame(this.animate);
 
     const elapsed = (Date.now() - this.startTime) / 1000;
+    const now = Date.now();
+    const dt = now - this.lastFrameTime;
+    this.lastFrameTime = now;
+
+    // ── Time advancement (real-time / accelerated) ──
+    if (this.realTimeMode && this.timeSpeed !== 0) {
+      const ms = dt * this.timeSpeed;
+      this.observationTime = new Date(this.observationTime.getTime() + ms);
+      // Refresh celestial positions periodically (every ~500ms of real time)
+      if (Math.floor(elapsed * 2) !== Math.floor((elapsed - 0.016) * 2)) {
+        this.updatePlanetPositions();
+        this.updateMoonPosition();
+      }
+    }
 
     // ── Smooth FOV zoom (cinematic ease) ──
     if (!this.lookAtTarget) {
@@ -859,6 +1048,12 @@ export class SkyEngine {
     if (this.planetPoints && this.planetPoints.visible) {
       const pMat = this.planetPoints.material as THREE.ShaderMaterial;
       pMat.uniforms.uFov.value = this.fov;
+    }
+
+    // Update DSO FOV uniform
+    if (this.dsoPoints && this.dsoPoints.visible) {
+      const dMat = this.dsoPoints.material as THREE.ShaderMaterial;
+      dMat.uniforms.uFov.value = this.fov;
     }
 
 
@@ -1224,6 +1419,71 @@ export class SkyEngine {
     return this.controls.autoRotate;
   }
 
+  // ── DSO Controls ──
+
+  /** Toggle deep sky objects visibility */
+  setDSOs(show: boolean): void {
+    this.showDSOs = show;
+    if (this.dsoPoints) {
+      this.dsoPoints.visible = show;
+    }
+  }
+
+  /** Get DSO catalog for search */
+  getDSOCatalog(): DSOEntry[] {
+    return DSO_CATALOG;
+  }
+
+  // ── Horizon Controls ──
+
+  /** Toggle horizon/ground plane */
+  setHorizon(show: boolean): void {
+    this.showHorizon = show;
+    if (this.horizonMesh) {
+      this.horizonMesh.visible = show;
+    }
+  }
+
+  // ── Time Controls ──
+
+  /** Enable/disable real-time sky tracking */
+  setRealTimeMode(enabled: boolean): void {
+    this.realTimeMode = enabled;
+    if (enabled && this.timeSpeed === 0) {
+      this.timeSpeed = 1;
+    }
+  }
+
+  /** Get real-time mode state */
+  getRealTimeMode(): boolean {
+    return this.realTimeMode;
+  }
+
+  /** Set time speed multiplier (1 = real-time, 60 = 1min/sec, 3600 = 1hr/sec) */
+  setTimeSpeed(speed: number): void {
+    this.timeSpeed = speed;
+    if (speed !== 0) {
+      this.realTimeMode = true;
+    }
+  }
+
+  /** Get current time speed */
+  getTimeSpeed(): number {
+    return this.timeSpeed;
+  }
+
+  /** Get current observation time */
+  getTime(): Date {
+    return new Date(this.observationTime.getTime());
+  }
+
+  /** Advance time by a given amount of milliseconds */
+  addTime(ms: number): void {
+    this.observationTime = new Date(this.observationTime.getTime() + ms);
+    this.updatePlanetPositions();
+    this.updateMoonPosition();
+  }
+
   /** Clean up everything */
   dispose(): void {
     this.disposed = true;
@@ -1239,6 +1499,16 @@ export class SkyEngine {
     // Clean up moon textures
     if (this.moonTexture) this.moonTexture.dispose();
     if (this.moonDispMap) this.moonDispMap.dispose();
+
+    // Clean up Milky Way texture
+    if (this.milkyWayTexture) this.milkyWayTexture.dispose();
+
+    // Clean up horizon
+    if (this.horizonMesh) {
+      this.scene.remove(this.horizonMesh);
+      this.horizonMesh.geometry.dispose();
+      (this.horizonMesh.material as THREE.Material).dispose();
+    }
 
     this.renderer.domElement.removeEventListener('wheel', this.onWheel);
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);

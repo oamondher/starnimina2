@@ -7,6 +7,21 @@ import { prisma } from "@/lib/prisma";
 
 type RegistrationWithStar = Registration & { star: Star; secondStar?: Star | null };
 
+type CertDesign = "classic" | "supernova" | "zodiac" | "cosmic" | "romantic" | "modern";
+
+const DESIGN_COLORS: Record<CertDesign, { accent: string; accent2: string; text: string; sub: string; dim: string }> = {
+  classic:   { accent: "#dbb961", accent2: "#fff0c0", text: "#ffffff", sub: "#c8b888", dim: "#887850" },
+  supernova: { accent: "#ffa830", accent2: "#ffd070", text: "#fff0e0", sub: "#d8a040", dim: "#906020" },
+  zodiac:    { accent: "#a0a0ff", accent2: "#d0d0ff", text: "#e0e0ff", sub: "#8888cc", dim: "#5050a0" },
+  cosmic:    { accent: "#60bbff", accent2: "#a0ddff", text: "#e0f0ff", sub: "#6090cc", dim: "#305080" },
+  romantic:  { accent: "#ff80a8", accent2: "#ffb0cc", text: "#ffe8f0", sub: "#cc6088", dim: "#904060" },
+  modern:    { accent: "#e0e0e0", accent2: "#ffffff", text: "#f0f0f0", sub: "#a0a0a0", dim: "#666666" },
+};
+
+function getDesignColors(design?: string) {
+  return DESIGN_COLORS[(design ?? "classic") as CertDesign] ?? DESIGN_COLORS.classic;
+}
+
 /** Resolve a public/ asset to an absolute path */
 function publicPath(rel: string): string {
   return path.join(process.cwd(), "public", rel);
@@ -91,6 +106,124 @@ function registerAmiriFonts(doc: PDFKit.PDFDocument) {
   doc.registerFont("Amiri-BoldItalic", AMIRI_BOLD_ITALIC);
 }
 
+/** Cinzel font path */
+const CINZEL_PATH = publicPath("fonts/Cinzel-Variable.ttf");
+
+/** Register Cinzel font if available */
+function registerCinzel(doc: PDFKit.PDFDocument) {
+  if (fs.existsSync(CINZEL_PATH)) {
+    doc.registerFont("Cinzel", CINZEL_PATH);
+  }
+}
+
+/** Pick Cinzel for Latin text, Amiri-Bold for Arabic */
+function pickCinzel(text: string): string {
+  if (hasArabic(text) || hasNonLatin(text)) return "Amiri-Bold";
+  return fs.existsSync(CINZEL_PATH) ? "Cinzel" : "Times-Bold";
+}
+
+/**
+ * Draw gold-leaf metallic text (Cinzel uppercase, wide tracking, outer glow).
+ * Simulates feuille d'or printing — works on any dark background.
+ */
+function drawGoldLeafText(
+  doc: PDFKit.PDFDocument,
+  text: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  W: number,
+  opts?: { characterSpacing?: number; width?: number; baseColor?: string; glowColor?: string; highlightColor?: string },
+) {
+  const upper = text.toUpperCase();
+  const displayText = hasArabic(text) ? bidiReverse(upper) : upper;
+  const fontName = pickCinzel(text);
+  const charSpacing = opts?.characterSpacing ?? fontSize * 0.35;
+  const textW = opts?.width ?? W;
+  const baseColor = opts?.baseColor ?? "#CFAE5D";
+  const glowColor = opts?.glowColor ?? "#E2C97E";
+  const highlightColor = opts?.highlightColor ?? "#F5E6A8";
+
+  // Outer glow: multiple semi-transparent layers offset slightly
+  const glowLayers = [
+    { dy: -0.8, alpha: 0.08, color: baseColor },
+    { dy:  0.8, alpha: 0.08, color: baseColor },
+    { dy:  0,   alpha: 0.12, color: glowColor },
+  ];
+  for (const g of glowLayers) {
+    doc.save();
+    doc.font(fontName).fontSize(fontSize)
+      .fillColor(g.color, g.alpha)
+      .text(displayText, x, y + g.dy, { align: "center", width: textW, characterSpacing: charSpacing });
+    doc.restore();
+  }
+
+  // Base: main color
+  doc.save();
+  doc.font(fontName).fontSize(fontSize)
+    .fillColor(baseColor, 1)
+    .text(displayText, x, y, { align: "center", width: textW, characterSpacing: charSpacing });
+  doc.restore();
+
+  // Highlight pass: lighter color clipped to top half
+  doc.save();
+  doc.rect(x, y, textW, fontSize * 0.45).clip();
+  doc.font(fontName).fontSize(fontSize)
+    .fillColor(highlightColor, 0.55)
+    .text(displayText, x, y, { align: "center", width: textW, characterSpacing: charSpacing });
+  doc.restore();
+}
+
+/**
+ * Draw premium platinum/white engraved text (matches preview's drawWhiteRoyalText).
+ * Polished metal look with cool blue tint, subtle emboss.
+ */
+function drawWhiteRoyalText(
+  doc: PDFKit.PDFDocument,
+  text: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  W: number,
+  opts?: { characterSpacing?: number; width?: number },
+) {
+  const upper = text.toUpperCase();
+  const displayText = hasArabic(text) ? bidiReverse(upper) : upper;
+  const fontName = pickCinzel(text);
+  const charSpacing = opts?.characterSpacing ?? fontSize * 0.35;
+  const textW = opts?.width ?? W;
+
+  // Outer glow layers — cool platinum luminosity
+  const glowLayers = [
+    { dy: -0.8, alpha: 0.06, color: "#A0B0C8" },
+    { dy:  0.8, alpha: 0.06, color: "#A0B0C8" },
+    { dy:  0,   alpha: 0.10, color: "#B8C8E0" },
+    { dy:  0,   alpha: 0.14, color: "#D0DCF0" },
+  ];
+  for (const g of glowLayers) {
+    doc.save();
+    doc.font(fontName).fontSize(fontSize)
+      .fillColor(g.color, g.alpha)
+      .text(displayText, x, y + g.dy, { align: "center", width: textW, characterSpacing: charSpacing });
+    doc.restore();
+  }
+
+  // Main text: bright platinum white
+  doc.save();
+  doc.font(fontName).fontSize(fontSize)
+    .fillColor("#F4F6FC", 1)
+    .text(displayText, x, y, { align: "center", width: textW, characterSpacing: charSpacing });
+  doc.restore();
+
+  // Top highlight: brighter platinum clipped to top half
+  doc.save();
+  doc.rect(x, y, textW, fontSize * 0.38).clip();
+  doc.font(fontName).fontSize(fontSize)
+    .fillColor("#FFFFFF", 0.45)
+    .text(displayText, x, y, { align: "center", width: textW, characterSpacing: charSpacing });
+  doc.restore();
+}
+
 /**
  * Pick the right font based on whether text contains Arabic.
  * Maps each Latin built-in font to its Amiri counterpart.
@@ -117,6 +250,11 @@ function pickFont(text: string, latinFont: string): string {
 }
 
 type FrameType = "none" | "elegance" | "celestial" | "nebula" | "aurora" | "stardust";
+
+function getStarMapBgPath(bg?: string): string {
+  void bg;
+  return publicPath("images/starmap/fixed-template.jpeg");
+}
 
 /** Draw a decorative frame on the PDF */
 function drawPdfFrame(doc: PDFKit.PDFDocument, W: number, H: number, frame: FrameType, accent: string) {
@@ -221,14 +359,18 @@ function drawPdfFrame(doc: PDFKit.PDFDocument, W: number, H: number, frame: Fram
 export async function generateCertificatePDF(
   reg: RegistrationWithStar
 ): Promise<Buffer> {
+  console.log("[PDF] generateCertificatePDF called. personalMessage:", JSON.stringify(reg.personalMessage), "| bg:", (reg as { certificateBg?: string }).certificateBg);
   // Route to premium certificate if premium background is selected
   const regBg = (reg as { certificateBg?: string }).certificateBg;
-  if (regBg === "premium") {
+  if (regBg?.startsWith("premium")) {
     return generatePremiumCertificatePDF(reg);
   }
 
   return new Promise(async (resolve, reject) => {
     try {
+      // Design-specific color palette
+      const c = getDesignColors(reg.certificateDesign);
+
       // Load background image — use the user's chosen bg
       const bgSrc = getCertBgSrc((reg as { certificateBg?: string }).certificateBg);
       const bgPath = publicPath(bgSrc.replace(/^\//, ""));
@@ -280,100 +422,101 @@ export async function generateCertificatePDF(
 
       // ═══ FRAME ═══
       const frameType = (reg.certificateFrame ?? "none") as FrameType;
-      drawPdfFrame(doc, W, H, frameType, "#e0e0e0");
+      drawPdfFrame(doc, W, H, frameType, c.accent);
 
       // ═══ HEADER ═══
       let y = H * 0.06;
 
       doc.font("Helvetica-Bold").fontSize(W * 0.028)
-        .fillColor("#e0e0e0", 0.9)
+        .fillColor(c.accent, 0.65)
         .text("C E R T I F I C A T E", 0, y, { align: "center", width: W, characterSpacing: 2 });
 
       y += H * 0.028;
       doc.font("Helvetica").fontSize(W * 0.016)
-        .fillColor("#ffffff", 0.6)
+        .fillColor(c.accent2, 0.4)
         .text("OF STAR REGISTRATION", 0, y, { align: "center", width: W, characterSpacing: 1 });
 
       // Ornamental line
       y += H * 0.02;
       doc.moveTo(CX - W * 0.22, y).lineTo(CX + W * 0.22, y)
-        .lineWidth(1).strokeColor("#e0e0e0", 0.5).stroke();
+        .lineWidth(1).strokeColor(c.accent, 0.5).stroke();
       // Center diamond
       doc.save();
       doc.moveTo(CX, y - 3).lineTo(CX + 3, y).lineTo(CX, y + 3).lineTo(CX - 3, y)
-        .closePath().fillColor("#e0e0e0", 0.6).fill();
+        .closePath().fillColor(c.accent, 0.6).fill();
       doc.restore();
 
       // ═══ BRAND ═══
       y += H * 0.035;
       doc.font("Times-Bold").fontSize(W * 0.032)
-        .fillColor("#e0e0e0")
+        .fillColor(c.accent, 0.85)
         .text("★ Star4you ★", 0, y, { align: "center", width: W });
 
       y += H * 0.018;
       doc.font("Helvetica").fontSize(W * 0.011)
-        .fillColor("#a0a0a0", 0.65)
+        .fillColor(c.sub, 0.45)
         .text("INTERNATIONAL STAR REGISTRY", 0, y, { align: "center", width: W, characterSpacing: 1 });
 
       // ═══ STAR NAME ═══
-      y += H * 0.06;
+      y += H * 0.13;
       const isBinary = reg.packageType === "binary" && reg.secondStarName;
+
+      // Register Cinzel for gold-leaf text
+      registerCinzel(doc);
 
       if (isBinary) {
         // ── Binary: Two names with "&" and twin illustration ──
         const name1 = reg.starName || "Star One";
         const name2 = reg.secondStarName || "Star Two";
         const combinedLen = name1.length + name2.length;
-        let fontSize = W * 0.048;
-        if (combinedLen > 20) fontSize = W * 0.042;
-        if (combinedLen > 30) fontSize = W * 0.034;
+        let fontSize = W * 0.038;
+        if (combinedLen > 20) fontSize = W * 0.034;
+        if (combinedLen > 30) fontSize = W * 0.028;
 
-        doc.font(pickFont(name1, "Times-Bold")).fontSize(fontSize).fillColor("#ffffff");
-        doc.text(bidiReverse(name1), 0, y, { align: "center", width: W });
-        y += fontSize * 0.95;
+        drawGoldLeafText(doc, name1, 0, y, fontSize, W);
+        y += fontSize * 1.1;
 
         // "&" connector with decorative touches
-        doc.font("Times-Italic").fontSize(W * 0.025).fillColor("#e0c080", 0.7);
+        doc.font("Times-Italic").fontSize(W * 0.025).fillColor(c.accent, 0.7);
         doc.text("&", 0, y, { align: "center", width: W });
         y += W * 0.03;
 
-        doc.font(pickFont(name2, "Times-Bold")).fontSize(fontSize).fillColor("#ffffff");
-        doc.text(bidiReverse(name2), 0, y, { align: "center", width: W });
-        y += fontSize * 0.95;
+        drawGoldLeafText(doc, name2, 0, y, fontSize, W);
+        y += fontSize * 1.1;
 
         // Underline spanning both names
-        const maxNameW = Math.max(doc.widthOfString(name1), doc.widthOfString(name2));
+        doc.font(pickCinzel(name1)).fontSize(fontSize);
+        const maxNameW = Math.max(doc.widthOfString(name1.toUpperCase()), doc.widthOfString(name2.toUpperCase()));
         const lineW = Math.min(maxNameW * 1.2, W * 0.7);
         doc.moveTo(CX - lineW / 2, y).lineTo(CX + lineW / 2, y)
-          .lineWidth(1.5).strokeColor("#e0e0e0", 0.55).stroke();
+          .lineWidth(1.5).strokeColor(c.accent, 0.5).stroke();
         doc.moveTo(CX - lineW / 2, y + 3).lineTo(CX + lineW / 2, y + 3)
-          .lineWidth(0.5).strokeColor("#e0e0e0", 0.25).stroke();
+          .lineWidth(0.5).strokeColor(c.accent, 0.2).stroke();
 
         // ── Binary label ──
         y += H * 0.015;
-        doc.font("Helvetica-Bold").fontSize(W * 0.012).fillColor("#e0c080", 0.65);
+        doc.font("Helvetica-Bold").fontSize(W * 0.012).fillColor(c.accent, 0.45);
         doc.text("BINARY STAR SYSTEM", 0, y, { align: "center", width: W, characterSpacing: 2 });
 
 
       } else {
         // ── Standard single star name ──
         const name = reg.starName || "Your Star";
-        let fontSize = W * 0.065;
-        if (name.length > 12) fontSize = W * 0.055;
-        if (name.length > 20) fontSize = W * 0.042;
-        if (name.length > 30) fontSize = W * 0.032;
+        let fontSize = W * 0.052;
+        if (name.length > 12) fontSize = W * 0.045;
+        if (name.length > 20) fontSize = W * 0.036;
+        if (name.length > 30) fontSize = W * 0.028;
 
-        doc.font(pickFont(name, "Times-Bold")).fontSize(fontSize)
-          .fillColor("#ffffff")
-          .text(bidiReverse(name), 40, y, { align: "center", width: W - 80 });
+        drawGoldLeafText(doc, name, 40, y, fontSize, W, { width: W - 80 });
 
         // Underline
-        const nameWidth = Math.min(doc.widthOfString(name), W * 0.7);
+        doc.font(pickCinzel(name)).fontSize(fontSize);
+        const nameWidth = Math.min(doc.widthOfString(name.toUpperCase()), W * 0.7);
         y += fontSize * 0.9;
         doc.moveTo(CX - nameWidth / 2, y).lineTo(CX + nameWidth / 2, y)
-          .lineWidth(1.5).strokeColor("#e0e0e0", 0.55).stroke();
+          .lineWidth(1.5).strokeColor(c.accent, 0.5).stroke();
         doc.moveTo(CX - nameWidth / 2, y + 3).lineTo(CX + nameWidth / 2, y + 3)
-          .lineWidth(0.5).strokeColor("#e0e0e0", 0.25).stroke();
+          .lineWidth(0.5).strokeColor(c.accent, 0.2).stroke();
       }
 
       // ═══ DEDICATION DATE — right after star name ═══
@@ -393,19 +536,19 @@ export async function generateCertificatePDF(
           // Date box
           doc.save();
           doc.roundedRect(dateBoxX, dateBoxY, dateBoxW, dateBoxH, 4)
-            .fillOpacity(0.06).fillColor("#e0c080").fill();
+            .fillOpacity(0.06).fillColor(c.accent).fill();
           doc.roundedRect(dateBoxX, dateBoxY, dateBoxW, dateBoxH, 4)
-            .strokeOpacity(0.35).strokeColor("#e0c080").lineWidth(0.8).stroke();
+            .strokeOpacity(0.35).strokeColor(c.accent).lineWidth(0.8).stroke();
           doc.restore();
 
           // "DEDICATION DATE" label
           doc.font("Helvetica-Bold").fontSize(W * 0.007)
-            .fillColor("#888888", 0.6)
+            .fillColor(c.dim, 0.6)
             .text("DEDICATION DATE", 0, dateBoxY + dateBoxH * 0.15, { align: "center", width: W, characterSpacing: 1.5 });
 
           // Date value
           doc.font("Helvetica-Bold").fontSize(dateFontSize)
-            .fillColor("#f0e8d0", 0.95)
+            .fillColor(c.accent2, 0.95)
             .text(dateStr, 0, dateBoxY + dateBoxH * 0.48, { align: "center", width: W });
 
           y = dateBoxY + dateBoxH + H * 0.010;
@@ -459,16 +602,16 @@ export async function generateCertificatePDF(
           // Top accent
           doc.save()
             .rect(x, panelY, bPanelW, 2)
-            .fillOpacity(0.5).fillColor("#e0c080").fill()
+            .fillOpacity(0.5).fillColor(c.accent).fill()
             .restore();
           // Side accents
           doc.save()
             .rect(x, panelY + 6, 2, bPanelH - 12)
-            .fillOpacity(0.5).fillColor("#e0e0e0").fill()
+            .fillOpacity(0.5).fillColor(c.accent).fill()
             .restore();
           doc.save()
             .rect(x + bPanelW - 2, panelY + 6, 2, bPanelH - 12)
-            .fillOpacity(0.5).fillColor("#e0e0e0").fill()
+            .fillOpacity(0.5).fillColor(c.accent).fill()
             .restore();
 
           // Star name in panel
@@ -523,24 +666,24 @@ export async function generateCertificatePDF(
       // Left edge accent bar
       doc.save()
         .rect(panelX, panelY + 6, 2, panelH - 12)
-        .fillOpacity(0.7).fillColor("#e0e0e0").fill()
+        .fillOpacity(0.7).fillColor(c.accent).fill()
         .restore();
       // Right edge accent bar
       doc.save()
         .rect(panelX + panelW - 2, panelY + 6, 2, panelH - 12)
-        .fillOpacity(0.7).fillColor("#e0e0e0").fill()
+        .fillOpacity(0.7).fillColor(c.accent).fill()
         .restore();
 
       // Panel title
       let coordY = panelY + panelPadTop * 0.6;
       doc.font("Helvetica-Bold").fontSize(W * 0.014)
-        .fillOpacity(1).fillColor("#e0e0e0")
+        .fillOpacity(1).fillColor(c.accent)
         .text("--  STELLAR  COORDINATES  --", 0, coordY, { align: "center", width: W, characterSpacing: 1.5 });
 
       // Separator line under title
       coordY += H * 0.012;
       doc.moveTo(CX - panelW * 0.35, coordY).lineTo(CX + panelW * 0.35, coordY)
-        .lineWidth(0.8).strokeOpacity(0.5).strokeColor("#e0e0e0").stroke();
+        .lineWidth(0.8).strokeOpacity(0.5).strokeColor(c.accent).stroke();
 
       coordY += H * 0.012;
 
@@ -552,12 +695,12 @@ export async function generateCertificatePDF(
       for (const row of coordRows) {
         // Icon
         doc.font("Helvetica-Bold").fontSize(W * 0.015)
-          .fillOpacity(1).fillColor("#e0e0e0")
+          .fillOpacity(1).fillColor(c.accent)
           .text(row.icon, cIconX, coordY - 1, { width: W * 0.04 });
 
         // Label
         doc.font("Helvetica-Bold").fontSize(W * 0.010)
-          .fillOpacity(0.8).fillColor("#a0a0a0")
+          .fillOpacity(0.8).fillColor(c.sub)
           .text(row.label, cLabelX, coordY + 1, { width: W * 0.25, characterSpacing: 0.6 });
 
         // Value — bright monospace (compact)
@@ -573,43 +716,22 @@ export async function generateCertificatePDF(
 
       // ═══ DIVIDER ═══
       doc.moveTo(CX - W * 0.25, y).lineTo(CX + W * 0.25, y)
-        .lineWidth(0.8).strokeOpacity(0.4).strokeColor("#e0e0e0").stroke();
+        .lineWidth(0.8).strokeOpacity(0.4).strokeColor(c.accent).stroke();
 
-      // ═══ PERSONAL MESSAGE — prominent monospace like registration code ═══
+      // ═══ PERSONAL MESSAGE — simple text, no frame ═══
       if (reg.personalMessage) {
-        y += H * 0.025;
+        y += H * 0.020;
 
-        const msgText = `"${bidiReverse(reg.personalMessage)}"`;
+        const msgText = `\u201C${bidiReverse(reg.personalMessage)}\u201D`;
         const msgFont = pickFont(reg.personalMessage, "Courier-Bold");
         const msgFontSize = W * 0.020;
-        doc.font(msgFont).fontSize(msgFontSize);
-        const msgH = doc.heightOfString(msgText, { width: W - 140 });
+        const msgRenderW = W * 0.62;
 
-        // Message panel background
-        const msgPanelW = W * 0.72;
-        const msgPadY = H * 0.018;
-        const msgPanelH = msgH + msgPadY * 2 + H * 0.016;
-        const msgPanelX = CX - msgPanelW / 2;
-        const msgPanelY = y;
-
-        doc.save();
-        doc.roundedRect(msgPanelX, msgPanelY, msgPanelW, msgPanelH, 6)
-          .fillOpacity(0.06).fillColor("#e0c080").fill();
-        doc.roundedRect(msgPanelX, msgPanelY, msgPanelW, msgPanelH, 6)
-          .strokeOpacity(0.3).strokeColor("#e0c080").lineWidth(0.8).stroke();
-        doc.restore();
-
-        // "PERSONAL MESSAGE" label
-        doc.font("Helvetica-Bold").fontSize(W * 0.008)
-          .fillColor("#888888", 0.7)
-          .text("PERSONAL MESSAGE", 0, msgPanelY + msgPadY * 0.4, { align: "center", width: W, characterSpacing: 2 });
-
-        // Message text — bold, white like the star name
         doc.font(msgFont).fontSize(msgFontSize)
-          .fillColor("#ffffff", 0.95)
-          .text(msgText, 80, msgPanelY + msgPadY + H * 0.012, { align: "center", width: W - 160 });
+          .fillColor("#ffffff", 0.9)
+          .text(msgText, CX - msgRenderW / 2, y, { width: msgRenderW, align: "center", lineGap: 3 });
 
-        y = msgPanelY + msgPanelH + H * 0.01;
+        y += doc.heightOfString(msgText, { width: msgRenderW }) + H * 0.010;
       }
 
       // ═══ OCCASION — personalized phrase ═══
@@ -617,66 +739,63 @@ export async function generateCertificatePDF(
         y += H * 0.015;
         const phrase = occasionPhrase(reg.occasion, reg.dedicatedTo ?? undefined);
         doc.font(pickFont(phrase, "Times-Italic")).fontSize(W * 0.015)
-          .fillColor("#e0c080", 0.8)
+          .fillColor(c.accent, 0.8)
           .text(phrase, 60, y, { align: "center", width: W - 120 });
         y += doc.heightOfString(phrase, { width: W - 120 }) + H * 0.005;
       }
 
-      // ═══ BOTTOM SECTION ═══
-      let botY = H * 0.76;
+      // ═══ LOGO — above footer section ═══
+      if (fs.existsSync(logoPath)) {
+        const sealH = H * 0.07;
+        doc.opacity(0.9);
+        doc.image(logoPath, CX - sealH * 0.75, H * 0.83, { height: sealH });
+        doc.opacity(1);
+      }
+
+      // Signature line — centered
+      const sigLineY = H * 0.890;
+      doc.moveTo(CX - W * 0.12, sigLineY).lineTo(CX + W * 0.12, sigLineY)
+        .lineWidth(0.5).strokeColor(c.accent, 0.3).stroke();
+
+      doc.font("Times-Italic").fontSize(W * 0.01)
+        .fillColor("#666666", 0.5)
+        .text("Authorized by the Star4you Registry", 0, sigLineY + H * 0.008, { align: "center", width: W });
+
+      // ═══ FOOTER: date + code at the very bottom ═══
+      let botY = H * 0.915;
 
       // Package type
       const pkgName = reg.packageType === "binary" ? "Binary Star Certificate" :
         reg.packageType === "constellation" ? "Constellation Star Certificate" : "Standard Star Certificate";
-      doc.font("Helvetica-Bold").fontSize(W * 0.01)
+      doc.font("Helvetica-Bold").fontSize(W * 0.008)
         .fillColor("#666666", 0.55)
         .text(pkgName.toUpperCase(), 0, botY, { align: "center", width: W, characterSpacing: 1 });
 
-      // Registration code — prominent boxed display
-      botY += H * 0.012;
-      const codeBoxW = W * 0.42;
-      const codeBoxH = H * 0.048;
-      const codeBoxX = W / 2 - codeBoxW / 2;
+      // Registration code — compact boxed display
+      botY += H * 0.010;
+      const codeFontSize = W * 0.016;
+      doc.font("Courier-Bold").fontSize(codeFontSize);
+      const codeTextW = doc.widthOfString(reg.registrationCode);
+      const codeBoxW = codeTextW + W * 0.06;
+      const codeBoxH = codeFontSize * 2.2;
+      const codeBoxX = CX - codeBoxW / 2;
       doc.save();
       doc.roundedRect(codeBoxX, botY, codeBoxW, codeBoxH, 4)
-        .fillOpacity(0.06).fillColor("#e0c080").fill();
+        .fillOpacity(0.06).fillColor(c.accent).fill();
       doc.roundedRect(codeBoxX, botY, codeBoxW, codeBoxH, 4)
-        .strokeOpacity(0.25).strokeColor("#e0c080").lineWidth(0.8).stroke();
+        .strokeOpacity(0.25).strokeColor(c.accent).lineWidth(0.8).stroke();
       doc.restore();
 
-      // Label
-      doc.font("Helvetica-Bold").fontSize(W * 0.007)
-        .fillColor("#888888", 0.6)
-        .text("REGISTRATION CODE", 0, botY + codeBoxH * 0.18, { align: "center", width: W, characterSpacing: 1.5 });
-
       // Code value
-      doc.font("Courier-Bold").fontSize(W * 0.024)
-        .fillColor("#f0e0b0", 1)
-        .text(reg.registrationCode, 0, botY + codeBoxH * 0.42, { align: "center", width: W });
-      botY += codeBoxH + H * 0.01;
+      doc.font("Courier-Bold").fontSize(codeFontSize)
+        .fillColor(c.accent, 1)
+        .text(reg.registrationCode, 0, botY + codeBoxH * 0.3, { align: "center", width: W });
+      botY += codeBoxH + H * 0.008;
 
       // Registration date
-      doc.font("Helvetica").fontSize(W * 0.013)
+      doc.font("Helvetica").fontSize(W * 0.011)
         .fillColor("#b0b0b0", 0.7)
         .text(`Registered on ${new Date(reg.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`, 0, botY, { align: "center", width: W });
-
-      // Signature line — centered
-      botY += H * 0.022;
-      doc.moveTo(CX - W * 0.12, botY).lineTo(CX + W * 0.12, botY)
-        .lineWidth(0.5).strokeColor("#e0e0e0", 0.3).stroke();
-
-      botY += H * 0.012;
-      doc.font("Times-Italic").fontSize(W * 0.01)
-        .fillColor("#666666", 0.5)
-        .text("Authorized by the Star4you Registry", 0, botY, { align: "center", width: W });
-
-      // ═══ LOGO — bottom-center seal ═══
-      if (fs.existsSync(logoPath)) {
-        const sealH = H * 0.09;
-        doc.opacity(0.9);
-        doc.image(logoPath, CX - sealH * 0.75, H * 0.875, { height: sealH });
-        doc.opacity(1);
-      }
 
       // ═══ FOOTER ═══
       const footY = H * 0.975;
@@ -697,15 +816,23 @@ export async function generateCertificatePDF(
    Premium Certificate PDF
    Uses a pre-designed certificate image as background.
    Only overlays custom text in the empty areas.
-   The image already contains: logo, title, "Stellar Coordinates"
-   header, signature, and decorative gold lines.
+   The image already has decorative elements — we DO NOT write
+   "Certificate of Registration". Name is placed prominently
+   with Cinzel gold-leaf styling, date just above the reg code.
    ════════════════════════════════════════════════════════════ */
 async function generatePremiumCertificatePDF(
   reg: RegistrationWithStar
 ): Promise<Buffer> {
   return new Promise(async (resolve, reject) => {
     try {
-      const bgPath = publicPath("media/premium-cert-bg.jpeg");
+      const regBg = (reg as { certificateBg?: string }).certificateBg ?? "premium";
+      const isNewPremium = regBg !== "premium";
+      const c = getDesignColors(reg.certificateDesign);
+      const bgSrc = getCertBgSrc(regBg);
+      const bgPath = publicPath(bgSrc.replace(/^\//, ""));
+
+      // Choose text function: white royal for new premiums, gold-leaf for original
+      const drawPremiumText = isNewPremium ? drawWhiteRoyalText : drawGoldLeafText;
 
       // Portrait A4
       const W = 595;
@@ -729,6 +856,7 @@ async function generatePremiumCertificatePDF(
 
       // Register Arabic fonts
       registerAmiriFonts(doc);
+      registerCinzel(doc);
 
       // ═══ Background — the pre-designed certificate image ═══
       if (fs.existsSync(bgPath)) {
@@ -742,47 +870,45 @@ async function generatePremiumCertificatePDF(
 
       // ══════════════════════════════════════════════════════
       // ONLY overlay text in EMPTY areas — do NOT redraw any
-      // existing design elements (logo, titles, borders, etc.)
+      // existing design elements (logo, decorative borders, etc.)
+      // NO "Certificate of Registration" text is drawn.
       // ══════════════════════════════════════════════════════
 
       const isBinary = reg.packageType === "binary" && reg.secondStarName;
 
-      // ═══ 1. STAR NAME — center area, large elegant text ═══
-      // Positioned in the main empty space below "Certificate of Registration"
-      let y = H * 0.295;
+      // ═══ 1. STAR NAME — prominent position ═══
+      // premium5/6/7 (new backgrounds) need the name slightly lower
+      const nameStartY = (regBg === "premium5" || regBg === "premium6" || regBg === "premium7") ? H * 0.37 : H * 0.33;
+      let y = nameStartY;
 
       if (isBinary) {
         const name1 = reg.starName || "Star One";
         const name2 = reg.secondStarName || "Star Two";
         const combinedLen = name1.length + name2.length;
-        let fontSize = W * 0.055;
-        if (combinedLen > 20) fontSize = W * 0.045;
-        if (combinedLen > 30) fontSize = W * 0.035;
+        let fontSize = W * 0.042;
+        if (combinedLen > 20) fontSize = W * 0.036;
+        if (combinedLen > 30) fontSize = W * 0.028;
 
-        doc.font(pickFont(name1, "Times-Bold")).fontSize(fontSize)
-          .fillColor("#ffffff")
-          .text(bidiReverse(name1), 0, y, { align: "center", width: W });
-        y += fontSize * 1.1;
+        drawPremiumText(doc, name1, 0, y, fontSize, W);
+        y += fontSize * 1.4;
 
-        doc.font("Times-Italic").fontSize(W * 0.022).fillColor("#d4a84c", 0.85)
+        // Ampersand
+        doc.font("Times-Italic").fontSize(W * 0.022)
+          .fillColor(isNewPremium ? "#ffffff" : c.accent, isNewPremium ? 0.5 : 0.85)
           .text("&", 0, y, { align: "center", width: W });
-        y += W * 0.028;
+        y += W * 0.032;
 
-        doc.font(pickFont(name2, "Times-Bold")).fontSize(fontSize)
-          .fillColor("#ffffff")
-          .text(bidiReverse(name2), 0, y, { align: "center", width: W });
-        y += fontSize * 1.1;
+        drawPremiumText(doc, name2, 0, y, fontSize, W);
+        y += fontSize * 1.4;
       } else {
         const name = reg.starName || "Your Star";
-        let fontSize = W * 0.072;
-        if (name.length > 12) fontSize = W * 0.06;
-        if (name.length > 20) fontSize = W * 0.048;
-        if (name.length > 30) fontSize = W * 0.036;
+        let fontSize = W * 0.052;
+        if (name.length > 12) fontSize = W * 0.045;
+        if (name.length > 20) fontSize = W * 0.036;
+        if (name.length > 30) fontSize = W * 0.028;
 
-        doc.font(pickFont(name, "Times-Bold")).fontSize(fontSize)
-          .fillColor("#ffffff")
-          .text(bidiReverse(name), 40, y, { align: "center", width: W - 80 });
-        y += fontSize * 1.2;
+        drawPremiumText(doc, name, 40, y, fontSize, W, { width: W - 80 });
+        y += fontSize * 1.5;
       }
 
       // ═══ 2. DEDICATED TO — below the star name ═══
@@ -790,88 +916,152 @@ async function generatePremiumCertificatePDF(
         y += H * 0.012;
         const dedText = `Dedicated to ${bidiReverse(reg.dedicatedTo)}`;
         doc.font(pickFont(reg.dedicatedTo, "Times-Italic")).fontSize(W * 0.026)
-          .fillColor("#e8d5a0", 0.9)
+          .fillColor(isNewPremium ? "#e0e8f0" : "#e8d5a0", 0.9)
           .text(dedText, 0, y, { align: "center", width: W });
         y += H * 0.035;
       } else {
         y += H * 0.02;
       }
 
-      // ═══ 3. PERSONAL MESSAGE — 1-2 lines, centered ═══
-      if (reg.personalMessage) {
-        const msgText = `"${bidiReverse(reg.personalMessage)}"`;
-        const msgFont = pickFont(reg.personalMessage, "Times-Italic");
-        doc.font(msgFont).fontSize(W * 0.02)
-          .fillColor("#ffffff", 0.8)
-          .text(msgText, 70, y, { align: "center", width: W - 140, lineGap: 2 });
-        y += doc.heightOfString(msgText, { width: W - 140 }) + H * 0.025;
-      }
+      // ═══ 3. EMOTIONAL DESCRIPTION ═══
+      doc.font("Times-Italic").fontSize(W * 0.017).fillColor("#ffffff", 0.55);
+      doc.text("This is to certify that the star designated in the", 0, y, { align: "center", width: W });
+      y += H * 0.020;
+      doc.text("International Star Registry is hereby named as above.", 0, y, { align: "center", width: W });
+      y += H * 0.035;
 
-      // ═══ 4. STELLAR COORDINATES — inside the existing box ═══
-      // The pre-designed image has a "Stellar Coordinates" section title already.
-      // We fill the data values in the box area below it.
-      const coordY = H * 0.555;
-      const coordLeftX = CX - W * 0.18;
-      const coordValX = CX + W * 0.02;
-      const coordRowH = H * 0.032;
-      const coordLabelFont = "Helvetica-Bold";
-      const coordValueFont = "Courier-Bold";
-      const coordLabelSize = W * 0.015;
-      const coordValueSize = W * 0.018;
+      // ── divider ──
+      const divLen1 = W * 0.40;
+      doc.moveTo(CX - divLen1 / 2, y).lineTo(CX + divLen1 / 2, y)
+        .lineWidth(0.8).strokeColor(c.accent, 0.35).stroke();
+      y += H * 0.025;
 
-      const coordData: { label: string; value: string }[] = [];
+      // ═══ 4. STELLAR COORDINATES — framed glass panel ═══
+      const coordData: { label: string; value: string }[] = [
+        { label: "RIGHT ASCENSION", value: raToHMS(reg.star.ra) },
+        { label: "DECLINATION", value: decToDMS(reg.star.dec) },
+        { label: "DISTANCE", value: reg.star.dist ? `${(reg.star.dist * 3.26).toFixed(1)} ly` : "—" },
+        { label: "CONSTELLATION", value: reg.star.constellation ? constellationFullName(reg.star.constellation) : "—" },
+      ];
 
-      if (isBinary && reg.secondStar) {
-        // Show primary star coordinates
-        coordData.push(
-          { label: "RA:", value: raToHMS(reg.star.ra) },
-          { label: "DEC:", value: decToDMS(reg.star.dec) },
-          { label: "Distance:", value: reg.star.dist ? `${(reg.star.dist * 3.26).toFixed(1)} ly` : "—" },
-          { label: "Constellation:", value: reg.star.constellation ? constellationFullName(reg.star.constellation) : "—" },
-        );
-      } else {
-        coordData.push(
-          { label: "RA:", value: raToHMS(reg.star.ra) },
-          { label: "DEC:", value: decToDMS(reg.star.dec) },
-          { label: "Distance:", value: reg.star.dist ? `${(reg.star.dist * 3.26).toFixed(1)} ly` : "—" },
-          { label: "Constellation:", value: reg.star.constellation ? constellationFullName(reg.star.constellation) : "—" },
-        );
-      }
+      const panelW = W * 0.52;
+      const coordRowH = H * 0.028;
+      const panelPadTop = H * 0.032;
+      const panelPadBot = H * 0.015;
+      const panelH = panelPadTop + coordData.length * coordRowH + panelPadBot;
+      const panelX = CX - panelW / 2;
+      const panelY = y;
 
-      let cY = coordY;
+      // Glass panel background
+      doc.save();
+      doc.roundedRect(panelX, panelY, panelW, panelH, 10)
+        .fillOpacity(0.15).fill("#000000");
+      doc.restore();
+
+      // Panel border
+      doc.save();
+      doc.roundedRect(panelX, panelY, panelW, panelH, 10)
+        .lineWidth(0.8).strokeColor(c.accent, 0.25).stroke();
+      doc.restore();
+
+      // Accent side bars
+      doc.save();
+      doc.rect(panelX, panelY + 8, 1.5, panelH - 16)
+        .fillColor(c.accent, 0.4).fill();
+      doc.rect(panelX + panelW - 1.5, panelY + 8, 1.5, panelH - 16)
+        .fillColor(c.accent, 0.4).fill();
+      doc.restore();
+
+      // Panel title: "STELLAR COORDINATES"
+      let cY = panelY + panelPadTop * 0.55;
+      doc.font("Helvetica-Bold").fontSize(W * 0.010).fillColor(c.accent, 0.8)
+        .text("STELLAR  COORDINATES", 0, cY, { align: "center", width: W, characterSpacing: 2 });
+
+      // Separator line inside panel
+      cY += H * 0.012;
+      const sepW = panelW * 0.7;
+      doc.moveTo(CX - sepW / 2, cY).lineTo(CX + sepW / 2, cY)
+        .lineWidth(0.6).strokeColor(c.accent, 0.4).stroke();
+      cY += H * 0.012;
+
+      // Coordinate rows
+      const cLabelX = panelX + W * 0.06;
+      const cValueX = panelX + panelW - W * 0.04;
       for (const row of coordData) {
-        // Label (gold)
-        doc.font(coordLabelFont).fontSize(coordLabelSize)
-          .fillColor("#d4a84c", 0.95)
-          .text(row.label, coordLeftX, cY, { width: W * 0.2 });
-
-        // Value (white)
-        doc.font(pickFont(row.value, coordValueFont)).fontSize(coordValueSize)
-          .fillColor("#ffffff", 1)
-          .text(row.value, coordValX, cY - 1, { width: W * 0.35 });
-
+        doc.font("Helvetica-Bold").fontSize(W * 0.008).fillColor("#b0b0b0", 0.6)
+          .text(row.label, cLabelX, cY, { characterSpacing: 1 });
+        doc.font(pickFont(row.value, "Courier-Bold")).fontSize(W * 0.013).fillColor("#ffffff", 0.85)
+          .text(row.value, cLabelX, cY, { width: cValueX - cLabelX, align: "right" });
         cY += coordRowH;
       }
 
-      // ═══ 5. DATE — bottom center ═══
-      const dateY = H * 0.74;
+      y = panelY + panelH + H * 0.020;
+
+      // ── divider after coordinates ──
+      const divLen2 = W * 0.35;
+      doc.moveTo(CX - divLen2 / 2, y).lineTo(CX + divLen2 / 2, y)
+        .lineWidth(0.6).strokeColor(c.accent, 0.25).stroke();
+      y += H * 0.025;
+
+      // ═══ 5. PERSONAL MESSAGE — simple text, no frame ═══
+      if (reg.personalMessage) {
+        y += H * 0.015;
+
+        const msgText = `\u201C ${bidiReverse(reg.personalMessage)} \u201D`;
+        const msgFont = pickFont(reg.personalMessage, "Courier-Bold");
+        const msgFontSize = W * 0.022;
+        const msgW = W * 0.58;
+
+        doc.font(msgFont).fontSize(msgFontSize).fillColor("#ffffff", 0.9)
+          .text(msgText, CX - msgW / 2, y, { width: msgW, align: "center", lineGap: 3 });
+
+        y += doc.heightOfString(msgText, { width: msgW }) + H * 0.015;
+      }
+
+      // ═══ 6. OCCASION PHRASE ═══
+      if (reg.occasion) {
+        const phrase = reg.dedicatedTo
+          ? `A gift of stars for ${bidiReverse(reg.dedicatedTo)}`
+          : "A gift of infinite starlight";
+        doc.font(pickFont(phrase, "Times-Italic")).fontSize(W * 0.014)
+          .fillColor(c.accent, 0.6)
+          .text(phrase, 0, y, { align: "center", width: W });
+        y += H * 0.025;
+      }
+
+      // ═══ 7. DATE — gold-leaf, above registration code ═══
       const dateStr = reg.dedicationDate
         ? new Date(reg.dedicationDate).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
         : new Date(reg.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
-      doc.font("Helvetica-Bold").fontSize(W * 0.018)
-        .fillColor("#e8d5a0", 0.9)
-        .text(dateStr, 0, dateY, { align: "center", width: W });
+      const codeY = Math.max(y + H * 0.015, H * 0.90);
+      const dateFontSize = W * 0.020;
+      const dateY = codeY - dateFontSize * 2.0;
+      drawPremiumText(doc, dateStr, 0, dateY, dateFontSize, W, { characterSpacing: dateFontSize * 0.2 });
 
-      // ═══ REGISTRATION CODE — small, bottom area ═══
-      const codeY = H * 0.78;
-      doc.font("Helvetica-Bold").fontSize(W * 0.008)
-        .fillColor("#888888", 0.6)
-        .text("REGISTRATION CODE", 0, codeY, { align: "center", width: W, characterSpacing: 1.5 });
+      // ═══ 8. REGISTRATION CODE — compact box ═══
+      const codeFontSize = W * 0.014;
+      doc.font("Courier-Bold").fontSize(codeFontSize);
+      const codeTextW = doc.widthOfString(reg.registrationCode);
+      const codeBoxW = codeTextW + W * 0.05;
+      const codeBoxH = codeFontSize * 2.2;
+      const codeBoxX = CX - codeBoxW / 2;
 
-      doc.font("Courier-Bold").fontSize(W * 0.016)
-        .fillColor("#d4a84c", 0.85)
-        .text(reg.registrationCode, 0, codeY + H * 0.018, { align: "center", width: W });
+      // Code box background
+      doc.save();
+      doc.roundedRect(codeBoxX, codeY, codeBoxW, codeBoxH, 4)
+        .fillOpacity(0.04).fill(c.accent);
+      doc.restore();
+
+      // Code box border
+      doc.save();
+      doc.roundedRect(codeBoxX, codeY, codeBoxW, codeBoxH, 4)
+        .lineWidth(0.6).strokeColor(c.accent, 0.2).stroke();
+      doc.restore();
+
+      // Code value
+      doc.font("Courier-Bold").fontSize(codeFontSize).fillColor(c.accent, 0.9)
+        .text(reg.registrationCode, 0, codeY + codeBoxH * 0.3, { align: "center", width: W });
 
       doc.end();
     } catch (err) {
@@ -885,23 +1075,11 @@ async function generatePremiumCertificatePDF(
    Premium design with real neighboring stars, elegant panels
    ════════════════════════════════════════════════════════════ */
 export async function generateStarMapPDF(reg: RegistrationWithStar): Promise<Buffer> {
-  /* ── Fetch real neighboring stars from DB ── */
-  const raRange = 2.5;   // hours
-  const decRange = 25;   // degrees
-  const neighbors = await prisma.star.findMany({
-    where: {
-      mag: { lte: 5.5 },
-      ra:  { gte: reg.star.ra - raRange, lte: reg.star.ra + raRange },
-      dec: { gte: reg.star.dec - decRange, lte: reg.star.dec + decRange },
-      id:  { not: reg.star.id },
-    },
-    orderBy: { mag: "asc" },
-    take: 60,
-    select: { ra: true, dec: true, mag: true, properName: true, constellation: true, spect: true },
-  });
-
   return new Promise((resolve, reject) => {
     try {
+      // Use certificate design colors for consistency
+      const c = getDesignColors(reg.certificateDesign);
+
       const doc = new PDFDocument({
         size: "A4",
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
@@ -918,15 +1096,16 @@ export async function generateStarMapPDF(reg: RegistrationWithStar): Promise<Buf
 
       const W = 595, H = 842;
       const CX = W / 2;
-      const gold = "#c9a84c";
-      const goldLight = "#e8d5a0";
-      const goldDim = "#8a7535";
+      const accent = c.accent;
+      const accentGlow = c.accent2;
+      const frameAccent = c.accent;
+      const textSoft = "#ebebf0";
+      const messageWidth = W * 0.7;
 
-      // Register Arabic fonts
       registerAmiriFonts(doc);
+      registerCinzel(doc);
 
-      /* ── Background ── */
-      const starmapBgPath = publicPath("media/starmapcoverpic.png");
+      const starmapBgPath = getStarMapBgPath((reg as { starMapBg?: string }).starMapBg);
       if (fs.existsSync(starmapBgPath)) {
         doc.image(starmapBgPath, 0, 0, { width: W, height: H });
       } else {
@@ -934,469 +1113,86 @@ export async function generateStarMapPDF(reg: RegistrationWithStar): Promise<Buf
         bgGrad.stop(0, "#050518"); bgGrad.stop(0.5, "#030310"); bgGrad.stop(1, "#020208");
         doc.rect(0, 0, W, H).fill(bgGrad);
       }
-      doc.rect(0, 0, W, H).fillColor("#000000", 0.45).fill();
+      const starName = bidiReverse(reg.starName || "Your Star");
+      const message = bidiReverse(
+        reg.personalMessage?.trim() ||
+        (reg.dedicatedTo ? `Dedicated to ${reg.dedicatedTo}` : occasionPhrase(reg.occasion, reg.dedicatedTo ?? undefined)),
+      );
+      const dateObj = reg.dedicationDate ? new Date(reg.dedicationDate) : new Date(reg.createdAt);
+      const dateText = `${dateObj.toLocaleDateString("en-US", { month: "long" })} ${dateObj.getDate()} ${dateObj.getFullYear()}`;
+      const coordinates = `RA ${raToHMS(reg.star.ra)}  •  DEC ${decToDMS(reg.star.dec)}`;
 
-      /* ── Outer elegant border ── */
-      const bm = 18;
+      /* ═══ ELEGANT PAGE FRAME (dynamic from stored frame) ═══ */
+      const starMapFrame = ((reg as { starMapFrame?: string }).starMapFrame || "none") as FrameType;
+      drawPdfFrame(doc, W, H, starMapFrame, frameAccent);
+
+      /* ── NO text inside circle (0%–60%) ── */
+
+      /* ═══ FOOTER: 4 blocks ═══ */
+
+      // --- Block 1: Star Name (Y ~70%) ---
+      const nameY = H * 0.70;
+      drawGoldLeafText(doc, starName, 0, nameY, 20, W, { characterSpacing: 7, baseColor: c.accent, glowColor: c.accent2, highlightColor: c.accent2 });
+
+      // --- Block 2: Message (Y ~77%) ---
+      const messageY = H * 0.77;
+      const msgFont = pickFont(message, "Times-Italic");
+      const msgFontSize = 11;
+      doc.font(msgFont).fontSize(msgFontSize);
+      const msgH = doc.heightOfString(message, { width: messageWidth }) + 16;
+      const msgFrameX = CX - messageWidth / 2 - 10;
+      const msgFrameY = messageY - 8;
+      const msgFrameW = messageWidth + 20;
       doc.save();
-      doc.strokeColor(gold).strokeOpacity(0.3).lineWidth(0.5);
-      doc.rect(bm, bm, W - bm * 2, H - bm * 2).stroke();
-      doc.strokeOpacity(0.12).lineWidth(0.3);
-      doc.rect(bm + 5, bm + 5, W - bm * 2 - 10, H - bm * 2 - 10).stroke();
-      // Corner ornaments
-      const cs = 12;
-      [[bm, bm], [W - bm, bm], [bm, H - bm], [W - bm, H - bm]].forEach(([cx, cy]) => {
-        doc.strokeOpacity(0.4);
-        doc.moveTo(cx, cy - cs).lineTo(cx, cy).lineTo(cx + (cx < CX ? cs : -cs), cy).stroke();
-      });
+      doc.roundedRect(msgFrameX, msgFrameY, msgFrameW, msgH, 10)
+        .fillOpacity(0.03).fillColor(frameAccent).fill();
+      doc.roundedRect(msgFrameX, msgFrameY, msgFrameW, msgH, 10)
+        .strokeOpacity(0.12).strokeColor(frameAccent).lineWidth(0.5).stroke();
       doc.restore();
-
-      /* ════════ TOP HEADER ════════ */
-      let y = 38;
       doc.save();
-      doc.fillOpacity(0.5);
-      doc.font("Helvetica-Bold").fontSize(7).fillColor(gold)
-        .text("S T A R 4 Y O U", 0, y, { align: "center", width: W, characterSpacing: 3 });
-      doc.fillOpacity(1);
+      doc.fillColor(accentGlow).fillOpacity(0.08);
+      doc.font(msgFont).fontSize(msgFontSize)
+        .text(message, CX - messageWidth / 2, messageY + 1, { align: "center", width: messageWidth });
       doc.restore();
+      doc.font(msgFont).fontSize(msgFontSize).fillColor(accent, 0.85)
+        .text(message, CX - messageWidth / 2, messageY, { align: "center", width: messageWidth });
 
-      y += 20;
-      // Decorative rule
-      doc.strokeColor(gold).strokeOpacity(0.25).lineWidth(0.4);
-      doc.moveTo(CX - 100, y).lineTo(CX + 100, y).stroke();
-      doc.strokeOpacity(1);
-
-      /* ════════ STAR NAME — large, centred, framed ════════ */
-      y += 12;
-      const isBinaryMap = reg.packageType === "binary" && reg.secondStarName && reg.secondStar;
-
-      if (isBinaryMap) {
-        // Binary: show both names with "&"
-        const nameBoxH = 68 + (reg.dedicatedTo ? 16 : 0);
-        doc.save();
-        doc.fillColor(gold).fillOpacity(0.03);
-        doc.rect(50, y - 4, W - 100, nameBoxH).fill();
-        doc.strokeColor(gold).strokeOpacity(0.15).lineWidth(0.3);
-        doc.rect(50, y - 4, W - 100, nameBoxH).stroke();
-        doc.restore();
-
-        doc.font(pickFont(reg.starName, "Times-Bold")).fontSize(22).fillColor("#ffffff")
-          .text(bidiReverse(reg.starName.toUpperCase()), 0, y + 4, { align: "center", width: W, characterSpacing: hasArabic(reg.starName) ? 0 : 1 });
-        doc.font("Times-Italic").fontSize(12).fillColor(gold)
-          .text("&", 0, y + 26, { align: "center", width: W });
-        doc.font(pickFont(reg.secondStarName!, "Times-Bold")).fontSize(22).fillColor("#ffffff")
-          .text(bidiReverse(reg.secondStarName!.toUpperCase()), 0, y + 38, { align: "center", width: W, characterSpacing: hasArabic(reg.secondStarName!) ? 0 : 1 });
-
-        // Binary badge
-        doc.font("Helvetica-Bold").fontSize(6).fillColor(gold)
-          .text("BINARY STAR SYSTEM", 0, y + 58, { align: "center", width: W, characterSpacing: 2 });
-
-        if (reg.dedicatedTo) {
-          doc.font(pickFont(reg.dedicatedTo, "Times-Italic")).fontSize(10).fillColor("#cccccc")
-            .text(`Dedicated to ${bidiReverse(reg.dedicatedTo)}`, 0, y + 70, { align: "center", width: W });
-        }
-
-        y += nameBoxH + 12;
-      } else {
-        const nameBoxH = reg.dedicatedTo ? 52 : 38;
-        // Subtle framed panel behind name
-        doc.save();
-        doc.fillColor(gold).fillOpacity(0.03);
-        doc.rect(60, y - 4, W - 120, nameBoxH).fill();
-        doc.strokeColor(gold).strokeOpacity(0.15).lineWidth(0.3);
-        doc.rect(60, y - 4, W - 120, nameBoxH).stroke();
-        doc.restore();
-
-        doc.font(pickFont(reg.starName, "Times-Bold")).fontSize(28).fillColor("#ffffff")
-          .text(bidiReverse(reg.starName.toUpperCase()), 0, y + 4, { align: "center", width: W, characterSpacing: hasArabic(reg.starName) ? 0 : 2 });
-
-        if (reg.dedicatedTo) {
-          doc.font(pickFont(reg.dedicatedTo, "Times-Italic")).fontSize(12).fillColor("#cccccc")
-            .text(`Dedicated to ${bidiReverse(reg.dedicatedTo)}`, 0, y + 34, { align: "center", width: W });
-        }
-
-        y += nameBoxH + 12;
-      }
-
-      /* ════════ COORDINATES — elegant mini-panels ════════ */
-      if (isBinaryMap && reg.secondStar) {
-        // Binary: two rows of coordinate panels (Star 1 then Star 2)
-        const bCoordPanelW = 120;
-        const bCoordPanelH = 44;
-        const bGap = 8;
-
-        const drawCoordRow = (star: Star, starLabel: string, yPos: number) => {
-          const data = [
-            { label: "RIGHT ASCENSION", value: raToHMS(star.ra), sub: `${star.ra.toFixed(4)}h` },
-            { label: "DECLINATION", value: decToDMS(star.dec), sub: `${star.dec.toFixed(4)}deg` },
-            { label: "CONSTELLATION", value: constellationFullName(star.constellation), sub: star.constellation ?? "" },
-            { label: "MAGNITUDE", value: star.mag.toFixed(2), sub: star.mag < 1 ? "Very Bright" : star.mag < 3 ? "Bright" : "Visible" },
-          ];
-
-          // Star label left
-          doc.font("Helvetica-Bold").fontSize(6).fillColor(gold)
-            .text(starLabel, 28, yPos + bCoordPanelH / 2 - 4, { width: 40, lineBreak: false });
-
-          const rowTotalW = bCoordPanelW * 4 + bGap * 3;
-          const rowStartX = CX - rowTotalW / 2 + 12;
-
-          data.forEach((cd, i) => {
-            const px = rowStartX + i * (bCoordPanelW + bGap);
-            doc.save();
-            doc.fillColor("#ffffff").fillOpacity(0.03);
-            doc.rect(px, yPos, bCoordPanelW, bCoordPanelH).fill();
-            doc.strokeColor(gold).strokeOpacity(0.12).lineWidth(0.3);
-            doc.rect(px, yPos, bCoordPanelW, bCoordPanelH).stroke();
-            doc.strokeOpacity(0.35).lineWidth(0.6);
-            doc.moveTo(px, yPos).lineTo(px + bCoordPanelW, yPos).stroke();
-            doc.restore();
-
-            doc.font("Helvetica").fontSize(5).fillColor(goldDim)
-              .text(cd.label, px + 6, yPos + 5, { width: bCoordPanelW - 12, characterSpacing: 0.6 });
-            doc.font("Courier-Bold").fontSize(9).fillColor("#ffffff")
-              .text(cd.value, px + 6, yPos + 15, { width: bCoordPanelW - 12 });
-            doc.font("Helvetica").fontSize(5.5).fillColor("#666666")
-              .text(cd.sub, px + 6, yPos + 28, { width: bCoordPanelW - 12 });
-          });
-        };
-
-        drawCoordRow(reg.star, "STAR 1", y);
-        y += bCoordPanelH + 6;
-        drawCoordRow(reg.secondStar, "STAR 2", y);
-        y += bCoordPanelH + 14;
-      } else {
-      const coordPanelW = 115;
-      const coordPanelH = 42;
-      const gap = 10;
-      const totalW = coordPanelW * 4 + gap * 3;
-      const startX = CX - totalW / 2;
-
-      const coordData = [
-        { label: "RIGHT ASCENSION", value: raToHMS(reg.star.ra), sub: `${reg.star.ra.toFixed(4)}h` },
-        { label: "DECLINATION", value: decToDMS(reg.star.dec), sub: `${reg.star.dec.toFixed(4)}°` },
-        { label: "CONSTELLATION", value: constellationFullName(reg.star.constellation), sub: reg.star.constellation ?? "" },
-        { label: "MAGNITUDE", value: reg.star.mag.toFixed(2), sub: reg.star.mag < 1 ? "Very Bright" : reg.star.mag < 3 ? "Bright" : "Visible" },
-      ];
-
-      coordData.forEach((cd, i) => {
-        const px = startX + i * (coordPanelW + gap);
-        // Panel bg
-        doc.save();
-        doc.fillColor("#ffffff").fillOpacity(0.03);
-        doc.rect(px, y, coordPanelW, coordPanelH).fill();
-        doc.strokeColor(gold).strokeOpacity(0.12).lineWidth(0.3);
-        doc.rect(px, y, coordPanelW, coordPanelH).stroke();
-        // Top accent line
-        doc.strokeOpacity(0.35).lineWidth(0.6);
-        doc.moveTo(px, y).lineTo(px + coordPanelW, y).stroke();
-        doc.restore();
-
-        doc.font("Helvetica").fontSize(5.5).fillColor(goldDim)
-          .text(cd.label, px + 8, y + 6, { width: coordPanelW - 16, characterSpacing: 0.8 });
-        doc.font("Courier-Bold").fontSize(10).fillColor("#ffffff")
-          .text(cd.value, px + 8, y + 16, { width: coordPanelW - 16 });
-        doc.font("Helvetica").fontSize(6).fillColor("#666666")
-          .text(cd.sub, px + 8, y + 30, { width: coordPanelW - 16 });
-      });
-
-      y += coordPanelH + 18;
-      } // close standard coordinates else block
-
-      /* ════════ SKY MAP — large centred circle ════════ */
-      const mapCY = y + (isBinaryMap ? 148 : 168);
-      const R = isBinaryMap ? 138 : 158;
-
-      // Map disc background
+      // --- Block 3: Date (Y ~85%) ---
+      const dateY = H * 0.85;
+      const dateFontSize = 9;
+      doc.font(pickFont(dateText, "Helvetica")).fontSize(dateFontSize);
+      const dateTextW = doc.widthOfString(dateText);
+      const dateFrameW = dateTextW + 40;
+      const dateFrameH = dateFontSize * 2.2;
+      const dateFrameX = CX - dateFrameW / 2;
+      const dateFrameY2 = dateY - dateFontSize * 0.7;
       doc.save();
-      const discGrad = doc.radialGradient(CX, mapCY, 0, CX, mapCY, R);
-      discGrad.stop(0, "#0c0c24"); discGrad.stop(0.7, "#080818"); discGrad.stop(1, "#050510");
-      doc.circle(CX, mapCY, R).fill(discGrad);
+      doc.roundedRect(dateFrameX, dateFrameY2, dateFrameW, dateFrameH, 8)
+        .fillOpacity(0.03).fillColor(frameAccent).fill();
+      doc.roundedRect(dateFrameX, dateFrameY2, dateFrameW, dateFrameH, 8)
+        .strokeOpacity(0.10).strokeColor(frameAccent).lineWidth(0.5).stroke();
       doc.restore();
+      doc.font(pickFont(dateText, "Helvetica")).fontSize(dateFontSize).fillColor(accent, 0.75)
+        .text(dateText, 0, dateY, { align: "center", width: W, lineBreak: false });
 
-      // Map border — double ring
+      // --- Block 4: Coordinates (Y ~94%, very bottom) ---
+      const coordsY = H * 0.94;
+      const coordsFontSize = 8;
+      doc.font(pickFont(coordinates, "Helvetica")).fontSize(coordsFontSize);
+      const coordsTextW = doc.widthOfString(coordinates);
+      const coordsFrameW = coordsTextW + 36;
+      const coordsFrameH = coordsFontSize * 2.2;
+      const coordsFrameX = CX - coordsFrameW / 2;
+      const coordsFrameY = coordsY - coordsFontSize * 0.7;
       doc.save();
-      doc.strokeColor(gold).strokeOpacity(0.5).lineWidth(1.2);
-      doc.circle(CX, mapCY, R).stroke();
-      doc.strokeOpacity(0.15).lineWidth(0.4);
-      doc.circle(CX, mapCY, R + 5).stroke();
+      doc.roundedRect(coordsFrameX, coordsFrameY, coordsFrameW, coordsFrameH, 8)
+        .fillOpacity(0.02).fillColor(frameAccent).fill();
+      doc.roundedRect(coordsFrameX, coordsFrameY, coordsFrameW, coordsFrameH, 8)
+        .strokeOpacity(0.08).strokeColor(frameAccent).lineWidth(0.5).stroke();
       doc.restore();
-
-      // Declination rings (concentric)
-      doc.save();
-      doc.strokeOpacity(0.06).lineWidth(0.3).strokeColor("#ffffff");
-      [0.2, 0.4, 0.6, 0.8].forEach(ratio => {
-        doc.circle(CX, mapCY, R * ratio).stroke();
-      });
-      doc.restore();
-
-      // RA hour lines (12 radial lines, every 30°)
-      doc.save();
-      doc.strokeOpacity(0.05).lineWidth(0.3).strokeColor("#ffffff");
-      for (let a = 0; a < 360; a += 30) {
-        const rad = a * Math.PI / 180;
-        doc.moveTo(CX, mapCY)
-          .lineTo(CX + Math.cos(rad) * R, mapCY + Math.sin(rad) * R).stroke();
-      }
-      doc.restore();
-
-      // Cross-hairs (brighter)
-      doc.save();
-      doc.strokeColor(gold).strokeOpacity(0.08).lineWidth(0.3);
-      doc.moveTo(CX - R, mapCY).lineTo(CX + R, mapCY).stroke();
-      doc.moveTo(CX, mapCY - R).lineTo(CX, mapCY + R).stroke();
-      doc.restore();
-
-      /* ── Helper: project RA/Dec onto map disc ── */
-      // For binary, center projection between the two stars
-      const projCenterRA = isBinaryMap && reg.secondStar ? (reg.star.ra + reg.secondStar.ra) / 2 : reg.star.ra;
-      const projCenterDec = isBinaryMap && reg.secondStar ? (reg.star.dec + reg.secondStar.dec) / 2 : reg.star.dec;
-      const project = (ra: number, dec: number) => {
-        const dRa = ra - projCenterRA;
-        const dDec = dec - projCenterDec;
-        // Simple gnomonic-like projection centred on target star(s)
-        const px = (dRa / raRange) * R * 0.85;
-        const py = -(dDec / decRange) * R * 0.85;
-        return { x: CX + px, y: mapCY + py };
-      };
-
-      /** Spectral class → dot colour */
-      const spectColour = (spect: string | null) => {
-        if (!spect) return "#ffffff";
-        const s = spect[0]?.toUpperCase() ?? "G";
-        const m: Record<string, string> = { O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff", G: "#fff4e8", K: "#ffddb4", M: "#ffbd6f" };
-        return m[s] ?? "#ffffff";
-      };
-
-      /* ── Plot real neighboring stars ── */
-      neighbors.forEach(ns => {
-        const p = project(ns.ra, ns.dec);
-        const dx = p.x - CX, dy = p.y - mapCY;
-        if (dx * dx + dy * dy > (R - 4) * (R - 4)) return; // clip to disc
-
-        const magClamped = Math.max(-1.5, Math.min(6, ns.mag));
-        const dotR = Math.max(0.4, 2.8 - magClamped * 0.35);
-        const col = spectColour(ns.spect);
-
-        // Glow for bright stars
-        if (ns.mag < 2.5) {
-          doc.save();
-          doc.fillOpacity(0.08);
-          doc.circle(p.x, p.y, dotR * 3).fillColor(col).fill();
-          doc.restore();
-        }
-
-        // Star dot
-        doc.save();
-        doc.fillOpacity(ns.mag < 3 ? 0.9 : ns.mag < 4.5 ? 0.5 : 0.25);
-        doc.circle(p.x, p.y, dotR).fillColor(col).fill();
-        doc.restore();
-
-        // Name label for bright named stars
-        if (ns.properName && ns.mag < 3.5) {
-          doc.save();
-          doc.fillOpacity(0.55);
-          doc.font("Helvetica").fontSize(5.5).fillColor(col);
-          // Offset to the right, avoid overlap
-          doc.text(ns.properName, p.x + dotR + 3, p.y - 3, { width: 60, lineBreak: false });
-          doc.restore();
-        }
-      });
-
-      /* ── The named (target) star — prominent ── */
-      const tgt = project(reg.star.ra, reg.star.dec);
-
-      // Helper to draw a prominent named star
-      const drawTargetStar = (pos: { x: number; y: number }, label: string, color: string) => {
-        // Outer glow rings
-        doc.save();
-        doc.fillOpacity(0.06); doc.circle(pos.x, pos.y, 14).fillColor(color).fill();
-        doc.fillOpacity(0.12); doc.circle(pos.x, pos.y, 9).fillColor(color).fill();
-        doc.fillOpacity(0.3);  doc.circle(pos.x, pos.y, 5).fillColor(color).fill();
-        doc.fillOpacity(1);    doc.circle(pos.x, pos.y, 2.5).fillColor(color).fill();
-        doc.restore();
-
-        // Cross-hair on target
-        doc.save();
-        doc.strokeColor(color).strokeOpacity(0.35).lineWidth(0.5);
-        doc.moveTo(pos.x - 12, pos.y).lineTo(pos.x - 5, pos.y).stroke();
-        doc.moveTo(pos.x + 5, pos.y).lineTo(pos.x + 12, pos.y).stroke();
-        doc.moveTo(pos.x, pos.y - 12).lineTo(pos.x, pos.y - 5).stroke();
-        doc.moveTo(pos.x, pos.y + 5).lineTo(pos.x, pos.y + 12).stroke();
-        doc.restore();
-
-        // Label — boxed
-        doc.save();
-        doc.font(pickFont(label, "Helvetica-Bold")).fontSize(8);
-        const lw = doc.widthOfString(label) + 12;
-        const lx = pos.x + 14;
-        const ly = pos.y - 6;
-        doc.fillColor("#000000").fillOpacity(0.5);
-        doc.rect(lx - 2, ly - 2, lw, 14).fill();
-        doc.strokeColor(color).strokeOpacity(0.4).lineWidth(0.4);
-        doc.rect(lx - 2, ly - 2, lw, 14).stroke();
-        doc.fillOpacity(1);
-        doc.font(pickFont(label, "Helvetica-Bold")).fontSize(8).fillColor(color)
-          .text(bidiReverse(label), lx + 3, ly, { width: lw, lineBreak: false });
-        doc.restore();
-      };
-
-      // Draw first target star
-      drawTargetStar(tgt, reg.starName, "#fbbf24");
-
-      // Binary: draw second star + connecting line
-      if (isBinaryMap && reg.secondStar) {
-        const tgt2 = project(reg.secondStar.ra, reg.secondStar.dec);
-
-        // Dashed orbit/connection line between the two stars
-        doc.save();
-        doc.strokeColor("#e0c080").strokeOpacity(0.25).lineWidth(0.6);
-        doc.dash(4, { space: 3 });
-        doc.moveTo(tgt.x, tgt.y).lineTo(tgt2.x, tgt2.y).stroke();
-        doc.undash();
-        doc.restore();
-
-        // Midpoint symbol — small twin-star icon
-        const midX = (tgt.x + tgt2.x) / 2;
-        const midY = (tgt.y + tgt2.y) / 2;
-        doc.save();
-        doc.fillOpacity(0.15);
-        doc.circle(midX, midY, 6).fillColor("#e0c080").fill();
-        doc.restore();
-
-        // Draw second target star in a different complementary color
-        drawTargetStar(tgt2, reg.secondStarName!, "#c084fc");
-      }
-
-      /* ── Cardinal directions (outside ring) ── */
-      doc.save();
-      doc.font("Helvetica-Bold").fontSize(9).fillColor(gold);
-      doc.fillOpacity(0.6);
-      doc.text("N", CX - 4, mapCY - R - 18);
-      doc.text("S", CX - 3, mapCY + R + 8);
-      doc.text("E", CX - R - 16, mapCY - 5);
-      doc.text("W", CX + R + 6, mapCY - 5);
-      doc.restore();
-
-      /* ── RA tick labels around the rim ── */
-      doc.save();
-      doc.fillOpacity(0.3);
-      doc.font("Helvetica").fontSize(5).fillColor("#888888");
-      for (let h = 0; h < 24; h += 2) {
-        const angle = (h / 24) * 2 * Math.PI - Math.PI / 2;
-        const lx = CX + Math.cos(angle) * (R + 14);
-        const ly = mapCY + Math.sin(angle) * (R + 14);
-        doc.text(`${h}h`, lx - 6, ly - 3, { width: 12, align: "center", lineBreak: false });
-      }
-      doc.restore();
-
-      /* ════════ BELOW MAP — Framed sections ════════ */
-      let botY = mapCY + R + 34;
-
-      /* ── Decorative divider ── */
-      doc.save();
-      doc.strokeColor(gold).strokeOpacity(0.2).lineWidth(0.4);
-      doc.moveTo(80, botY).lineTo(W - 80, botY).stroke();
-      // Diamond ornament
-      const diam = 4;
-      doc.fillColor(gold).fillOpacity(0.3);
-      doc.moveTo(CX, botY - diam).lineTo(CX + diam, botY).lineTo(CX, botY + diam).lineTo(CX - diam, botY).closePath().fill();
-      doc.restore();
-
-      botY += 16;
-
-      /* ── Distance panel (if available) ── */
-      if (reg.star.dist) {
-        doc.font("Helvetica").fontSize(6).fillColor("#888888")
-          .text("DISTANCE FROM EARTH", 0, botY, { align: "center", width: W, characterSpacing: 1 });
-        botY += 12;
-        doc.font("Courier-Bold").fontSize(18).fillColor("#ffffff")
-          .text(`${(reg.star.dist * 3.26).toFixed(1)} light-years`, 0, botY, { align: "center", width: W });
-        botY += 22;
-        doc.font("Helvetica").fontSize(7).fillColor("#666666")
-          .text(`${reg.star.dist.toFixed(1)} parsecs  |  ${(reg.star.dist * 3.086e13).toExponential(2)} km`, 0, botY, { align: "center", width: W });
-        botY += 18;
-      }
-
-      /* ── Registration Code — boxed, prominent ── */
-      const codeBoxW = W * 0.48;
-      const codeBoxH = 44;
-      const codeBoxX = CX - codeBoxW / 2;
-      doc.save();
-      doc.fillColor(gold).fillOpacity(0.04);
-      doc.roundedRect(codeBoxX, botY, codeBoxW, codeBoxH, 4).fill();
-      doc.strokeColor(gold).strokeOpacity(0.2).lineWidth(0.5);
-      doc.roundedRect(codeBoxX, botY, codeBoxW, codeBoxH, 4).stroke();
-      doc.restore();
-
-      doc.font("Helvetica").fontSize(5.5).fillColor(goldDim)
-        .text("REGISTRATION CODE", 0, botY + 8, { align: "center", width: W, characterSpacing: 1.5 });
-      doc.font("Courier-Bold").fontSize(18).fillColor(goldLight)
-        .text(reg.registrationCode, 0, botY + 20, { align: "center", width: W });
-
-      botY += codeBoxH + 14;
-
-      /* ── Occasion phrase — italic, elegant ── */
-      if (reg.occasion) {
-        const phrase = occasionPhrase(reg.occasion, reg.dedicatedTo ?? undefined);
-        doc.font(pickFont(phrase, "Times-Italic")).fontSize(10).fillColor(gold)
-          .text(`"${phrase}"`, 55, botY, { align: "center", width: W - 110 });
-        botY += doc.heightOfString(`"${phrase}"`, { width: W - 110 }) + 8;
-      }
-
-      /* ── Date — prominent, formatted ── */
-      if (reg.dedicationDate) {
-        const dd = new Date(reg.dedicationDate);
-        if (!isNaN(dd.getTime())) {
-          const dateStr = dd.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-          doc.font("Helvetica-Bold").fontSize(11).fillColor("#d0d0d0")
-            .text(dateStr, 0, botY, { align: "center", width: W });
-          botY += 16;
-        }
-      }
-
-      /* ── Personal message — framed, centred ── */
-      if (reg.personalMessage) {
-        botY += 4;
-        const msgW = W - 120;
-        doc.font(pickFont(reg.personalMessage, "Times-Italic")).fontSize(11);
-        const msgH = doc.heightOfString(`"${reg.personalMessage}"`, { width: msgW }) + 16;
-        const msgX = CX - msgW / 2;
-
-        // Message frame
-        doc.save();
-        doc.fillColor("#ffffff").fillOpacity(0.02);
-        doc.rect(msgX, botY, msgW, msgH).fill();
-        doc.strokeColor(gold).strokeOpacity(0.12).lineWidth(0.3);
-        doc.rect(msgX, botY, msgW, msgH).stroke();
-        // Quote marks
-        doc.fillOpacity(0.15);
-        doc.font("Times-Bold").fontSize(28).fillColor(gold);
-        doc.text("\u201C", msgX + 6, botY - 2, { lineBreak: false });
-        doc.restore();
-
-        doc.font(pickFont(reg.personalMessage, "Times-Italic")).fontSize(11).fillColor("#e0e0e0")
-          .text(bidiReverse(reg.personalMessage), msgX + 12, botY + 8, { align: "center", width: msgW - 24 });
-
-        botY += msgH + 8;
-      }
-
-      /* ── Footer ── */
-      doc.save();
-      // Divider
-      doc.strokeColor(gold).strokeOpacity(0.1).lineWidth(0.3);
-      doc.moveTo(100, H - 48).lineTo(W - 100, H - 48).stroke();
-      doc.restore();
-
-      doc.font("Helvetica").fontSize(6.5).fillColor("#555555")
-        .text(
-          `\u00A9 ${new Date().getFullYear()} Star4you \u2014 International Celestial Registry  |  Projection: Gnomonic`,
-          0, H - 38, { align: "center", width: W },
-        );
-      doc.font("Helvetica").fontSize(5.5).fillColor("#444444")
-        .text(
-          `Registered: ${new Date(reg.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`,
-          0, H - 26, { align: "center", width: W },
-        );
+      doc.font(pickFont(coordinates, "Helvetica")).fontSize(coordsFontSize)
+        .fillColor(textSoft, 0.6)
+        .text(coordinates, 0, coordsY, { align: "center", width: W, lineBreak: false });
 
       doc.end();
     } catch (err) {
@@ -1416,10 +1212,11 @@ export async function generateBinaryCardPDF(reg: RegistrationWithStar): Promise<
 
   return new Promise((resolve, reject) => {
     try {
+      const c = getDesignColors(reg.certificateDesign);
       const W = 595, H = 420; // Landscape A5
       const CX = W / 2;
-      const gold = "#e0c080";
-      const goldDim = "#a08848";
+      const gold = c.accent;
+      const goldDim = c.sub;
 
       const doc = new PDFDocument({
         size: [W, H],
@@ -1438,6 +1235,7 @@ export async function generateBinaryCardPDF(reg: RegistrationWithStar): Promise<
 
       // Register Arabic fonts
       registerAmiriFonts(doc);
+      registerCinzel(doc);
 
       /* ── Background: twin-star image full bleed ── */
       const twinBgPath = publicPath("media/twin-star-system.png");
@@ -1495,16 +1293,14 @@ export async function generateBinaryCardPDF(reg: RegistrationWithStar): Promise<
       if (combinedLen > 16) nameSize = 30;
       if (combinedLen > 24) nameSize = 24;
 
-      doc.font(pickFont(name1, "Times-Bold")).fontSize(nameSize).fillColor("#ffffff")
-        .text(bidiReverse(name1), 0, y, { align: "center", width: W, characterSpacing: hasArabic(name1) ? 0 : 2 });
+      drawGoldLeafText(doc, name1, 0, y, nameSize, W, { characterSpacing: hasArabic(name1) ? 0 : 2, baseColor: c.accent, glowColor: c.accent2, highlightColor: c.accent2 });
       y += nameSize * 0.9;
 
       doc.font("Times-Italic").fontSize(18).fillColor(gold)
         .text("&", 0, y, { align: "center", width: W });
       y += 22;
 
-      doc.font(pickFont(name2, "Times-Bold")).fontSize(nameSize).fillColor("#ffffff")
-        .text(bidiReverse(name2), 0, y, { align: "center", width: W, characterSpacing: hasArabic(name2) ? 0 : 2 });
+      drawGoldLeafText(doc, name2, 0, y, nameSize, W, { characterSpacing: hasArabic(name2) ? 0 : 2, baseColor: c.accent, glowColor: c.accent2, highlightColor: c.accent2 });
       y += nameSize * 0.9;
 
       // Decorative divider
@@ -1598,10 +1394,11 @@ export async function generateBinaryCardPDF(reg: RegistrationWithStar): Promise<
 export async function generateKeepsakeCardPDF(reg: RegistrationWithStar): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     try {
+      const c = getDesignColors(reg.certificateDesign);
       const W = 595, H = 420; // Landscape A5
       const CX = W / 2;
-      const gold = "#e0c080";
-      const goldDim = "#a08848";
+      const gold = c.accent;
+      const goldDim = c.sub;
       const isBinary = reg.packageType === "binary" && !!reg.secondStarName;
 
       const doc = new PDFDocument({
@@ -1623,6 +1420,7 @@ export async function generateKeepsakeCardPDF(reg: RegistrationWithStar): Promis
 
       // Register Arabic fonts
       registerAmiriFonts(doc);
+      registerCinzel(doc);
 
       /* ── Background image ── */
       const bgPath = isBinary
@@ -1689,42 +1487,40 @@ export async function generateKeepsakeCardPDF(reg: RegistrationWithStar): Promis
         if (combinedLen > 16) nameSize = 30;
         if (combinedLen > 24) nameSize = 24;
 
-        doc.font(pickFont(name1, "Times-Bold")).fontSize(nameSize).fillColor("#ffffff")
-          .text(bidiReverse(name1), 0, y, { align: "center", width: W, characterSpacing: hasArabic(name1) ? 0 : 2 });
+        drawGoldLeafText(doc, name1, 0, y, nameSize, W, { characterSpacing: hasArabic(name1) ? 0 : 2, baseColor: c.accent, glowColor: c.accent2, highlightColor: c.accent2 });
         y += nameSize * 0.9;
 
         doc.font("Times-Italic").fontSize(18).fillColor(gold)
           .text("&", 0, y, { align: "center", width: W });
         y += 22;
 
-        doc.font(pickFont(name2, "Times-Bold")).fontSize(nameSize).fillColor("#ffffff")
-          .text(bidiReverse(name2), 0, y, { align: "center", width: W, characterSpacing: hasArabic(name2) ? 0 : 2 });
+        drawGoldLeafText(doc, name2, 0, y, nameSize, W, { characterSpacing: hasArabic(name2) ? 0 : 2, baseColor: c.accent, glowColor: c.accent2, highlightColor: c.accent2 });
         y += nameSize * 0.9;
 
         // Elegant double underline (certificate style)
-        const maxNameW2 = Math.max(doc.widthOfString(bidiReverse(name1)), doc.widthOfString(bidiReverse(name2)));
+        doc.font(pickCinzel(name1)).fontSize(nameSize);
+        const maxNameW2 = Math.max(doc.widthOfString(name1.toUpperCase()), doc.widthOfString(name2.toUpperCase()));
         const lineW2 = Math.min(maxNameW2 * 1.2, W * 0.7);
         doc.moveTo(CX - lineW2 / 2, y).lineTo(CX + lineW2 / 2, y)
-          .lineWidth(1.5).strokeColor("#e0e0e0", 0.55).stroke();
+          .lineWidth(1.5).strokeColor(c.accent, 0.5).stroke();
         doc.moveTo(CX - lineW2 / 2, y + 3).lineTo(CX + lineW2 / 2, y + 3)
-          .lineWidth(0.5).strokeColor("#e0e0e0", 0.25).stroke();
+          .lineWidth(0.5).strokeColor(c.accent, 0.2).stroke();
         y += 10;
       } else {
         let nameSize = 42;
         if (name1.length > 14) nameSize = 34;
         if (name1.length > 20) nameSize = 28;
 
-        doc.font(pickFont(name1, "Times-Bold")).fontSize(nameSize).fillColor("#ffffff")
-          .text(bidiReverse(name1), 0, y, { align: "center", width: W, characterSpacing: hasArabic(name1) ? 0 : 3 });
+        drawGoldLeafText(doc, name1, 0, y, nameSize, W, { characterSpacing: hasArabic(name1) ? 0 : 3, baseColor: c.accent, glowColor: c.accent2, highlightColor: c.accent2 });
         y += nameSize + 4;
 
         // Elegant double underline (certificate style)
-        doc.font(pickFont(name1, "Times-Bold")).fontSize(nameSize);
-        const nameW1 = Math.min(doc.widthOfString(bidiReverse(name1)), W * 0.7);
+        doc.font(pickCinzel(name1)).fontSize(nameSize);
+        const nameW1 = Math.min(doc.widthOfString(name1.toUpperCase()), W * 0.7);
         doc.moveTo(CX - nameW1 / 2, y).lineTo(CX + nameW1 / 2, y)
-          .lineWidth(1.5).strokeColor("#e0e0e0", 0.55).stroke();
+          .lineWidth(1.5).strokeColor(c.accent, 0.5).stroke();
         doc.moveTo(CX - nameW1 / 2, y + 3).lineTo(CX + nameW1 / 2, y + 3)
-          .lineWidth(0.5).strokeColor("#e0e0e0", 0.25).stroke();
+          .lineWidth(0.5).strokeColor(c.accent, 0.2).stroke();
         y += 12;
 
         if (reg.star.constellation) {

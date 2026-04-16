@@ -2,14 +2,15 @@
   "expo": {
     "name": "Star4you",
     "slug": "starnomina",
-    "version": "1.0.0",
+    "version": "2.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "scheme": "star4you",
     "userInterfaceStyle": "dark",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#060612"
+      "backgroundColor": "#05070A"
     },
     "plugins": [
       [
@@ -28,9 +29,10 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#FFD700"
+          "color": "#FFB800"
         }
       ],
+      "expo-router",
       "expo-sharing",
       [
         "expo-media-library",
@@ -43,9 +45,9 @@
     ],
     "android": {
       "package": "com.star4you.app",
-      "versionCode": 1,
+      "versionCode": 11,
       "adaptiveIcon": {
-        "backgroundColor": "#060612",
+        "backgroundColor": "#05070A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" rx="24" fill="#FFCC00"/>
+  <path d="M60 20C38 20 20 38 20 60s18 40 40 40 40-18 40-40S82 20 60 20z" fill="#FF8C00" opacity="0.15"/>
+  <text x="60" y="72" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="42" fill="#1a1a2e">F</text>
+  <circle cx="85" cy="35" r="8" fill="#FF6B00"/>
+  <path d="M30 85 Q60 70 90 85" stroke="#1a1a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

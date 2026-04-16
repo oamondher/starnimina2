@@ -31,9 +31,9 @@ export default function PromoBanner() {
           : "opacity-0 translate-y-4 pointer-events-none"
       }`}
     >
-      <div className="relative bg-white/[0.04] backdrop-blur-xl border border-white/[0.08] rounded-2xl p-4 shadow-[0_8px_40px_rgba(0,0,0,0.4)]">
+      <div className="relative glass-panel rounded-3xl p-4 shadow-[0_8px_40px_rgba(0,0,0,0.4)]">
         {/* Subtle gold top accent */}
-        <div className="absolute top-0 left-4 right-4 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
+        <div className="absolute top-0 left-4 right-4 h-px bg-gradient-to-r from-transparent via-[var(--gold-start)]/30 to-transparent" />
 
         {/* Close */}
         <button

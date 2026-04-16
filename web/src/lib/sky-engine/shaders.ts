@@ -34,11 +34,11 @@ export const starVertexShader = /* glsl */ `
     float baseFov = 60.0;
     float zoomFactor = baseFov / max(uFov, 1.0);
     
-    // Logarithmic flux → visual size (larger for corona rendering)
+    // Logarithmic flux → visual size
     float flux = pow(10.0, -0.4 * (aMagnitude + 1.5));
-    float rawSize = sqrt(flux) * 72.0 * zoomFactor;
-    // Cap maximum size so brightest stars don't wash out the scene
-    float size = max(1.5, min(rawSize, 55.0 * zoomFactor));
+    float rawSize = sqrt(flux) * 42.0 * zoomFactor;
+    // Cap maximum size — keep stars realistic (smaller than moon)
+    float size = max(1.5, min(rawSize, 18.0 * zoomFactor));
     
     // Scintillation (twinkling) — multi-octave for organic feel
     float twinkleStrength = smoothstep(0.0, 4.5, aMagnitude) * 0.35;
@@ -76,14 +76,14 @@ export const starFragmentShader = /* glsl */ `
     
     // ── Multi-layer cinematic glow ──
     
-    // Core: intense bright center (tight Gaussian)
-    float core = exp(-dist * dist * 14.0);
+    // Core: bright center (tight Gaussian)
+    float core = exp(-dist * dist * 22.0);
     
     // Inner halo: soft colored glow
-    float innerHalo = exp(-dist * dist * 3.5) * 0.55;
+    float innerHalo = exp(-dist * dist * 5.5) * 0.35;
     
-    // Outer corona: very soft extended glow
-    float corona = exp(-dist * dist * 0.7) * 0.12;
+    // Outer corona: subtle extended glow
+    float corona = exp(-dist * dist * 1.5) * 0.05;
     
     // ── Animated flicker (subtle organic twinkling) ──
     float t = uTime;
@@ -94,15 +94,14 @@ export const starFragmentShader = /* glsl */ `
     float flickerMix = smoothstep(0.0, 5.0, vMagnitude);
     flicker = mix(1.0, flicker, flickerMix);
     
-    // ── Diffraction spikes for very bright stars ──
+    // ── Subtle diffraction spikes for brightest stars only ──
     float spikes = 0.0;
-    if (vMagnitude < 1.5 && vPointSize > 6.0) {
-      // Capped strength so mag < -1 doesn't go crazy
-      float spikeStrength = min(smoothstep(1.5, -1.0, vMagnitude), 1.0) * 0.25;
+    if (vMagnitude < 0.5 && vPointSize > 5.0) {
+      float spikeStrength = min(smoothstep(0.5, -1.0, vMagnitude), 1.0) * 0.12;
       float angle = atan(center.y, center.x);
-      float spike4 = pow(abs(cos(angle * 2.0)), 50.0);
-      float spike4b = pow(abs(sin(angle * 2.0)), 50.0) * 0.25;
-      spikes = (spike4 + spike4b) * spikeStrength * (1.0 - dist * 0.8);
+      float spike4 = pow(abs(cos(angle * 2.0)), 60.0);
+      float spike4b = pow(abs(sin(angle * 2.0)), 60.0) * 0.15;
+      spikes = (spike4 + spike4b) * spikeStrength * (1.0 - dist * 0.85);
     }
     
     float brightness = (core + innerHalo + corona + spikes) * flicker;
@@ -121,10 +120,9 @@ export const starFragmentShader = /* glsl */ `
     // Magnitude-based overall brightness
     float magBrightness = smoothstep(uLimitMag, -1.5, vMagnitude);
     
-    // HDR: bright stars output > 1.0 for bloom pickup
-    // Use log-curve to prevent the very brightest from washing out
+    // HDR: gentle boost for bright stars — keep realistic
     float brightFactor = smoothstep(3.0, -1.5, vMagnitude);  // 0..1 range
-    float hdrMultiplier = 1.0 + brightFactor * 2.0;           // max 3.0x (was 5.5x)
+    float hdrMultiplier = 1.0 + brightFactor * 0.7;           // max 1.7x — subtle
     
     finalColor *= magBrightness * hdrMultiplier;
     
@@ -588,6 +586,82 @@ export const deepSpaceFragmentShader = /* glsl */ `
     baseColor += grain;
     
     gl_FragColor = vec4(max(baseColor, 0.0), 1.0);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// DSO (Deep Sky Object) SHADERS — Fuzzy glow sprites
+// ═══════════════════════════════════════════════════════════════
+
+export const dsoVertexShader = /* glsl */ `
+  attribute float aSize;
+  varying vec3 vColor;
+  uniform float uFov;
+  uniform float uPixelRatio;
+  
+  void main() {
+    vColor = color;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    float fovScale = 60.0 / max(uFov, 1.0);
+    gl_PointSize = aSize * fovScale * uPixelRatio;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const dsoFragmentShader = /* glsl */ `
+  varying vec3 vColor;
+  
+  void main() {
+    vec2 center = gl_PointCoord - 0.5;
+    float dist = length(center);
+    
+    // Soft fuzzy glow (Gaussian-like falloff)
+    float glow = exp(-dist * dist * 8.0);
+    // Outer halo
+    float halo = exp(-dist * dist * 3.0) * 0.3;
+    float alpha = glow + halo;
+    
+    if (alpha < 0.01) discard;
+    
+    vec3 color = vColor * (glow + halo * 0.5);
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// HORIZON / GROUND PLANE SHADERS — Gradient with compass markers
+// ═══════════════════════════════════════════════════════════════
+
+export const horizonVertexShader = /* glsl */ `
+  varying vec3 vWorldPosition;
+  
+  void main() {
+    vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const horizonFragmentShader = /* glsl */ `
+  varying vec3 vWorldPosition;
+  uniform vec3 uHorizonColor;
+  uniform vec3 uGroundColor;
+  
+  void main() {
+    vec3 dir = normalize(vWorldPosition);
+    float alt = asin(clamp(dir.y, -1.0, 1.0));
+    
+    // Fade: visible only below horizon (alt < 0) with smooth transition
+    float belowHorizon = smoothstep(0.02, -0.02, alt);
+    
+    // Ground gradient: darkest at nadir, brighter near horizon
+    float t = clamp((-alt) / 1.5708, 0.0, 1.0); // 0 at horizon, 1 at nadir
+    vec3 color = mix(uHorizonColor, uGroundColor, t * t);
+    
+    // Horizon glow line
+    float horizonGlow = exp(-abs(alt) * 80.0) * 0.4;
+    color += uHorizonColor * horizonGlow;
+    
+    gl_FragColor = vec4(color, belowHorizon * 0.85);
   }
 `;
 

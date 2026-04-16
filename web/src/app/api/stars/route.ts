@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
 
       const stars = await prisma.star.findMany({
         where,
-        take: 800,
+        take: 1800,
         orderBy: { mag: "asc" },
         select: {
           ...SELECT,
