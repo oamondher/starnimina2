@@ -1,42 +1,71 @@
-// app/login.tsx — Code entry screen (pre-login, clean)
-import { MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+/**
+ * Star4you — Login / Find Star Screen
+ *
+ * Fullscreen immersive cinematic experience:
+ * - Animated starfield parallax background
+ * - Central breathing star orb with concentric pulse rings
+ * - Futuristic search bar with glow focus state
+ * - "Find My Star" gold CTA with pulsing glow
+ * - QR scan shortcut
+ */
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  Animated,
+  Dimensions,
   Keyboard,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  interpolate,
+} from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { SafeAreaView } from "react-native-safe-area-context";
+import StarFieldBg from "@/components/StarFieldBg";
+import { GlowButton, FuturisticInput, StarOrb } from "@/components/UI";
+import { DS, TYPE, SP } from "@/design";
 import { useI18n } from "@/i18n";
-import { useTheme } from "@/theme";
 import { useStar } from "@/starContext";
+
+const { width: W } = Dimensions.get("window");
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { t, cycleLang } = useI18n();
-  const { theme } = useTheme();
+  const { t, cycleLang, lang } = useI18n();
   const { lookup, loading } = useStar();
   const [code, setCode] = useState("");
 
-  const fadeIn = useRef(new Animated.Value(0)).current;
-  const slideUp = useRef(new Animated.Value(30)).current;
-
+  /* ── Pulsing rings around star orb ── */
+  const ringPulse = useSharedValue(0);
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeIn, { toValue: 1, duration: 800, useNativeDriver: true }),
-      Animated.timing(slideUp, { toValue: 0, duration: 800, useNativeDriver: true }),
-    ]).start();
+    ringPulse.value = withRepeat(
+      withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.sin) }),
+      -1, true,
+    );
   }, []);
 
+  const ringStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(ringPulse.value, [0, 1], [0.85, 1.15]) }],
+    opacity: interpolate(ringPulse.value, [0, 1], [0.15, 0.4]),
+  }));
+
+  const ring2Style = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(ringPulse.value, [0, 1], [0.9, 1.25]) }],
+    opacity: interpolate(ringPulse.value, [0, 1], [0.08, 0.2]),
+  }));
+
+  /* ── Lookup handler ── */
   const handleLookup = async () => {
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
@@ -47,167 +76,125 @@ export default function LoginScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     Keyboard.dismiss();
 
-    try {
-      const found = await lookup(trimmed);
-      if (found) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        Alert.alert(
-          "DEBUG: Star Found",
-          `Star data loaded. Tap OK to navigate to dashboard.`,
-          [{ text: "OK", onPress: () => router.replace("/(tabs)") }],
-        );
-      } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-        Alert.alert(t("app.error"), t("find.errorNotFound"));
-      }
-    } catch (e: any) {
-      Alert.alert(t("app.error"), e?.message || "Connection error");
+    const ok = await lookup(trimmed);
+    if (ok) {
+      router.replace("/(tabs)");
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      Alert.alert(t("app.error"), t("find.errorNotFound"));
     }
   };
 
+  const langLabel = lang === "fr" ? "FR" : lang === "en" ? "EN" : "AR";
+
   return (
-    <SafeAreaView style={[s.safe, { backgroundColor: theme.bg }]}>
-      {/* Header */}
-      <View style={s.header}>
-        <View style={s.headerLeft}>
-          <MaterialIcons name="auto-awesome" size={22} color={theme.accent} />
-          <Text style={[s.brand, { color: theme.text }]}>Star4you</Text>
-        </View>
-        <TouchableOpacity onPress={cycleLang} hitSlop={12}>
-          <MaterialIcons name="language" size={22} color={theme.textMuted} />
-        </TouchableOpacity>
-      </View>
+    <View style={{ flex: 1 }}>
+      <StarFieldBg starCount={150} showGlow>
+        <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
 
-      {/* Content */}
-      <View style={s.content}>
-        <Animated.View style={{ opacity: fadeIn, transform: [{ translateY: slideUp }], alignItems: "center" }}>
-          {/* Icon */}
-          <LinearGradient colors={theme.gradient1} style={s.iconCircle}>
-            <MaterialIcons name="auto-awesome" size={40} color="#fff" />
-          </LinearGradient>
-
-          <Text style={[s.title, { color: theme.text }]}>{t("find.title")}</Text>
-          <Text style={[s.subtitle, { color: theme.textSecondary }]}>{t("find.subtitle")}</Text>
-
-          {/* Input card */}
-          <View style={[s.inputCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Text style={[s.inputLabel, { color: theme.accent }]}>{t("find.inputLabel")}</Text>
-            <View style={[s.inputWrap, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder }]}>
-              <TextInput
-                style={[s.input, { color: theme.inputText }]}
-                value={code}
-                onChangeText={setCode}
-                placeholder={t("find.placeholder")}
-                placeholderTextColor={theme.textMuted}
-                autoCapitalize="characters"
-                returnKeyType="search"
-                onSubmitEditing={handleLookup}
-              />
-              <MaterialIcons name="auto-awesome" size={18} color={theme.accent} style={{ position: "absolute", right: 14 }} />
-            </View>
-
-            <TouchableOpacity onPress={handleLookup} disabled={loading} activeOpacity={0.85}>
-              <LinearGradient
-                colors={theme.gradient1}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[s.btn, loading && { opacity: 0.7 }]}
-              >
-                {loading ? (
-                  <ActivityIndicator size="small" color="#fff" />
-                ) : (
-                  <>
-                    <MaterialIcons name="search" size={18} color="#fff" />
-                    <Text style={s.btnText}>{t("find.button")}</Text>
-                  </>
-                )}
-              </LinearGradient>
+          {/* Language pill */}
+          <Animated.View entering={FadeIn.delay(600).duration(600)} style={s.langPill}>
+            <TouchableOpacity
+              onPress={() => { cycleLang(); Haptics.selectionAsync().catch(() => {}); }}
+              style={s.langBtn}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="language" size={16} color={DS.textSecondary} />
+              <Text style={s.langText}>{langLabel}</Text>
             </TouchableOpacity>
-          </View>
+          </Animated.View>
 
-          {/* QR option */}
-          <TouchableOpacity style={[s.qrCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <LinearGradient colors={theme.gradient2} style={s.qrIcon}>
-              <MaterialIcons name="qr-code-scanner" size={22} color="#fff" />
-            </LinearGradient>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.qrTitle, { color: theme.text }]}>{t("find.scanTitle")}</Text>
-              <Text style={[s.qrDesc, { color: theme.textSecondary }]}>{t("find.scanDesc")}</Text>
-            </View>
-            <MaterialIcons name="chevron-right" size={20} color={theme.textMuted} />
-          </TouchableOpacity>
+          {/* Central star orb with pulse rings */}
+          <Animated.View entering={FadeIn.delay(200).duration(1000)} style={s.orbSection}>
+            <Animated.View style={[s.ring, s.ring2, ring2Style]} />
+            <Animated.View style={[s.ring, ringStyle]} />
+            <StarOrb size={64} color={DS.gold} />
+          </Animated.View>
 
-          {/* Hint */}
-          <View style={[s.hint, { backgroundColor: theme.accentSoft, borderColor: theme.accent + "20" }]}>
-            <MaterialIcons name="help-outline" size={18} color={theme.accent} />
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={[s.hintTitle, { color: theme.accent }]}>{t("find.hintTitle")}</Text>
-              <Text style={[s.hintText, { color: theme.textSecondary }]}>{t("find.hintText")}</Text>
-            </View>
-          </View>
-        </Animated.View>
-      </View>
+          {/* Brand */}
+          <Animated.View entering={FadeInDown.delay(400).duration(800)} style={s.brandSection}>
+            <Text style={s.brandTitle}>
+              STAR<Text style={{ color: DS.gold }}>4YOU</Text>
+            </Text>
+            <Text style={s.brandSub}>{t("about.registry")}</Text>
+          </Animated.View>
 
-      {/* Footer */}
-      <View style={s.footer}>
-        <Text style={[s.footerText, { color: theme.textMuted }]}>{t("find.footer")}</Text>
-        <TouchableOpacity onPress={() => require("react-native").Linking.openURL("https://starnomina.tn")}>
-          <Text style={[s.footerLink, { color: theme.accent }]}>{t("find.footerLink")}</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+          {/* Search */}
+          <Animated.View entering={FadeInDown.delay(700).duration(800)} style={s.searchSection}>
+            <FuturisticInput
+              icon={<Ionicons name="search" size={18} color={DS.textMuted} />}
+              placeholder={t("find.placeholder")}
+              value={code}
+              onChangeText={setCode}
+              autoCapitalize="characters"
+              returnKeyType="search"
+              onSubmitEditing={handleLookup}
+              containerStyle={s.searchInput}
+            />
+
+            <GlowButton
+              label={t("find.button")}
+              onPress={handleLookup}
+              loading={loading}
+              variant="gold"
+              icon={<MaterialCommunityIcons name="star-shooting" size={18} color={DS.bgDeep} />}
+              style={{ marginTop: SP.md }}
+            />
+          </Animated.View>
+
+          {/* Bottom */}
+          <Animated.View entering={FadeIn.delay(1100).duration(800)} style={s.bottomHint}>
+            <TouchableOpacity style={s.scanBtn} activeOpacity={0.7}>
+              <MaterialCommunityIcons name="qrcode-scan" size={20} color={DS.textSecondary} />
+              <Text style={s.scanText}>{t("find.scanTitle")}</Text>
+            </TouchableOpacity>
+
+            <View style={s.footerDivider} />
+
+            <Text style={s.footerText}>
+              {t("find.footer")}{" "}
+              <Text style={{ color: DS.gold }}>{t("find.footerLink")}</Text>
+            </Text>
+          </Animated.View>
+
+        </SafeAreaView>
+      </StarFieldBg>
+    </View>
   );
 }
 
+const ORB_RING = 140;
+
 const s = StyleSheet.create({
-  safe: { flex: 1 },
-  header: {
-    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    paddingHorizontal: 24, paddingVertical: 14,
+  safe: { flex: 1, justifyContent: "center", paddingHorizontal: SP.xl },
+  langPill: { position: "absolute", top: 56, right: SP.xl, zIndex: 10 },
+  langBtn: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: DS.bgGlass, borderWidth: 1, borderColor: DS.bgGlassBorder,
   },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brand: { fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
-  content: { flex: 1, justifyContent: "center", paddingHorizontal: 24 },
-
-  iconCircle: {
-    width: 80, height: 80, borderRadius: 28,
-    justifyContent: "center", alignItems: "center", marginBottom: 24,
+  langText: { ...TYPE.caption, color: DS.textSecondary, fontSize: 12, letterSpacing: 2 },
+  orbSection: { alignItems: "center", justifyContent: "center", height: ORB_RING + 40, marginBottom: SP.lg },
+  ring: {
+    position: "absolute", width: ORB_RING, height: ORB_RING, borderRadius: ORB_RING / 2,
+    borderWidth: 1, borderColor: DS.gold,
   },
-  title: { fontSize: 26, fontWeight: "800", textAlign: "center" },
-  subtitle: { fontSize: 14, textAlign: "center", marginTop: 8, lineHeight: 20, paddingHorizontal: 20 },
-
-  inputCard: {
-    width: "100%", borderRadius: 20, padding: 20, marginTop: 28,
-    borderWidth: 1,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 4,
+  ring2: {
+    width: ORB_RING + 40, height: ORB_RING + 40, borderRadius: (ORB_RING + 40) / 2,
+    borderColor: "rgba(143,155,255,0.15)",
   },
-  inputLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 1, marginBottom: 10 },
-  inputWrap: { position: "relative", borderRadius: 14, borderWidth: 1 },
-  input: { paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, fontWeight: "700", letterSpacing: 1 },
-  btn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    borderRadius: 14, paddingVertical: 15, marginTop: 14, gap: 8,
+  brandSection: { alignItems: "center", marginBottom: SP.xxl },
+  brandTitle: { fontSize: 34, fontWeight: "200", letterSpacing: 8, color: DS.textPrimary },
+  brandSub: { ...TYPE.caption, marginTop: SP.sm, color: DS.textMuted },
+  searchSection: { marginBottom: SP.xxl },
+  searchInput: { borderRadius: 999, height: 60, paddingHorizontal: 24 },
+  bottomHint: { alignItems: "center", gap: 16 },
+  scanBtn: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingVertical: 10, paddingHorizontal: 20, borderRadius: 20,
+    backgroundColor: DS.bgGlass, borderWidth: 1, borderColor: DS.bgGlassBorder,
   },
-  btnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
-
-  qrCard: {
-    flexDirection: "row", alignItems: "center", width: "100%",
-    borderRadius: 16, padding: 16, marginTop: 16, gap: 14,
-    borderWidth: 1,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
-  },
-  qrIcon: { width: 44, height: 44, borderRadius: 12, justifyContent: "center", alignItems: "center" },
-  qrTitle: { fontSize: 14, fontWeight: "700" },
-  qrDesc: { fontSize: 12, marginTop: 2 },
-
-  hint: {
-    flexDirection: "row", width: "100%", borderRadius: 14, padding: 14, marginTop: 16,
-    borderWidth: 1,
-  },
-  hintTitle: { fontSize: 12, fontWeight: "700", marginBottom: 2 },
-  hintText: { fontSize: 11, lineHeight: 16 },
-
-  footer: { alignItems: "center", paddingBottom: 16 },
-  footerText: { fontSize: 12 },
-  footerLink: { fontSize: 12, fontWeight: "700", marginTop: 4, textDecorationLine: "underline" },
+  scanText: { color: DS.textSecondary, fontSize: 13, fontWeight: "500", letterSpacing: 0.5 },
+  footerDivider: { width: 40, height: 1, backgroundColor: DS.divider },
+  footerText: { ...TYPE.body, fontSize: 12, color: DS.textMuted, textAlign: "center" },
 });

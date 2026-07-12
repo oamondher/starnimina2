@@ -149,7 +149,7 @@ export default function Footer() {
         {/* ── Bottom bar ── */}
         <div className="border-t border-white/[0.04] pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <p className="text-gray-600 text-sm">
-            © {new Date().getFullYear()} Star4you. {t("footer.rights")}
+            © {new Date().getFullYear()} Starnomina. {t("footer.rights")}
           </p>
 
           {/* Payment badges */}

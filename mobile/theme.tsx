@@ -79,39 +79,39 @@ export const lightTheme: Theme = {
 
 export const darkTheme: Theme = {
   mode: "dark",
-  bg: "#0F172A",
-  bgSecondary: "#1E293B",
-  surface: "#1E293B",
-  surfaceAlt: "#334155",
-  card: "#1E293B",
+  bg: "#030714",
+  bgSecondary: "#0C1221",
+  surface: "#0C1221",
+  surfaceAlt: "#141C2E",
+  card: "#0C1221",
   cardBorder: "rgba(255,255,255,0.08)",
-  text: "#F1F5F9",
-  textSecondary: "#94A3B8",
-  textMuted: "#64748B",
-  accent: "#818CF8",
-  accentSoft: "rgba(129,140,248,0.12)",
-  headerBg: "#1E293B",
-  headerText: "#F1F5F9",
-  tabBg: "rgba(15,23,42,0.95)",
-  tabActive: "#818CF8",
-  tabInactive: "#64748B",
-  inputBg: "#0F172A",
-  inputBorder: "#334155",
-  inputText: "#F1F5F9",
-  gradient1: ["#818CF8", "#C084FC"] as const,
-  gradient2: ["#F472B6", "#FB7185"] as const,
-  gradient3: ["#34D399", "#22D3EE"] as const,
-  gradient4: ["#FBBF24", "#F87171"] as const,
-  gradientPrimary: ["#818CF8", "#A78BFA"] as const,
+  text: "#F0F1F3",
+  textSecondary: "#8B95A5",
+  textMuted: "#4A5568",
+  accent: "#8F9BFF",
+  accentSoft: "rgba(143,155,255,0.10)",
+  headerBg: "#0C1221",
+  headerText: "#F0F1F3",
+  tabBg: "rgba(3,7,20,0.92)",
+  tabActive: "#8F9BFF",
+  tabInactive: "#4A5568",
+  inputBg: "#030714",
+  inputBorder: "rgba(255,255,255,0.08)",
+  inputText: "#F0F1F3",
+  gradient1: ["#8F9BFF", "#6C7CFF"] as const,
+  gradient2: ["#A78BFA", "#7C3AED"] as const,
+  gradient3: ["#60A5FA", "#3B82F6"] as const,
+  gradient4: ["#34D399", "#10B981"] as const,
+  gradientPrimary: ["#8F9BFF", "#6C7CFF"] as const,
   success: "#34D399",
-  successSoft: "rgba(52,211,153,0.12)",
+  successSoft: "rgba(52,211,153,0.10)",
   danger: "#FB7185",
-  dangerSoft: "rgba(251,113,133,0.12)",
+  dangerSoft: "rgba(251,113,133,0.10)",
   info: "#60A5FA",
-  infoSoft: "rgba(96,165,250,0.12)",
+  infoSoft: "rgba(96,165,250,0.10)",
   warning: "#FBBF24",
-  shadow: "rgba(0,0,0,0.3)",
-  divider: "#334155",
+  shadow: "rgba(0,0,0,0.4)",
+  divider: "rgba(255,255,255,0.05)",
 };
 
 const THEME_KEY = "star4you_theme";
@@ -123,13 +123,13 @@ interface ThemeCtx {
 }
 
 const ThemeContext = createContext<ThemeCtx>({
-  theme: lightTheme,
+  theme: darkTheme,
   toggleTheme: () => {},
-  isDark: false,
+  isDark: true,
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>("light");
+  const [mode, setMode] = useState<ThemeMode>("dark");
 
   React.useEffect(() => {
     AsyncStorage.getItem(THEME_KEY).then((saved) => {

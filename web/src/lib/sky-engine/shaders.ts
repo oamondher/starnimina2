@@ -369,24 +369,22 @@ export const proceduralMilkyWayFragmentShader = /* glsl */ `
 // PLANET SHADER — Disc with glow
 // ═══════════════════════════════════════════════════════════════
 
+// Old point-sprite shaders kept as fallback exports
 export const planetVertexShader = /* glsl */ `
   attribute float aSize;
   varying vec3 vColor;
   varying float vSize;
-
   uniform float uPixelRatio;
   uniform float uFov;
-
   void main() {
     vColor = color;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-
     float baseFov = 60.0;
     float zoomFactor = baseFov / max(uFov, 1.0);
     float size = aSize * zoomFactor;
     vSize = size;
-    gl_PointSize = max(6.0, size) * uPixelRatio;
+    gl_PointSize = max(8.0, size) * uPixelRatio;
   }
 `;
 
@@ -400,17 +398,234 @@ export const planetFragmentShader = /* glsl */ `
     if (dist > 1.0) discard;
 
     // Solid disc with soft edge
-    float disc = smoothstep(1.0, 0.7, dist);
-    // Outer glow
-    float glow = exp(-dist * dist * 1.5) * 0.4;
+    float disc = smoothstep(1.0, 0.85, dist);
+    // Limb darkening effect (like a real planet)
+    float limb = 1.0 - 0.35 * pow(dist, 2.0);
 
-    float brightness = disc + glow;
+    float brightness = disc * limb;
     vec3 color = vColor * brightness;
 
-    // HDR for bloom pickup
-    color *= 2.0;
+    // Slight shading gradient for 3D appearance
+    vec3 shading = mix(vColor * 0.7, vColor * 1.1, 0.5 - center.x * 0.5);
+    color = mix(color, shading * brightness, disc * 0.5);
 
     gl_FragColor = vec4(color, brightness);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// PLANET SPHERE SHADER — Procedural 3D planet surfaces
+// ═══════════════════════════════════════════════════════════════
+
+export const planetSphereVertexShader = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vPosition;
+  varying vec2 vUv;
+
+  void main() {
+    vNormal = normalize(normalMatrix * normal);
+    vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+/**
+ * Procedural planet fragment shader.
+ * uPlanetType: 0=Mercury, 1=Venus, 2=Mars, 3=Jupiter, 4=Saturn, 5=Uranus, 6=Neptune
+ * uBaseColor: planet's base color
+ * uSunDir: direction to the sun in view space
+ * uPhase: illuminated fraction 0-1
+ */
+export const planetSphereFragmentShader = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vPosition;
+  varying vec2 vUv;
+
+  uniform vec3 uBaseColor;
+  uniform vec3 uSecondColor;
+  uniform int uPlanetType;
+  uniform vec3 uSunDir;
+  uniform float uTime;
+
+  // Simple hash noise
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float val = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 5; i++) {
+      val += amp * noise(p);
+      p *= 2.0;
+      amp *= 0.5;
+    }
+    return val;
+  }
+
+  void main() {
+    vec3 N = normalize(vNormal);
+    vec3 L = normalize(uSunDir);
+
+    // Diffuse lighting
+    float NdotL = dot(N, L);
+    float diffuse = max(0.0, NdotL);
+
+    // Soft terminator (atmospheric scattering effect)
+    float terminator = smoothstep(-0.1, 0.2, NdotL);
+
+    // Spherical UV for noise sampling
+    float theta = atan(N.z, N.x);
+    float phi = acos(N.y);
+    vec2 sphUv = vec2(theta / 6.28318 + 0.5, phi / 3.14159);
+
+    vec3 surfaceColor;
+
+    // Mercury: grey, cratered
+    if (uPlanetType == 0) {
+      float craters = fbm(sphUv * 30.0) * 0.4;
+      float largeCraters = (1.0 - smoothstep(0.0, 0.15, length(sphUv - vec2(0.3, 0.4)))) * 0.15;
+      surfaceColor = uBaseColor * (0.7 + craters - largeCraters);
+    }
+    // Venus: cloudy yellowish
+    else if (uPlanetType == 1) {
+      float clouds = fbm(sphUv * 8.0 + uTime * 0.01);
+      float bands = fbm(vec2(sphUv.x * 3.0, sphUv.y * 12.0) + uTime * 0.005);
+      surfaceColor = mix(uBaseColor, uSecondColor, clouds * 0.5 + bands * 0.2);
+    }
+    // Mars: rusty with dark regions and polar caps
+    else if (uPlanetType == 2) {
+      float terrain = fbm(sphUv * 20.0);
+      float darkRegions = smoothstep(0.4, 0.6, fbm(sphUv * 6.0));
+      float polarCap = smoothstep(0.12, 0.05, sphUv.y) + smoothstep(0.88, 0.95, sphUv.y);
+      surfaceColor = mix(uBaseColor, uBaseColor * 0.5, darkRegions * 0.4);
+      surfaceColor = mix(surfaceColor, vec3(0.95, 0.93, 0.9), polarCap * 0.7);
+      surfaceColor *= (0.8 + terrain * 0.3);
+    }
+    // Jupiter: horizontal bands with Great Red Spot
+    else if (uPlanetType == 3) {
+      float lat = sphUv.y;
+      float bands = sin(lat * 40.0) * 0.5 + 0.5;
+      float turbulence = fbm(vec2(sphUv.x * 15.0 + uTime * 0.008, lat * 20.0)) * 0.3;
+      vec3 bandColor = mix(uBaseColor, uSecondColor, bands);
+      bandColor = mix(bandColor, bandColor * (0.7 + turbulence), 0.6);
+      // Great Red Spot
+      float grs = 1.0 - smoothstep(0.0, 0.08, length(sphUv - vec2(0.65, 0.58)));
+      bandColor = mix(bandColor, vec3(0.8, 0.35, 0.2), grs * 0.7);
+      surfaceColor = bandColor;
+    }
+    // Saturn: bands + subtle warm tones
+    else if (uPlanetType == 4) {
+      float lat = sphUv.y;
+      float bands = sin(lat * 30.0) * 0.5 + 0.5;
+      float turb = fbm(vec2(sphUv.x * 10.0 + uTime * 0.006, lat * 15.0)) * 0.2;
+      surfaceColor = mix(uBaseColor, uSecondColor, bands * 0.5 + turb);
+    }
+    // Uranus: uniform blue-green with subtle haze
+    else if (uPlanetType == 5) {
+      float haze = fbm(sphUv * 6.0 + uTime * 0.003) * 0.15;
+      surfaceColor = uBaseColor * (0.85 + haze);
+    }
+    // Neptune: deep blue with storms
+    else {
+      float storms = fbm(sphUv * 12.0 + uTime * 0.01) * 0.3;
+      float darkSpot = 1.0 - smoothstep(0.0, 0.1, length(sphUv - vec2(0.4, 0.55)));
+      surfaceColor = mix(uBaseColor, uSecondColor, storms);
+      surfaceColor = mix(surfaceColor, uBaseColor * 0.4, darkSpot * 0.5);
+    }
+
+    // Apply lighting
+    vec3 lit = surfaceColor * terminator;
+
+    // Limb darkening
+    float edgeDarken = pow(max(0.0, dot(N, normalize(-vPosition))), 0.4);
+    lit *= edgeDarken;
+
+    // Ambient on dark side (faint)
+    vec3 ambient = surfaceColor * 0.04;
+    vec3 final = mix(ambient, lit, terminator);
+
+    // Keep output below bloom threshold (0.18) to prevent glow
+    float maxC = max(final.r, max(final.g, final.b));
+    if (maxC > 0.18) final *= 0.18 / maxC;
+
+    gl_FragColor = vec4(final, 1.0);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// SATURN RING SHADER
+// ═══════════════════════════════════════════════════════════════
+
+export const saturnRingVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
+
+  void main() {
+    vUv = uv;
+    vNormal = normalize(normalMatrix * normal);
+    vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const saturnRingFragmentShader = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
+
+  uniform vec3 uSunDir;
+
+  float hash(float p) {
+    return fract(sin(p * 127.1) * 43758.5453);
+  }
+
+  void main() {
+    vec2 center = vUv - 0.5;
+    float dist = length(center) * 2.0;
+
+    // Ring spans from 0.5 to 1.0 in UV space (inner to outer edge)
+    float innerEdge = 0.52;
+    float outerEdge = 0.98;
+    if (dist < innerEdge || dist > outerEdge) discard;
+
+    // Radial bands (Cassini division, etc.)
+    float r = (dist - innerEdge) / (outerEdge - innerEdge);
+    float bands = 0.6 + 0.4 * smoothstep(0.0, 0.02, abs(r - 0.38)); // Cassini division
+    bands *= 0.7 + 0.3 * (sin(r * 80.0) * 0.5 + 0.5); // Fine structure
+    bands *= 0.8 + 0.2 * hash(floor(r * 40.0)); // Random variation
+
+    // Color: warm beige, fading to translucent at edges
+    vec3 ringColor = mix(vec3(0.85, 0.78, 0.65), vec3(0.6, 0.55, 0.48), r);
+
+    // Lighting
+    vec3 N = normalize(vNormal);
+    float NdotL = abs(dot(N, normalize(uSunDir))); // abs because ring is lit from both sides
+    float light = 0.3 + 0.7 * NdotL;
+
+    // Opacity: dense in middle, thin at edges
+    float opacity = bands * smoothstep(innerEdge, innerEdge + 0.05, dist) *
+                    smoothstep(outerEdge, outerEdge - 0.05, dist) * 0.8;
+
+    // Keep below bloom threshold
+    vec3 ringFinal = ringColor * light;
+    float ringMax = max(ringFinal.r, max(ringFinal.g, ringFinal.b));
+    if (ringMax > 0.18) ringFinal *= 0.18 / ringMax;
+
+    gl_FragColor = vec4(ringFinal, opacity);
   }
 `;
 
@@ -513,20 +728,22 @@ export const gridFragmentShader = /* glsl */ `
 `;
 
 // ═══════════════════════════════════════════════════════════════
-// DEEP SPACE BACKGROUND — Cinematic gradient + nebula + grain
+// DEEP SPACE BACKGROUND — Galaxy texture or cinematic gradient fallback
 // ═══════════════════════════════════════════════════════════════
 
 export const deepSpaceVertexShader = /* glsl */ `
-  varying vec3 vDirection;
+  varying vec2 vUv;
   void main() {
-    vDirection = normalize(position);
+    vUv = uv;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
 export const deepSpaceFragmentShader = /* glsl */ `
-  varying vec3 vDirection;
+  varying vec2 vUv;
   uniform float uTime;
+  uniform sampler2D uGalaxyTex;
+  uniform float uHasTexture;
   
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -555,37 +772,22 @@ export const deepSpaceFragmentShader = /* glsl */ `
   }
   
   void main() {
-    vec3 dir = normalize(vDirection);
-    
-    // Spherical coordinates
-    float phi = atan(dir.z, dir.x);
-    float theta = asin(clamp(dir.y, -1.0, 1.0));
-    float t = theta / 3.14159 + 0.5;
-    
-    // ── Deep space gradient: black → deep navy → subtle purple ──
-    vec3 deepBlack  = vec3(0.0, 0.001, 0.004);
-    vec3 deepNavy   = vec3(0.008, 0.014, 0.038);
-    vec3 darkPurple = vec3(0.016, 0.008, 0.032);
-    
-    float azVar = sin(phi * 0.5) * 0.5 + 0.5;
-    vec3 baseColor = mix(deepBlack, deepNavy, smoothstep(0.15, 0.55, t));
-    baseColor = mix(baseColor, darkPurple, smoothstep(0.55, 0.9, t) * azVar);
-    baseColor = mix(baseColor, darkPurple * 0.5, smoothstep(0.35, 0.1, t) * (1.0 - azVar));
-    
-    // ── Faint nebula clouds (very subtle) ──
-    vec2 nebulaUV = vec2(phi / 6.283 + 0.5, t);
-    float neb1 = fbm(nebulaUV * 3.0 + uTime * 0.002);
-    float neb2 = fbm(nebulaUV * 5.0 + vec2(7.0, 3.0) + uTime * 0.001);
-    
-    vec3 nebColor1 = vec3(0.025, 0.008, 0.04) * smoothstep(0.35, 0.7, neb1) * 0.35;
-    vec3 nebColor2 = vec3(0.008, 0.015, 0.035) * smoothstep(0.4, 0.75, neb2) * 0.25;
-    baseColor += nebColor1 + nebColor2;
-    
-    // ── Subtle film grain ──
-    float grain = (hash(gl_FragCoord.xy + fract(uTime * 0.1)) - 0.5) * 0.006;
-    baseColor += grain;
-    
-    gl_FragColor = vec4(max(baseColor, 0.0), 1.0);
+    if (uHasTexture > 0.5) {
+      // ── Galaxy texture background ──
+      vec3 texColor = texture2D(uGalaxyTex, vUv).rgb;
+      
+      // Slight warm/cool tint for depth
+      vec3 tinted = texColor * vec3(0.95, 0.93, 1.05);
+      
+      // Film grain
+      float grain = (hash(gl_FragCoord.xy + fract(uTime * 0.1)) - 0.5) * 0.003;
+      tinted += grain;
+      
+      gl_FragColor = vec4(max(tinted, 0.0), 1.0);
+    } else {
+      // ── Pure black fallback (shown briefly while texture loads) ──
+      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    }
   }
 `;
 

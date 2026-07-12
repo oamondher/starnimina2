@@ -3,7 +3,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Star, Package, Clock, CheckCircle, Truck, Eye, LogOut, ChevronRight, Phone } from "lucide-react";
+import { Star, Package, Clock, CheckCircle, Truck, Eye, LogOut, ChevronRight, Phone, Lock, Unlock, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import Navbar from "@/components/Navbar";
@@ -30,6 +30,19 @@ type Order = {
   };
 };
 
+type CapsuleCard = {
+  id: string;
+  slug: string;
+  title: string;
+  recipientName: string;
+  status: string;
+  opensAt: string;
+  storageUsedBytes: number;
+  _count: { items: number };
+};
+
+type Tab = "orders" | "capsules";
+
 const statusConfig: Record<string, { icon: React.ElementType; color: string; bg: string; border: string }> = {
   pending_confirmation: { icon: Phone, color: "text-orange-400", bg: "bg-orange-400/10", border: "border-orange-400/20" },
   processing: { icon: Clock, color: "text-blue-400", bg: "bg-blue-400/10", border: "border-blue-400/20" },
@@ -37,13 +50,35 @@ const statusConfig: Record<string, { icon: React.ElementType; color: string; bg:
   delivered: { icon: CheckCircle, color: "text-green-400", bg: "bg-green-400/10", border: "border-green-400/20" },
 };
 
+const capsuleStatusLabel: Record<string, { label: string; color: string; icon: React.ElementType }> = {
+  draft:     { label: "Brouillon", color: "text-gray-400", icon: Package },
+  scheduled: { label: "Scellée", color: "text-[#c9a84c]", icon: Lock },
+  opened:    { label: "Ouverte", color: "text-green-400", icon: Unlock },
+  expired:   { label: "Expirée", color: "text-red-400", icon: Clock },
+  disabled:  { label: "Désactivée", color: "text-red-400", icon: Clock },
+};
+
+function formatBytes(b: number) {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function daysUntil(date: string) {
+  const diff = new Date(date).getTime() - Date.now();
+  if (diff <= 0) return null;
+  return Math.ceil(diff / 86400000);
+}
+
 export default function AccountPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { t, dir } = useI18n();
   const isAr = dir === "rtl";
   const [orders, setOrders] = useState<Order[]>([]);
+  const [capsules, setCapsules] = useState<CapsuleCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<Tab>("orders");
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -53,11 +88,13 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      fetch("/api/account/orders")
-        .then(r => r.json())
-        .then(data => setOrders(data.orders ?? []))
-        .catch(() => {})
-        .finally(() => setLoading(false));
+      Promise.all([
+        fetch("/api/account/orders").then(r => r.json()),
+        fetch("/api/capsules").then(r => r.json()),
+      ]).then(([ordersData, capsulesData]) => {
+        setOrders(ordersData.orders ?? []);
+        setCapsules(capsulesData.capsules ?? []);
+      }).catch(() => {}).finally(() => setLoading(false));
     }
   }, [status]);
 
@@ -104,13 +141,13 @@ export default function AccountPage() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <p className="text-2xl font-bold text-yellow-400">{orders.length}</p>
             <p className="text-xs text-gray-500 mt-1">{t("account.totalOrders")}</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-blue-400">{orders.filter(o => o.orderStatus === "processing" || o.orderStatus === "pending_confirmation").length}</p>
+            <p className="text-2xl font-bold text-blue-400">{orders.filter(o => ["processing","pending_confirmation"].includes(o.orderStatus)).length}</p>
             <p className="text-xs text-gray-500 mt-1">{t("account.activeOrders")}</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
@@ -118,108 +155,189 @@ export default function AccountPage() {
             <p className="text-xs text-gray-500 mt-1">{t("account.delivered")}</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-purple-400">{orders.filter(o => o.orderStatus === "shipped").length}</p>
-            <p className="text-xs text-gray-500 mt-1">{t("account.shipped")}</p>
+            <p className="text-2xl font-bold text-[#c9a84c]">{capsules.length}</p>
+            <p className="text-xs text-gray-500 mt-1">Capsules</p>
           </div>
         </div>
 
-        {/* Orders */}
-        <div className="space-y-4">
-          <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-xl font-bold text-white`}>
-            {t("account.myOrders")}
-          </h2>
-
-          {loading ? (
-            <div className="flex items-center justify-center py-20">
-              <div className="animate-spin w-6 h-6 border-2 border-yellow-400 border-t-transparent rounded-full" />
-            </div>
-          ) : orders.length === 0 ? (
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-12 text-center space-y-4">
-              <Star className="w-12 h-12 text-gray-600 mx-auto" />
-              <p className="text-gray-400">{t("account.noOrders")}</p>
-              <Link
-                href="/collections/stars"
-                className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-6 py-3 rounded-full text-sm hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all"
-              >
-                {t("account.nameAStar")} <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {orders.map(order => {
-                const sc = statusConfig[order.orderStatus] ?? statusConfig.processing;
-                const StatusIcon = sc.icon;
-                return (
-                  <div
-                    key={order.id}
-                    className="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-5 hover:bg-white/[0.07] transition-colors"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-3 min-w-0">
-                        <div className={cn("w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0", sc.bg, sc.border, "border")}>
-                          <StatusIcon className={cn("w-5 h-5", sc.color)} />
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="font-bold text-white truncate">{order.starName}</h3>
-                          <div className="flex flex-wrap items-center gap-2 mt-1">
-                            <span className="font-mono text-[10px] text-yellow-400/80">{order.registrationCode}</span>
-                            <span className="text-[10px] text-gray-600">•</span>
-                            <span className="capitalize text-xs text-gray-500">{order.packageType}</span>
-                            {order.deliveryType === "giftbox" && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">COD</span>
-                            )}
-                          </div>
-                          {order.dedicatedTo && (
-                            <p className="text-xs text-gray-500 mt-1">{t("account.dedicatedTo")}: {order.dedicatedTo}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                        <span className={cn("text-[10px] px-2 py-0.5 rounded-full border", sc.bg, sc.border, sc.color)}>
-                          {t(`account.status.${order.orderStatus}`)}
-                        </span>
-                        <span className="text-sm font-bold text-white">{order.price} {order.currency}</span>
-                        <span className="text-[10px] text-gray-600">
-                          {new Date(order.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Star info */}
-                    <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
-                      <div className="flex items-center gap-4 text-[11px] text-gray-500">
-                        <span>RA {order.star.ra.toFixed(2)}h</span>
-                        <span>Dec {order.star.dec.toFixed(2)}°</span>
-                        <span>Mag {order.star.mag.toFixed(1)}</span>
-                        {order.star.constellation && <span>{order.star.constellation}</span>}
-                      </div>
-                      <Link
-                        href={`/order/success?code=${order.registrationCode}`}
-                        className="flex items-center gap-1 text-yellow-400 hover:text-yellow-300 text-xs transition-colors"
-                      >
-                        <Eye className="w-3 h-3" />
-                        {t("account.viewOrder")}
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+        {/* Tabs */}
+        <div className="flex gap-0 mb-6 border-b border-white/10">
+          {([["orders", "Mes étoiles"], ["capsules", "Mes capsules"]] as [Tab, string][]).map(([id, label]) => (
+            <button key={id} onClick={() => setTab(id)}
+              className={cn("px-5 py-2.5 text-sm font-semibold transition-all border-b-2 -mb-px",
+                tab === id ? "border-[#c9a84c] text-[#c9a84c]" : "border-transparent text-gray-500 hover:text-gray-300"
+              )}>
+              {label}
+            </button>
+          ))}
         </div>
 
-        {/* Name another star CTA */}
-        {orders.length > 0 && (
-          <div className="mt-8 text-center">
-            <Link
-              href="/collections/stars"
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-sm hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all"
-            >
-              <Star className="w-4 h-4" />
-              {t("account.nameAnother")}
-            </Link>
+        {/* ── TAB: ORDERS ─────────────────────────────────── */}
+        {tab === "orders" && (
+          <div className="space-y-4">
+            {loading ? (
+              <div className="flex items-center justify-center py-20">
+                <div className="animate-spin w-6 h-6 border-2 border-yellow-400 border-t-transparent rounded-full" />
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-12 text-center space-y-4">
+                <Star className="w-12 h-12 text-gray-600 mx-auto" />
+                <p className="text-gray-400">{t("account.noOrders")}</p>
+                <Link href="/collections/stars"
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-6 py-3 rounded-full text-sm">
+                  {t("account.nameAStar")} <ChevronRight className="w-4 h-4" />
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {orders.map(order => {
+                  const sc = statusConfig[order.orderStatus] ?? statusConfig.processing;
+                  const StatusIcon = sc.icon;
+                  return (
+                    <div key={order.id} className="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-5 hover:bg-white/[0.07] transition-colors">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div className={cn("w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 border", sc.bg, sc.border)}>
+                            <StatusIcon className={cn("w-5 h-5", sc.color)} />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-white truncate">{order.starName}</h3>
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                              <span className="font-mono text-[10px] text-yellow-400/80">{order.registrationCode}</span>
+                              <span className="text-[10px] text-gray-600">•</span>
+                              <span className="capitalize text-xs text-gray-500">{order.packageType}</span>
+                              {order.deliveryType === "giftbox" && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">COD</span>
+                              )}
+                            </div>
+                            {order.dedicatedTo && <p className="text-xs text-gray-500 mt-1">{t("account.dedicatedTo")}: {order.dedicatedTo}</p>}
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                          <span className={cn("text-[10px] px-2 py-0.5 rounded-full border", sc.bg, sc.border, sc.color)}>
+                            {t(`account.status.${order.orderStatus}`)}
+                          </span>
+                          <span className="text-sm font-bold text-white">{order.price} {order.currency}</span>
+                          <span className="text-[10px] text-gray-600">{new Date(order.createdAt).toLocaleDateString()}</span>
+                        </div>
+                      </div>
+                      <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
+                        <div className="flex items-center gap-4 text-[11px] text-gray-500">
+                          <span>RA {order.star.ra.toFixed(2)}h</span>
+                          <span>Dec {order.star.dec.toFixed(2)}°</span>
+                          <span>Mag {order.star.mag.toFixed(1)}</span>
+                          {order.star.constellation && <span>{order.star.constellation}</span>}
+                        </div>
+                        <Link href={`/order/success?code=${order.registrationCode}`}
+                          className="flex items-center gap-1 text-yellow-400 hover:text-yellow-300 text-xs transition-colors">
+                          <Eye className="w-3 h-3" /> {t("account.viewOrder")}
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {orders.length > 0 && (
+              <div className="pt-4 text-center">
+                <Link href="/collections/stars"
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-sm hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all">
+                  <Star className="w-4 h-4" /> {t("account.nameAnother")}
+                </Link>
+              </div>
+            )}
           </div>
         )}
+
+        {/* ── TAB: CAPSULES ────────────────────────────────── */}
+        {tab === "capsules" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm text-gray-400">{capsules.length} capsule{capsules.length !== 1 ? "s" : ""}</p>
+              <Link href="/capsule/create"
+                className="flex items-center gap-2 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold text-sm px-4 py-2 rounded-xl hover:opacity-90 transition-all">
+                <Sparkles className="w-4 h-4" /> Nouvelle capsule
+              </Link>
+            </div>
+
+            {loading ? (
+              <div className="flex items-center justify-center py-20">
+                <div className="animate-spin w-6 h-6 border-2 border-[#c9a84c] border-t-transparent rounded-full" />
+              </div>
+            ) : capsules.length === 0 ? (
+              <div className="bg-white/[0.03] border border-dashed border-white/10 rounded-2xl p-12 text-center space-y-4">
+                <div className="text-5xl">📦</div>
+                <p className="text-white font-semibold font-playfair text-xl">Aucune capsule pour l'instant</p>
+                <p className="text-gray-500 text-sm max-w-xs mx-auto">Préservez vos souvenirs les plus précieux et offrez-les à travers le temps.</p>
+                <Link href="/capsule/create"
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold px-6 py-3 rounded-full text-sm">
+                  Créer ma première capsule
+                </Link>
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {capsules.map(cap => {
+                  const s = capsuleStatusLabel[cap.status] ?? capsuleStatusLabel.draft;
+                  const StatusIcon = s.icon;
+                  const days = daysUntil(cap.opensAt);
+                  return (
+                    <div key={cap.id} className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-5 hover:border-[#c9a84c]/30 transition-all">
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                          <h3 className="font-semibold text-white text-sm line-clamp-1">{cap.title}</h3>
+                          <p className="text-xs text-gray-500 mt-0.5">Pour {cap.recipientName}</p>
+                        </div>
+                        <span className={cn("flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-white/5 border border-white/10 flex-shrink-0", s.color)}>
+                          <StatusIcon className="w-3 h-3" /> {s.label}
+                        </span>
+                      </div>
+                      <div className="space-y-1.5 mb-4">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-gray-500">Ouverture</span>
+                          <span className="text-gray-300">{new Date(cap.opensAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>
+                        </div>
+                        {days !== null && (
+                          <div className="flex justify-between text-xs">
+                            <span className="text-gray-500">Dans</span>
+                            <span className="text-[#c9a84c] font-semibold">{days} jour{days !== 1 ? "s" : ""}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-xs">
+                          <span className="text-gray-500">Souvenirs</span>
+                          <span className="text-gray-300">{cap._count.items}</span>
+                        </div>
+                        <div className="flex justify-between text-xs">
+                          <span className="text-gray-500">Stockage</span>
+                          <span className="text-gray-300">{formatBytes(cap.storageUsedBytes)}</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        {cap.status === "draft" && (
+                          <Link href={`/capsule/create?resume=${cap.slug}`}
+                            className="flex-1 text-center text-xs font-semibold py-2 bg-[#c9a84c]/10 border border-[#c9a84c]/20 text-[#c9a84c] rounded-xl hover:bg-[#c9a84c]/20 transition-all">
+                            Continuer
+                          </Link>
+                        )}
+                        {cap.status === "opened" && (
+                          <Link href={`/capsule/open/${cap.slug}`}
+                            className="flex-1 text-center text-xs font-semibold py-2 bg-green-500/10 border border-green-500/20 text-green-400 rounded-xl hover:bg-green-500/20 transition-all">
+                            Voir la capsule
+                          </Link>
+                        )}
+                        {cap.status === "scheduled" && (
+                          <div className="flex-1 text-center text-xs py-2 text-[#c9a84c] bg-[#c9a84c]/5 border border-[#c9a84c]/15 rounded-xl">
+                            🔒 Scellée
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
       </div>
     </div>
   );

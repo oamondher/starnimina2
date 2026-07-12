@@ -1,10 +1,31 @@
-// app/(tabs)/about.tsx — Menu tab with theme toggle (themed)
-import { MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+/**
+ * Star4you — Menu / Settings Tab (Luxury Minimal)
+ *
+ * Premium dark glass design. No clutter.
+ * - Brand hero at top with breathing star
+ * - Elegant menu items with subtle icons
+ * - Language switcher as glass pill
+ * - Luxury dark-mode toggle
+ * - Logout at bottom
+ */
+import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import {
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
+import StarFieldBg from "@/components/StarFieldBg";
+import { StarOrb, GlassCard } from "@/components/UI";
+import { DS, TYPE, SP, GLASS } from "@/design";
 import { useI18n } from "@/i18n";
 import { useTheme } from "@/theme";
 import { useStar } from "@/starContext";
@@ -12,144 +33,197 @@ import { useStar } from "@/starContext";
 export default function MenuTab() {
   const router = useRouter();
   const { t, cycleLang, lang } = useI18n();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { isDark, toggleTheme } = useTheme();
   const { data, logout } = useStar();
 
   const langName = lang === "fr" ? "Français" : lang === "en" ? "English" : "العربية";
 
   const handleLogout = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     logout();
     router.replace("/login");
   };
 
+  const menuItems = [
+    {
+      icon: "book-open-page-variant-outline" as const,
+      label: t("about.facts"),
+      onPress: () => router.push("/star-facts"),
+    },
+    {
+      icon: "translate" as const,
+      label: t("about.lang"),
+      right: langName,
+      onPress: () => { cycleLang(); Haptics.selectionAsync().catch(() => {}); },
+    },
+    {
+      icon: "email-outline" as const,
+      label: t("about.contact"),
+      onPress: () => Linking.openURL("mailto:contact@starnomina.tn"),
+    },
+    {
+      icon: "gift-outline" as const,
+      label: t("about.gift"),
+      desc: t("about.giftDesc"),
+      onPress: () => Linking.openURL("https://starnomina.tn"),
+    },
+    {
+      icon: "file-document-outline" as const,
+      label: t("about.terms"),
+      onPress: () => router.push("/terms"),
+    },
+    {
+      icon: "shield-lock-outline" as const,
+      label: t("about.privacy"),
+      onPress: () => router.push("/privacy"),
+    },
+  ];
+
   return (
-    <SafeAreaView style={[s.safe, { backgroundColor: theme.bg }]} edges={["top"]}>
-      {/* Header */}
-      <View style={[s.header, { backgroundColor: theme.headerBg, borderBottomColor: theme.divider }]}>
-        <MaterialIcons name="auto-awesome" size={22} color={theme.accent} />
-        <Text style={[s.headerTitle, { color: theme.text }]}>Star4you</Text>
-      </View>
+    <View style={{ flex: 1 }}>
+      <StarFieldBg starCount={40} showGlow={false}>
+        <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
+          <ScrollView
+            contentContainerStyle={s.scroll}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* ═══ Brand Hero ═══ */}
+            <Animated.View entering={FadeIn.delay(200).duration(800)} style={s.hero}>
+              <StarOrb size={40} color={DS.gold} />
+              <Text style={s.brandTitle}>
+                STAR<Text style={{ color: DS.gold }}>4YOU</Text>
+              </Text>
+              <Text style={s.brandSub}>{t("about.registry")}</Text>
+              <Text style={s.version}>VERSION 2.7.0</Text>
+            </Animated.View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-        {/* Hero */}
-        <View style={s.hero}>
-          <LinearGradient colors={theme.gradientPrimary} style={s.logoCircle}>
-            <MaterialIcons name="auto-awesome" size={40} color="#fff" />
-          </LinearGradient>
-          <Text style={[s.appName, { color: theme.text }]}>Star4you</Text>
-          <Text style={[s.tagline, { color: theme.textSecondary }]}>{t("about.registry")}</Text>
-          <Text style={[s.version, { color: theme.textMuted }]}>VERSION 2.7.0</Text>
-        </View>
+            {/* ═══ Dark Mode Toggle ═══ */}
+            <Animated.View entering={FadeInDown.delay(300).duration(600)}>
+              <GlassCard style={s.toggleCard}>
+                <View style={s.toggleRow}>
+                  <View style={s.toggleLeft}>
+                    <MaterialCommunityIcons
+                      name={isDark ? "moon-waning-crescent" : "white-balance-sunny"}
+                      size={20}
+                      color={DS.gold}
+                    />
+                    <Text style={s.toggleLabel}>
+                      {isDark ? "Dark Mode" : "Light Mode"}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={isDark}
+                    onValueChange={() => {
+                      toggleTheme();
+                      Haptics.selectionAsync().catch(() => {});
+                    }}
+                    trackColor={{ false: DS.textMuted, true: DS.goldDim }}
+                    thumbColor={isDark ? DS.gold : DS.textSecondary}
+                  />
+                </View>
+              </GlassCard>
+            </Animated.View>
 
-        {/* Theme Toggle */}
-        <View style={[s.section, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <View style={s.menuRow}>
-            <LinearGradient colors={theme.gradient1} style={s.menuIcon}>
-              <MaterialIcons name={isDark ? "dark-mode" : "light-mode"} size={18} color="#fff" />
-            </LinearGradient>
-            <Text style={[s.menuLabel, { color: theme.text }]}>
-              {isDark ? "Mode Sombre" : "Mode Clair"}
-            </Text>
-            <Switch
-              value={isDark}
-              onValueChange={toggleTheme}
-              trackColor={{ false: theme.divider, true: theme.accent + "60" }}
-              thumbColor={isDark ? theme.accent : "#fff"}
-            />
-          </View>
-        </View>
+            {/* ═══ Menu Items ═══ */}
+            <Animated.View entering={FadeInDown.delay(500).duration(600)} style={s.menuSection}>
+              {menuItems.map((item, i) => (
+                <TouchableOpacity
+                  key={i}
+                  style={[s.menuRow, i < menuItems.length - 1 && s.menuRowBorder]}
+                  activeOpacity={0.7}
+                  onPress={item.onPress}
+                >
+                  <MaterialCommunityIcons
+                    name={item.icon}
+                    size={20}
+                    color={DS.textMuted}
+                  />
+                  <View style={s.menuContent}>
+                    <Text style={s.menuLabel}>{item.label}</Text>
+                    {item.desc && <Text style={s.menuDesc}>{item.desc}</Text>}
+                  </View>
+                  {item.right ? (
+                    <Text style={s.menuRight}>{item.right}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="chevron-right" size={18} color={DS.textDim} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </Animated.View>
 
-        {/* Main Menu */}
-        <Text style={[s.sectionLabel, { color: theme.textMuted }]}>MENU</Text>
-        <View style={[s.section, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <MenuItem icon="language" label={`${t("about.lang")} (${langName})`} theme={theme} gradient={theme.gradient2} onPress={cycleLang} />
-          <View style={[s.sep, { backgroundColor: theme.divider }]} />
-          <MenuItem icon="lightbulb" label={t("about.facts")} theme={theme} gradient={theme.gradient3} onPress={() => router.push("/star-facts")} />
-          <View style={[s.sep, { backgroundColor: theme.divider }]} />
-          <MenuItem icon="mail" label={t("about.contact")} theme={theme} gradient={theme.gradient4} onPress={() => Linking.openURL("mailto:contact@starnomina.tn")} />
-          <View style={[s.sep, { backgroundColor: theme.divider }]} />
-          <MenuItem icon="gavel" label={t("about.terms")} theme={theme} gradient={theme.gradient1} onPress={() => router.push("/terms")} />
-          <View style={[s.sep, { backgroundColor: theme.divider }]} />
-          <MenuItem icon="verified-user" label={t("about.privacy")} theme={theme} gradient={theme.gradient2} onPress={() => router.push("/privacy")} />
-        </View>
+            {/* ═══ Logout ═══ */}
+            {data && (
+              <Animated.View entering={FadeInDown.delay(700).duration(600)}>
+                <TouchableOpacity style={s.logoutBtn} activeOpacity={0.7} onPress={handleLogout}>
+                  <MaterialCommunityIcons name="logout" size={18} color={DS.rose} />
+                  <Text style={s.logoutText}>{t("app.back")}</Text>
+                </TouchableOpacity>
+              </Animated.View>
+            )}
 
-        {/* Gift CTA */}
-        <View style={s.ctaWrap}>
-          <TouchableOpacity onPress={() => Linking.openURL("https://starnomina.tn")} activeOpacity={0.85}>
-            <LinearGradient colors={theme.gradient2} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.ctaBtn}>
-              <MaterialIcons name="card-giftcard" size={20} color="#fff" />
-              <Text style={s.ctaBtnText}>{t("about.gift")}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-          <Text style={[s.ctaDesc, { color: theme.textMuted }]}>{t("about.giftDesc")}</Text>
-        </View>
+            {/* ═══ Footer ═══ */}
+            <Animated.View entering={FadeIn.delay(900).duration(600)} style={s.footer}>
+              <Text style={s.footerMade}>{t("about.madeIn")}</Text>
+              <Text style={s.footerCopy}>{t("app.copyright")}</Text>
+            </Animated.View>
 
-        {/* Logout */}
-        {data && (
-          <View style={s.logoutWrap}>
-            <TouchableOpacity style={[s.logoutBtn, { borderColor: theme.danger + "40" }]} onPress={handleLogout}>
-              <MaterialIcons name="logout" size={18} color={theme.danger} />
-              <Text style={[s.logoutText, { color: theme.danger }]}>Déconnexion</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Footer */}
-        <View style={s.footer}>
-          <Text style={[s.footerText, { color: theme.textMuted }]}>{t("about.madeIn")}</Text>
-          <Text style={[s.footerCopy, { color: theme.textMuted + "60" }]}>{t("app.copyright")}</Text>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function MenuItem({ icon, label, theme, gradient, onPress }: any) {
-  return (
-    <TouchableOpacity style={s.menuRow} onPress={onPress} activeOpacity={0.7}>
-      <LinearGradient colors={gradient} style={s.menuIcon}>
-        <MaterialIcons name={icon} size={18} color="#fff" />
-      </LinearGradient>
-      <Text style={[s.menuLabel, { color: theme.text }]}>{label}</Text>
-      <MaterialIcons name="chevron-right" size={20} color={theme.textMuted} />
-    </TouchableOpacity>
+          </ScrollView>
+        </SafeAreaView>
+      </StarFieldBg>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1 },
-  header: {
-    flexDirection: "row", alignItems: "center", gap: 12,
-    paddingHorizontal: 24, paddingVertical: 16, borderBottomWidth: 1,
+  scroll: { paddingHorizontal: SP.xl, paddingBottom: 100 },
+
+  /* Hero */
+  hero: { alignItems: "center", paddingTop: SP.xxl, paddingBottom: SP.xl },
+  brandTitle: {
+    fontSize: 28, fontWeight: "200", letterSpacing: 6,
+    color: DS.textPrimary, marginTop: SP.md,
   },
-  headerTitle: { fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
-
-  hero: { alignItems: "center", paddingTop: 36, paddingBottom: 28 },
-  logoCircle: { width: 80, height: 80, borderRadius: 24, justifyContent: "center", alignItems: "center", marginBottom: 16 },
-  appName: { fontSize: 26, fontWeight: "800", letterSpacing: -0.5 },
-  tagline: { fontSize: 13, fontStyle: "italic", marginTop: 4 },
-  version: { fontSize: 10, letterSpacing: 2, marginTop: 6, textTransform: "uppercase" },
-
-  sectionLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 1, marginHorizontal: 24, marginTop: 24, marginBottom: 10 },
-  section: {
-    marginHorizontal: 16, borderRadius: 18, borderWidth: 1, overflow: "hidden",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3,
+  brandSub: { ...TYPE.caption, marginTop: SP.xs, color: DS.textMuted },
+  version: {
+    ...TYPE.caption, fontSize: 9, marginTop: SP.sm,
+    color: DS.textDim, letterSpacing: 3,
   },
-  menuRow: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
-  menuIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: "center", alignItems: "center" },
-  menuLabel: { flex: 1, fontSize: 14, fontWeight: "600" },
-  sep: { height: 1, marginLeft: 66 },
 
-  ctaWrap: { alignItems: "center", paddingTop: 32 },
-  ctaBtn: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, paddingHorizontal: 32, paddingVertical: 15 },
-  ctaBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
-  ctaDesc: { fontSize: 12, marginTop: 8 },
+  /* Toggle */
+  toggleCard: { marginBottom: SP.lg, padding: SP.md },
+  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  toggleLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
+  toggleLabel: { color: DS.textPrimary, fontSize: 14, fontWeight: "500", letterSpacing: 0.3 },
 
-  logoutWrap: { alignItems: "center", paddingTop: 24 },
-  logoutBtn: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
-  logoutText: { fontSize: 14, fontWeight: "700" },
+  /* Menu */
+  menuSection: {
+    ...GLASS.base,
+    padding: 0,
+    overflow: "hidden",
+    marginBottom: SP.lg,
+  },
+  menuRow: {
+    flexDirection: "row", alignItems: "center", gap: 14,
+    paddingHorizontal: SP.lg, paddingVertical: 16,
+  },
+  menuRowBorder: { borderBottomWidth: 1, borderBottomColor: DS.divider },
+  menuContent: { flex: 1 },
+  menuLabel: { color: DS.textPrimary, fontSize: 14, fontWeight: "400", letterSpacing: 0.3 },
+  menuDesc: { color: DS.textMuted, fontSize: 11, marginTop: 2 },
+  menuRight: { ...TYPE.caption, fontSize: 10, color: DS.gold },
 
-  footer: { alignItems: "center", paddingVertical: 40, paddingHorizontal: 24 },
-  footerText: { fontSize: 11, fontWeight: "500", letterSpacing: 0.5 },
-  footerCopy: { fontSize: 10, marginTop: 4 },
+  /* Logout */
+  logoutBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    paddingVertical: 14, borderRadius: 16,
+    backgroundColor: "rgba(251,113,133,0.06)",
+    borderWidth: 1, borderColor: "rgba(251,113,133,0.15)",
+    marginBottom: SP.xl,
+  },
+  logoutText: { color: DS.rose, fontSize: 14, fontWeight: "500", letterSpacing: 0.5 },
+
+  /* Footer */
+  footer: { alignItems: "center", paddingVertical: SP.lg },
+  footerMade: { color: DS.textMuted, fontSize: 12 },
+  footerCopy: { color: DS.textDim, fontSize: 10, marginTop: 4 },
 });

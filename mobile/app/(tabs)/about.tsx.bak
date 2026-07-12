@@ -38,7 +38,7 @@ export default function MenuTab() {
           </LinearGradient>
           <Text style={[s.appName, { color: theme.text }]}>Star4you</Text>
           <Text style={[s.tagline, { color: theme.textSecondary }]}>{t("about.registry")}</Text>
-          <Text style={[s.version, { color: theme.textMuted }]}>VERSION 2.0.0</Text>
+          <Text style={[s.version, { color: theme.textMuted }]}>VERSION 2.7.0</Text>
         </View>
 
         {/* Theme Toggle */}
@@ -68,9 +68,9 @@ export default function MenuTab() {
           <View style={[s.sep, { backgroundColor: theme.divider }]} />
           <MenuItem icon="mail" label={t("about.contact")} theme={theme} gradient={theme.gradient4} onPress={() => Linking.openURL("mailto:contact@starnomina.tn")} />
           <View style={[s.sep, { backgroundColor: theme.divider }]} />
-          <MenuItem icon="gavel" label={t("about.terms")} theme={theme} gradient={theme.gradient1} onPress={() => Linking.openURL("https://starnomina.tn/terms")} />
+          <MenuItem icon="gavel" label={t("about.terms")} theme={theme} gradient={theme.gradient1} onPress={() => router.push("/terms")} />
           <View style={[s.sep, { backgroundColor: theme.divider }]} />
-          <MenuItem icon="verified-user" label={t("about.privacy")} theme={theme} gradient={theme.gradient2} onPress={() => Linking.openURL("https://starnomina.tn/privacy")} />
+          <MenuItem icon="verified-user" label={t("about.privacy")} theme={theme} gradient={theme.gradient2} onPress={() => router.push("/privacy")} />
         </View>
 
         {/* Gift CTA */}

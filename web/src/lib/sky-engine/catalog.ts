@@ -123,9 +123,9 @@ const BRIGHT_STARS: BrightStar[] = [
 ];
 
 /**
- * Generate procedural faint stars to fill the sky (mag 3–7)
+ * Generate procedural faint stars to fill the sky (mag 3–8)
  * Uses a quasi-random distribution on the sphere with
- * galactic plane concentration.
+ * galactic plane concentration for realism.
  */
 function generateFaintStars(count: number): BrightStar[] {
   const stars: BrightStar[] = [];
@@ -147,14 +147,15 @@ function generateFaintStars(count: number): BrightStar[] {
     const seed = Math.sin(i * 127.1 + 311.7) * 43758.5453;
     const rng = seed - Math.floor(seed);
 
-    const mag = 3.0 + rng * 3.5 - nearGP * 0.8;
+    // More faint stars, stronger galactic concentration
+    const mag = 3.0 + rng * 4.5 - nearGP * 1.2;
     
     // B-V distribution: mostly F/G/K stars at faint magnitudes
     const bvSeed = Math.sin(i * 269.5 + 183.3) * 43758.5453;
     const bvRng = bvSeed - Math.floor(bvSeed);
     const bv = -0.2 + bvRng * 1.8;
 
-    stars.push([ra, dec, Math.max(3.0, Math.min(7.0, mag)), bv]);
+    stars.push([ra, dec, Math.max(3.0, Math.min(8.0, mag)), bv]);
   }
   return stars;
 }
@@ -163,7 +164,7 @@ function generateFaintStars(count: number): BrightStar[] {
  * Build GPU-ready catalog data from star list
  */
 export function buildStarCatalog(limitMag: number = 7.0): StarCatalogData {
-  const faint = generateFaintStars(8000);
+  const faint = generateFaintStars(50000);
   const allStars = [...BRIGHT_STARS, ...faint].filter(s => s[2] <= limitMag);
   
   const count = allStars.length;

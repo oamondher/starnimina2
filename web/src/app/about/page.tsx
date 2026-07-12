@@ -61,7 +61,7 @@ const VALUES: Value[] = [
 /* ─────────── STORY SECTIONS ─────────── */
 
 interface StorySection {
-  icon: React.ElementType;
+  icon: React.ComponentType<{ className?: string }>;
   title: { en: string; fr: string; ar: string };
   content: { en: string[]; fr: string[]; ar: string[] };
 }
@@ -199,7 +199,9 @@ export default function AboutPage() {
 
       {/* ── Story Sections ── */}
       <section className="max-w-4xl mx-auto px-4 pb-16 space-y-8">
-        {STORY.map((section, i) => (
+        {STORY.map((s, i) => {
+          const SIcon = s.icon;
+          return (
           <motion.div
             key={i}
             initial={{ opacity: 0, y: 25 }}
@@ -212,19 +214,20 @@ export default function AboutPage() {
               <div className="p-6 md:p-8">
                 <div className="flex items-center gap-3 mb-5">
                   <div className="w-10 h-10 rounded-xl bg-yellow-400/[0.08] border border-yellow-400/20 flex items-center justify-center group-hover:bg-yellow-400/[0.12] transition-colors">
-                    <section.icon className="w-5 h-5 text-yellow-400" />
+                    <SIcon className="w-5 h-5 text-yellow-400" />
                   </div>
-                  <h2 className="text-xl md:text-2xl font-bold text-white font-playfair">{section.title[l]}</h2>
+                  <h2 className="text-xl md:text-2xl font-bold text-white font-playfair">{s.title[l]}</h2>
                 </div>
                 <div className="space-y-3">
-                  {section.content[l].map((p, j) => (
+                  {s.content[l].map((p, j) => (
                     <p key={j} className="text-gray-400 leading-relaxed">{p}</p>
                   ))}
                 </div>
               </div>
             </div>
           </motion.div>
-        ))}
+          );
+        })}
       </section>
 
       {/* ── Values Grid ── */}
@@ -241,7 +244,9 @@ export default function AboutPage() {
         </motion.h2>
 
         <div className="grid sm:grid-cols-2 gap-6">
-          {VALUES.map((value, i) => (
+          {VALUES.map((value, i) => {
+            const VIcon = value.icon;
+            return (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 25 }}
@@ -251,13 +256,14 @@ export default function AboutPage() {
             >
               <div className={`group h-full rounded-2xl border border-white/[0.06] bg-gradient-to-br ${value.gradient} p-6 hover:border-white/[0.12] hover:scale-[1.02] transition-all duration-300`}>
                 <div className="w-12 h-12 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center mb-4 group-hover:bg-white/[0.1] transition-colors">
-                  <value.icon className="w-6 h-6 text-yellow-400" />
+                  <VIcon className="w-6 h-6 text-yellow-400" />
                 </div>
                 <h3 className="text-white font-bold text-lg mb-2">{value.title[l]}</h3>
                 <p className="text-gray-400 text-sm leading-relaxed">{value.desc[l]}</p>
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
 
         {/* CTA */}

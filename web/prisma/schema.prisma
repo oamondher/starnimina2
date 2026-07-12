@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -87,6 +88,8 @@ model Registration {
   userId String?
   user   User?   @relation(fields: [userId], references: [id])
 
+  capsule    Capsule?
+
   @@index([buyerEmail])
   @@index([registrationCode])
   @@index([userId])
@@ -105,6 +108,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   registrations Registration[]
+  capsules      Capsule[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 }
@@ -151,4 +155,93 @@ model Review {
   occasion  String?
   isVisible Boolean  @default(true)
   createdAt DateTime @default(now())
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DIGITAL TIME CAPSULE
+// ═══════════════════════════════════════════════════════════
+
+model Capsule {
+  id             String    @id @default(cuid())
+  slug           String    @unique // public-facing short ID e.g. CAP-2026-XXXX
+  // Owner (authenticated user OR anonymous by email)
+  userId         String?
+  user           User?     @relation(fields: [userId], references: [id])
+  // Linked order (optional — when bought as add-on)
+  registrationId String?   @unique
+  registration   Registration? @relation(fields: [registrationId], references: [id])
+  // Recipient
+  recipientName  String
+  recipientEmail String
+  senderName     String
+  // Content
+  title          String
+  dedication     String?
+  coverImagePath String?
+  // Timing
+  opensAt        DateTime
+  lockedAt       DateTime?
+  openedAt       DateTime?
+  // Status: draft | locked | scheduled | opened | expired | disabled
+  status         String    @default("draft")
+  // Visibility: private | shareable | password_protected
+  visibility     String    @default("private")
+  passwordHash   String?
+  // StarNomina integration
+  starReference  String?   // e.g. SR-2026-XXXXXX
+  starName       String?
+  // Storage
+  storageUsedBytes Int     @default(0)
+  // Moderation
+  isDisabled     Boolean   @default(false)
+  disableReason  String?
+  // Relations
+  items          CapsuleItem[]
+  notifications  CapsuleNotification[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, opensAt])
+  @@index([recipientEmail])
+  @@index([userId])
+  @@index([registrationId])
+}
+
+model CapsuleItem {
+  id               String   @id @default(cuid())
+  capsuleId        String
+  capsule          Capsule  @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  // Type: photo | video | audio | letter
+  type             String
+  sortOrder        Int      @default(0)
+  // File-based
+  filePath         String?
+  originalFilename String?
+  mimeType         String?
+  fileSizeBytes    Int?
+  durationSeconds  Int?
+  // Letter content (stored as plain text — encrypted in app layer)
+  content          String?
+  // Display
+  title            String?
+  caption          String?
+  createdAt        DateTime @default(now())
+
+  @@index([capsuleId, type, sortOrder])
+}
+
+model CapsuleNotification {
+  id             String    @id @default(cuid())
+  capsuleId      String
+  capsule        Capsule   @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+  recipientEmail String
+  recipientName  String
+  // Type: reminder_7d | reminder_24h | opening | opened | unopened_30d
+  type           String
+  scheduledAt    DateTime
+  sentAt         DateTime?
+  failed         Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+
+  @@index([scheduledAt, sentAt])
 }

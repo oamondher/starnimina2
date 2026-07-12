@@ -1,0 +1,1409 @@
+"use client";
+/**
+ * ╭─────────────────────────────────────────────────────────╮
+ * │  MagicOrderFlow — The new 3-step gift experience         │
+ * │  Step 1 · Pour qui ?    (recipient, occasion, message)   │
+ * │  Step 2 · Votre étoile  (auto-pick + visual theme)       │
+ * │  Step 3 · Livraison     (address, COD, payment)          │
+ * ╰─────────────────────────────────────────────────────────╯
+ */
+
+import { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from "react";
+import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Sparkles, Gift, Check, ChevronRight, ChevronLeft, Star,
+  MapPin, Phone, Mail, User, ShieldCheck,
+  Banknote, Wallet, CreditCard, ArrowRight,
+  Eye, Zap, RefreshCw, X as XIcon,
+} from "lucide-react";
+import Navbar from "@/components/Navbar";
+import StarField from "@/components/StarField";
+import { PACKAGES, type PackageType } from "@/lib/packages";
+import { type DeliveryType, getEffectivePrice } from "@/lib/shop-products";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { constellationFullName } from "@/lib/utils";
+
+import {
+  type GiftContext, type ThemeKey, type AutoStar, type AddonKey, type AddonState,
+  type SocialProofData,
+  THEMES, OCCASION_CHIPS, chipLabel, ADDONS,
+  getOccasionMessage, zodiacForDate, defaultOrientation, defaultAddons, addonsTotal,
+  isoToLongFr, maskTnPhone, isValidTnPhone, TN_CITIES,
+  saveDraft, loadDraft, clearDraft, fetchAutoStar, computeSocialProof,
+} from "./utils";
+
+import ElegantCalendar from "@/components/ElegantCalendar";
+
+const CertificatePreview = lazy(() => import("@/components/CertificatePreview"));
+
+/* ─────────────────────────────────────────────────────────
+ * Helpers
+ * ───────────────────────────────────────────────────────── */
+const inputBase =
+  "w-full bg-[#0d0d24] border border-white/15 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400/60 focus:shadow-[0_0_18px_rgba(251,191,36,0.12)] transition-all";
+
+function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="flex items-center justify-between mb-1.5">
+      <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider">{children}</label>
+      {hint && <span className="text-[10px] text-gray-500 italic">{hint}</span>}
+    </div>
+  );
+}
+
+function StepDot({ index, current, label }: { index: number; current: number; label: string }) {
+  const done = index < current;
+  const active = index === current;
+  return (
+    <div className="flex items-center gap-2">
+      <div className={cn(
+        "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all",
+        done && "bg-yellow-400/25 border border-yellow-400/50 text-yellow-300",
+        active && "bg-yellow-400 text-black shadow-[0_0_18px_rgba(251,191,36,0.5)] scale-110",
+        !done && !active && "bg-white/5 border border-white/10 text-gray-500",
+      )}>
+        {done ? <Check className="w-4 h-4" /> : index + 1}
+      </div>
+      <span className={cn(
+        "hidden sm:inline text-xs font-semibold transition-colors",
+        active ? "text-yellow-300" : done ? "text-yellow-200/70" : "text-gray-500",
+      )}>{label}</span>
+    </div>
+  );
+}
+
+/* ═════════════════════════════════════════════════════════
+ * Main Component
+ * ═════════════════════════════════════════════════════════ */
+export default function MagicOrderFlow() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { lang, formatPrice, dir } = useI18n();
+  const isAr = lang === "ar";
+  const isRtl = dir === "rtl";
+
+  const packageId = (searchParams.get("package") ?? "constellation") as PackageType;
+  const pkg = PACKAGES[packageId] ?? PACKAGES.constellation;
+
+  /* ─── State ─────────────────────────────────────────── */
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [showRestore, setShowRestore] = useState(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  const [ctx, setCtx] = useState<GiftContext>({
+    starName: "",
+    secondStarName: "",
+    recipientName: "",
+    occasion: "",
+    dedicationDate: "",
+    personalMessage: "",
+    buyerName: "",
+    buyerEmail: "",
+    buyerPhone: "",
+    shippingAddress: "",
+    shippingCity: "",
+    theme: "midnight",
+    premiumBg: false,
+    addons: defaultAddons(),
+  });
+
+  const [phoneMasked, setPhoneMasked] = useState("");
+  const [autoStar, setAutoStar] = useState<AutoStar | null>(null);
+  const [autoStarLoading, setAutoStarLoading] = useState(false);
+  const [autoStarSecond, setAutoStarSecond] = useState<AutoStar | null>(null);
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>("giftbox");
+  const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
+
+  // Submission state
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [registrationCode, setRegistrationCode] = useState<string | null>(null);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+
+  // Show/hide live preview drawer (mobile)
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  // Whether user manually edited the personal message — stop auto-overwriting
+  const messageEditedRef = useRef(false);
+
+  /* ─── Derived ───────────────────────────────────────── */
+  const theme = THEMES[ctx.theme];
+  const orientation = useMemo(() => defaultOrientation(ctx.occasion), [ctx.occasion]);
+  const zodiac = useMemo(() => zodiacForDate(ctx.dedicationDate), [ctx.dedicationDate]);
+
+  const premiumSurcharge = ctx.premiumBg ? 14 : 0;
+  const addonsSurcharge = useMemo(() => {
+    // Filter out giftbox-only addons when delivery is digital
+    const filtered: AddonState = { ...ctx.addons };
+    if (deliveryType === "digital") {
+      filtered.giftWrap = false;
+      filtered.rush24h = false;
+    }
+    return addonsTotal(filtered);
+  }, [ctx.addons, deliveryType]);
+  const finalPrice = getEffectivePrice(pkg.price, deliveryType) + premiumSurcharge + addonsSurcharge;
+
+  /* ─── Social proof (refresh every 60s) ──────────── */
+  const [socialProof, setSocialProof] = useState<SocialProofData | null>(null);
+  useEffect(() => {
+    setSocialProof(computeSocialProof());
+    const id = setInterval(() => setSocialProof(computeSocialProof()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  /* ─── Draft restore on mount ────────────────────────── */
+  useEffect(() => {
+    const draft = loadDraft();
+    if (draft && draft.packageId === packageId && draft.ctx?.starName) {
+      setShowRestore(true);
+    }
+    setDraftLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const acceptRestore = () => {
+    const draft = loadDraft();
+    if (draft) {
+      setCtx(c => ({ ...c, ...draft.ctx }));
+      if (draft.ctx.buyerPhone) setPhoneMasked(maskTnPhone(draft.ctx.buyerPhone));
+      setStep((draft.step ?? 0) as 0 | 1 | 2);
+      messageEditedRef.current = !!draft.ctx.personalMessage;
+    }
+    setShowRestore(false);
+  };
+  const dismissRestore = () => { clearDraft(); setShowRestore(false); };
+
+  /* ─── Draft auto-save (debounced) ───────────────────── */
+  useEffect(() => {
+    if (!draftLoaded || paymentConfirmed) return;
+    const id = setTimeout(() => saveDraft({ ctx, packageId, step }), 600);
+    return () => clearTimeout(id);
+  }, [ctx, step, packageId, draftLoaded, paymentConfirmed]);
+
+  /* ─── Auto-message generation when occasion/recipient changes ── */
+  useEffect(() => {
+    if (messageEditedRef.current) return;
+    if (!ctx.occasion) return;
+    const msg = getOccasionMessage(ctx.occasion, lang, ctx.recipientName);
+    setCtx(c => ({ ...c, personalMessage: msg }));
+  }, [ctx.occasion, ctx.recipientName, lang]);
+
+  /* ─── Auto-pick star when entering step 2 ───────────── */
+  const triggerAutoStar = useCallback(async () => {
+    setAutoStarLoading(true);
+    const star = await fetchAutoStar({
+      packageId,
+      constellation: zodiac?.constellation ?? null,
+      binary: packageId === "binary",
+    });
+    setAutoStar(star);
+    if (packageId === "binary") {
+      const star2 = await fetchAutoStar({ packageId, constellation: zodiac?.constellation ?? null, binary: true });
+      setAutoStarSecond(star2);
+    }
+    setAutoStarLoading(false);
+  }, [packageId, zodiac]);
+
+  useEffect(() => {
+    if (step === 1 && !autoStar && !autoStarLoading) {
+      triggerAutoStar();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  /* ─── Update helper ─────────────────────────────────── */
+  const update = useCallback(<K extends keyof GiftContext>(key: K, value: GiftContext[K]) => {
+    setCtx(c => ({ ...c, [key]: value }));
+  }, []);
+
+  /* ─── Validation per step ───────────────────────────── */
+  const validateStep = (s: number): string | null => {
+    if (s === 0) {
+      if (!ctx.starName.trim() || ctx.starName.trim().length < 2) return "Donnez un nom à votre étoile (au moins 2 caractères) ✦";
+      if (packageId === "binary" && (!ctx.secondStarName?.trim() || ctx.secondStarName.trim().length < 2)) return "Donnez un nom aux deux étoiles ★★";
+      if (!ctx.occasion) return "Choisissez une occasion 🎁";
+      if (!ctx.dedicationDate) return "Choisissez la date de dédicace 📅";
+    }
+    if (s === 1) {
+      if (!autoStar) return "Veuillez patienter — nous sélectionnons votre étoile…";
+    }
+    if (s === 2) {
+      if (!ctx.buyerName.trim()) return "Votre nom est requis";
+      if (!/^\S+@\S+\.\S+$/.test(ctx.buyerEmail)) return "Email invalide";
+      if (!isValidTnPhone(phoneMasked)) return "Numéro de téléphone tunisien invalide (+216 XX XXX XXX)";
+      if (deliveryType === "giftbox") {
+        if (!ctx.shippingAddress.trim()) return "Adresse de livraison requise";
+        if (!ctx.shippingCity.trim()) return "Ville requise";
+      }
+      if (!paymentMethod) return "Choisissez un moyen de paiement";
+    }
+    return null;
+  };
+
+  const goNext = async () => {
+    const err = validateStep(step);
+    if (err) { setSubmitError(err); return; }
+    setSubmitError(null);
+    if (step < 2) {
+      setStep(s => (s + 1) as 0 | 1 | 2);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      // Submit order
+      await submitOrder();
+    }
+  };
+
+  const goBack = () => {
+    setSubmitError(null);
+    if (step > 0) setStep(s => (s - 1) as 0 | 1 | 2);
+  };
+
+  /* ─── Submit ────────────────────────────────────────── */
+  const submitOrder = async () => {
+    if (!autoStar) { setSubmitError("Étoile non sélectionnée"); return; }
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          starId: autoStar.id,
+          packageType: packageId,
+          starName: ctx.starName,
+          ...(packageId === "binary" && autoStarSecond ? {
+            secondStarId: autoStarSecond.id,
+            secondStarName: ctx.secondStarName,
+          } : {}),
+          dedicatedTo: ctx.recipientName,
+          personalMessage: ctx.personalMessage,
+          dedicationDate: ctx.dedicationDate,
+          occasion: ctx.occasion,
+          buyerName: ctx.buyerName,
+          buyerEmail: ctx.buyerEmail,
+          buyerPhone: phoneMasked,
+          certificateDesign: theme.certDesign,
+          certificateFrame: theme.certFrame,
+          certificateBg: ctx.premiumBg ? "premium" : theme.certBg,
+          certificateOrientation: orientation,
+          shippingName: ctx.buyerName,
+          shippingAddress: ctx.shippingAddress,
+          shippingCity: ctx.shippingCity,
+          shippingCountry: "Tunisia",
+          deliveryType,
+          price: finalPrice,
+          currency: "TND",
+          // Add-ons summary (stored in personalMessage trail / phone notes for backend visibility)
+          addons: ctx.addons,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.registrationCode) {
+        setSubmitError(data.error ?? "Erreur réseau. Veuillez réessayer.");
+        setSubmitting(false);
+        return;
+      }
+      setRegistrationCode(data.registrationCode);
+      // Persist payment method
+      try {
+        await fetch("/api/orders", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ registrationCode: data.registrationCode, paymentMethod }),
+        });
+      } catch { /* noop */ }
+      clearDraft();
+      setPaymentConfirmed(true);
+    } catch {
+      setSubmitError("Erreur réseau. Vérifiez votre connexion.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* ─── Render preview component ──────────────────────── */
+  const previewStar = useMemo(() => autoStar ? {
+    ra: autoStar.ra, dec: autoStar.dec, mag: autoStar.mag,
+    constellation: autoStar.constellation, properName: autoStar.properName,
+    spect: autoStar.spect, dist: autoStar.dist, isBinary: autoStar.isBinary,
+  } : null, [autoStar]);
+
+  const livePreview = (
+    <Suspense fallback={
+      <div className="aspect-[3/4] flex items-center justify-center bg-black/30 rounded-xl text-gray-500 text-sm">
+        <Sparkles className="w-4 h-4 animate-spin mr-2" /> Préparation…
+      </div>
+    }>
+      <CertificatePreview
+        design={theme.certDesign}
+        frame={theme.certFrame}
+        certBg={ctx.premiumBg ? "premium" : theme.certBg}
+        orientation={orientation}
+        starName={ctx.starName || "Votre étoile"}
+        secondStarName={ctx.secondStarName}
+        dedicatedTo={ctx.recipientName}
+        occasion={ctx.occasion || undefined}
+        dedicationDate={ctx.dedicationDate}
+        personalMessage={ctx.personalMessage}
+        star={previewStar}
+        packageType={packageId}
+      />
+    </Suspense>
+  );
+
+  /* ════════════════════════════════════════════════════════
+   * SUCCESS SCREEN
+   * ════════════════════════════════════════════════════════ */
+  if (paymentConfirmed && registrationCode) {
+    return (
+      <div className="relative min-h-screen" dir={dir}>
+        <StarField />
+        <Navbar />
+        <div className="relative z-10 max-w-2xl mx-auto px-4 pt-32 pb-20 text-center">
+          <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6 }}>
+            <div className="text-6xl mb-4">✨</div>
+            <h1 className={cn("text-4xl font-bold mb-3 bg-gradient-to-r from-yellow-300 via-amber-300 to-yellow-300 bg-clip-text text-transparent", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+              Votre étoile est née !
+            </h1>
+            <p className="text-gray-300 max-w-md mx-auto mb-8">
+              <span className="text-yellow-300 font-semibold">{ctx.starName}</span> brille désormais dans la constellation de <span className="text-yellow-300 font-semibold">{autoStar?.constellation ? constellationFullName(autoStar.constellation) : "—"}</span>.
+              Code d&apos;enregistrement : <span className="font-mono text-yellow-300">{registrationCode}</span>
+            </p>
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mb-6 text-left max-w-sm mx-auto">
+              <p className="text-sm text-gray-300 mb-2">📞 Notre équipe vous appelle dans <strong className="text-yellow-300">moins de 2h</strong> au {phoneMasked} pour confirmer la livraison.</p>
+              <p className="text-sm text-gray-400">📧 Un email de confirmation a été envoyé à <strong>{ctx.buyerEmail}</strong>.</p>
+            </div>
+            <Link href={`/order/success?code=${registrationCode}`}
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-4 rounded-full hover:shadow-[0_0_30px_rgba(251,191,36,0.4)] transition-all">
+              <Sparkles className="w-5 h-5" /> Suivre ma commande <ArrowRight className="w-4 h-4" />
+            </Link>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ════════════════════════════════════════════════════════
+   * MAIN LAYOUT
+   * ════════════════════════════════════════════════════════ */
+  return (
+    <div className="relative min-h-screen" dir={dir}>
+      <StarField />
+      <Navbar />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 pt-24 md:pt-28 pb-32 md:pb-20">
+        {/* ── Restore draft banner ── */}
+        <AnimatePresence>
+          {showRestore && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+              className="mb-5 bg-gradient-to-r from-yellow-400/10 to-amber-400/10 border border-yellow-400/30 rounded-xl px-4 py-3 flex items-center gap-3 flex-wrap">
+              <RefreshCw className="w-4 h-4 text-yellow-400 flex-shrink-0" />
+              <span className="text-sm text-yellow-100 flex-1 min-w-0">
+                Reprendre votre commande pour <strong>{loadDraft()?.ctx.starName ?? "votre étoile"}</strong> ?
+              </span>
+              <button onClick={acceptRestore} className="bg-yellow-400 text-black text-xs font-bold px-3 py-1.5 rounded-full hover:bg-yellow-300 transition-colors">
+                Reprendre
+              </button>
+              <button onClick={dismissRestore} className="text-xs text-gray-400 hover:text-white px-3 py-1.5 transition-colors">
+                Recommencer
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* ── Package badge + classic-mode link ── */}
+        <div className="text-center mb-5">
+          <div className="inline-flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/30 text-yellow-300 px-4 py-1.5 rounded-full text-sm font-semibold">
+            <Star className="w-3.5 h-3.5" /> {pkg.name} · {formatPrice(getEffectivePrice(pkg.price, deliveryType))}
+          </div>
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => router.push(`/order?package=${packageId}&mode=classic`)}
+              className="text-[11px] text-gray-500 hover:text-yellow-400/80 transition-colors underline-offset-2 hover:underline"
+            >
+              Mode avancé (choisir mon étoile manuellement) →
+            </button>
+          </div>
+        </div>
+
+        {/* ── Live social proof ── */}
+        {socialProof && <LiveSocialProof data={socialProof} />}
+
+        {/* ── Step indicator (3 dots) ── */}
+        <div className="flex items-center justify-center gap-3 md:gap-6 mb-6">
+          <StepDot index={0} current={step} label="Pour qui ?" />
+          <div className={cn("h-px w-6 md:w-12 transition-colors", step >= 1 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <StepDot index={1} current={step} label="Votre étoile" />
+          <div className={cn("h-px w-6 md:w-12 transition-colors", step >= 2 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <StepDot index={2} current={step} label="Livraison" />
+        </div>
+
+        {/* ── Progress bar ── */}
+        <div className="max-w-md mx-auto mb-8">
+          <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+            <motion.div
+              className="h-full bg-gradient-to-r from-yellow-400 to-amber-400"
+              initial={false}
+              animate={{ width: `${((step + 1) / 3) * 100}%` }}
+              transition={{ duration: 0.4 }}
+            />
+          </div>
+          <p className="text-center text-[10px] text-gray-500 mt-1.5 uppercase tracking-widest">
+            Étape {step + 1} sur 3 · Encore ~{step === 0 ? "2" : step === 1 ? "1.5" : "1"} min
+          </p>
+        </div>
+
+        {/* ── Two-column layout (form + sticky preview) ── */}
+        <div className="grid gap-6 lg:gap-8 lg:grid-cols-[1fr_420px] items-start">
+
+          {/* LEFT: Form */}
+          <div className="min-w-0">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -24 }}
+                transition={{ duration: 0.25 }}
+                className="bg-white/5 border border-white/10 rounded-2xl p-5 md:p-7"
+              >
+                {step === 0 && (
+                  <Step1Recipient
+                    ctx={ctx}
+                    update={update}
+                    packageId={packageId}
+                    isAr={isAr}
+                    onMessageEdit={() => { messageEditedRef.current = true; }}
+                  />
+                )}
+                {step === 1 && (
+                  <Step2StarDesign
+                    ctx={ctx}
+                    update={update}
+                    autoStar={autoStar}
+                    autoStarLoading={autoStarLoading}
+                    onRetryStar={triggerAutoStar}
+                    zodiac={zodiac}
+                    isAr={isAr}
+                    formatPrice={formatPrice}
+                    packageId={packageId}
+                    onUpgradePackage={() => router.push("/order?package=constellation")}
+                    deliveryType={deliveryType}
+                  />
+                )}
+                {step === 2 && (
+                  <Step3Delivery
+                    ctx={ctx}
+                    update={update}
+                    phoneMasked={phoneMasked}
+                    setPhoneMasked={setPhoneMasked}
+                    deliveryType={deliveryType}
+                    setDeliveryType={setDeliveryType}
+                    paymentMethod={paymentMethod}
+                    setPaymentMethod={setPaymentMethod}
+                    pkg={pkg}
+                    finalPrice={finalPrice}
+                    formatPrice={formatPrice}
+                    isAr={isAr}
+                    registrationCode={registrationCode}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Error banner */}
+            {submitError && (
+              <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+                className="mt-4 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-red-300 text-sm flex items-center gap-2">
+                <span>⚠️</span> {submitError}
+              </motion.div>
+            )}
+
+            {/* Trust bar */}
+            <TrustBar />
+
+            {/* Navigation */}
+            <div className="mt-5 flex flex-col sm:flex-row gap-3">
+              {step > 0 && (
+                <button type="button" onClick={goBack}
+                  className="flex items-center justify-center gap-2 px-6 py-3 border border-white/15 rounded-full text-gray-300 hover:bg-white/10 transition-colors">
+                  <ChevronLeft className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} /> Retour
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={submitting || (step === 1 && autoStarLoading)}
+                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold py-3.5 rounded-full hover:shadow-[0_0_28px_rgba(251,191,36,0.4)] transition-all disabled:opacity-50"
+              >
+                {submitting ? (
+                  <><Sparkles className="w-4 h-4 animate-spin" /> Envoi…</>
+                ) : step < 2 ? (
+                  <>{step === 0 ? "Voir mon étoile" : "Continuer"} <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} /></>
+                ) : (
+                  <><ShieldCheck className="w-5 h-5" /> Valider ma commande · {formatPrice(finalPrice)}</>
+                )}
+              </button>
+            </div>
+
+            {/* Mobile preview drawer trigger */}
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="lg:hidden fixed bottom-4 inset-x-4 z-30 bg-gradient-to-r from-[#13133a] to-[#0c0c24] border border-yellow-400/30 rounded-full px-5 py-3 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold text-yellow-300">
+                <Eye className="w-4 h-4" /> Voir mon certificat
+              </span>
+              <span className="text-[10px] text-gray-500">Aperçu en temps réel ✦</span>
+            </button>
+          </div>
+
+          {/* RIGHT: Sticky live preview (desktop) */}
+          <aside className="hidden lg:block sticky top-24">
+            <div className="bg-gradient-to-br from-[#0c0c24] via-[#111133] to-[#0c0c24] border border-white/10 rounded-2xl p-4 shadow-[0_10px_50px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-yellow-400/70 text-xs">✦</span>
+                  <p className="text-[10px] uppercase tracking-[0.25em] text-gray-400 font-semibold">Aperçu en temps réel</p>
+                </div>
+                <span className="text-[9px] text-gray-600">{theme.label}</span>
+              </div>
+              <div className="rounded-xl overflow-hidden ring-1 ring-white/10 bg-black/40">
+                {livePreview}
+              </div>
+              <p className="text-center text-[10px] text-gray-500 mt-3 italic">
+                Il se met à jour pendant que vous écrivez ✨
+              </p>
+            </div>
+
+            {/* Mini summary card under preview */}
+            <SummaryMini ctx={ctx} pkg={pkg} finalPrice={finalPrice} formatPrice={formatPrice} deliveryType={deliveryType} />
+          </aside>
+        </div>
+
+        {/* Mobile preview drawer */}
+        <AnimatePresence>
+          {previewOpen && (
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="lg:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end"
+              onClick={() => setPreviewOpen(false)}
+            >
+              <motion.div
+                initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full bg-[#0a0a1a] rounded-t-3xl border-t border-yellow-400/20 max-h-[88vh] overflow-y-auto"
+              >
+                <div className="sticky top-0 bg-[#0a0a1a]/95 backdrop-blur z-10 px-5 py-3 flex items-center justify-between border-b border-white/5">
+                  <p className="text-sm font-bold text-yellow-300">Votre certificat ✦</p>
+                  <button onClick={() => setPreviewOpen(false)} className="p-1.5 rounded-full hover:bg-white/10">
+                    <XIcon className="w-5 h-5 text-gray-400" />
+                  </button>
+                </div>
+                <div className="p-4">
+                  <div className="rounded-xl overflow-hidden ring-1 ring-white/10 bg-black/40">
+                    {livePreview}
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+/* ═════════════════════════════════════════════════════════
+ * STEP 1 — Pour qui ?
+ * ═════════════════════════════════════════════════════════ */
+function Step1Recipient({
+  ctx, update, packageId, isAr, onMessageEdit,
+}: {
+  ctx: GiftContext;
+  update: <K extends keyof GiftContext>(k: K, v: GiftContext[K]) => void;
+  packageId: PackageType;
+  isAr: boolean;
+  onMessageEdit: () => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className={cn("text-2xl md:text-3xl font-bold mb-1.5", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+          Pour qui cette étoile ? <span className="text-yellow-300">✦</span>
+        </h2>
+        <p className="text-gray-400 text-sm">
+          Tout commence par un nom et une intention. Le reste se remplit tout seul.
+        </p>
+      </div>
+
+      {/* Star name — primary field */}
+      <div>
+        <FieldLabel hint="Apparaîtra en grand sur le certificat">
+          {packageId === "binary" ? "Nom de la 1ère étoile" : "Nom à donner à l'étoile"} *
+        </FieldLabel>
+        <input
+          type="text"
+          value={ctx.starName}
+          onChange={e => update("starName", e.target.value)}
+          placeholder="ex: Yasmine, Maman, Notre Amour…"
+          maxLength={60}
+          className={cn(inputBase, "text-lg font-semibold")}
+          autoFocus
+        />
+      </div>
+
+      {/* Binary 2nd star */}
+      {packageId === "binary" && (
+        <div>
+          <FieldLabel hint="Les deux étoiles tournent l'une autour de l'autre 💫">Nom de la 2ème étoile *</FieldLabel>
+          <input
+            type="text"
+            value={ctx.secondStarName ?? ""}
+            onChange={e => update("secondStarName", e.target.value)}
+            placeholder="ex: Mehdi, Papa…"
+            maxLength={60}
+            className={cn(inputBase, "text-lg font-semibold")}
+          />
+        </div>
+      )}
+
+      {/* Recipient (optional) */}
+      <div>
+        <FieldLabel hint="Optionnel — pour personnaliser la dédicace">Pour qui ? (destinataire)</FieldLabel>
+        <input
+          type="text"
+          value={ctx.recipientName ?? ""}
+          onChange={e => update("recipientName", e.target.value)}
+          placeholder="ex: Maman, Mehdi, mon amour…"
+          maxLength={50}
+          className={inputBase}
+        />
+      </div>
+
+      {/* Occasion chips */}
+      <div>
+        <FieldLabel>Occasion *</FieldLabel>
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+          {OCCASION_CHIPS.map(c => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => { update("occasion", c.value); }}
+              className={cn(
+                "relative rounded-xl border-2 px-2 py-3 text-center transition-all hover:-translate-y-0.5",
+                ctx.occasion === c.value
+                  ? "border-yellow-400 bg-yellow-400/10 shadow-[0_0_20px_rgba(251,191,36,0.18)]"
+                  : "border-white/10 bg-white/[0.03] hover:border-white/30"
+              )}
+            >
+              <div className="text-2xl mb-1">{c.emoji}</div>
+              <div className={cn(
+                "text-[11px] font-medium leading-tight",
+                ctx.occasion === c.value ? "text-yellow-200" : "text-gray-300"
+              )}>
+                {chipLabel(c, isAr ? "ar" : "fr")}
+              </div>
+              {ctx.occasion === c.value && (
+                <div className="absolute top-1.5 right-1.5 bg-yellow-400 rounded-full p-0.5">
+                  <Check className="w-2.5 h-2.5 text-black" />
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Date */}
+      <div>
+        <FieldLabel hint={ctx.dedicationDate ? isoToLongFr(ctx.dedicationDate) : "Sélectionnez une date"}>
+          Date de dédicace *
+        </FieldLabel>
+        <ElegantCalendar
+          value={ctx.dedicationDate}
+          onChange={(iso) => update("dedicationDate", iso)}
+          className="mt-2"
+        />
+        {ctx.dedicationDate && (() => {
+          const z = zodiacForDate(ctx.dedicationDate);
+          return z ? (
+            <p className="text-xs text-yellow-300/80 mt-2 flex items-center gap-1.5">
+              <span>{z.emoji}</span>
+              <span>Signe <strong>{z.sign}</strong> · Nous chercherons une étoile dans la constellation correspondante 🪄</span>
+            </p>
+          ) : null;
+        })()}
+      </div>
+
+      {/* Personal message — auto-suggested */}
+      <div>
+        <FieldLabel hint={ctx.occasion ? "Pré-rempli — modifiable à votre guise" : "Choisissez d'abord une occasion"}>
+          Message personnel (apparaît sur le certificat)
+        </FieldLabel>
+        <div className="relative">
+          <textarea
+            value={ctx.personalMessage}
+            onChange={e => { update("personalMessage", e.target.value); onMessageEdit(); }}
+            rows={4}
+            maxLength={500}
+            placeholder="Le message s'affichera ici dès que vous choisissez une occasion…"
+            className={cn(inputBase, "italic font-[family-name:var(--font-playfair)] resize-none leading-relaxed")}
+          />
+          <div className="absolute bottom-2 right-3 text-[10px] text-gray-600">
+            {ctx.personalMessage.length} / 500
+          </div>
+        </div>
+        {ctx.occasion && (
+          <p className="text-[11px] text-gray-500 mt-1.5 flex items-center gap-1.5">
+            <Sparkles className="w-3 h-3 text-yellow-400/60" />
+            Astuce : un message court et sincère touche plus que mille mots.
+          </p>
+        )}
+      </div>
+
+      {/* ── Buyer signature + email (early capture for trust + draft autosave + autofill of step 3) ── */}
+      <div className="pt-2 border-t border-white/5">
+        <div className="flex items-center gap-2 mb-2.5">
+          <Sparkles className="w-3.5 h-3.5 text-yellow-400/60" />
+          <span className="text-[10px] uppercase tracking-widest text-gray-400 font-semibold">Signature & contact</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <FieldLabel hint="Apparaît en bas du certificat">De la part de *</FieldLabel>
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+              <input
+                type="text"
+                value={ctx.buyerName}
+                onChange={e => update("buyerName", e.target.value)}
+                placeholder="Votre nom complet"
+                maxLength={60}
+                className={cn(inputBase, "pl-10")}
+                autoComplete="name"
+              />
+            </div>
+          </div>
+          <div>
+            <FieldLabel hint="Pour recevoir le certificat HD">Email *</FieldLabel>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+              <input
+                type="email"
+                value={ctx.buyerEmail}
+                onChange={e => update("buyerEmail", e.target.value.trim())}
+                placeholder="vous@exemple.tn"
+                className={cn(inputBase, "pl-10")}
+                autoComplete="email"
+                inputMode="email"
+              />
+            </div>
+          </div>
+        </div>
+        <p className="text-[10px] text-gray-500 mt-2 flex items-center gap-1.5">
+          <span>🔒</span> Votre email reste confidentiel · nous l'utilisons uniquement pour vous envoyer le certificat
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ═════════════════════════════════════════════════════════
+ * STEP 2 — Votre étoile & design
+ * ═════════════════════════════════════════════════════════ */
+function Step2StarDesign({
+  ctx, update, autoStar, autoStarLoading, onRetryStar, zodiac, isAr, formatPrice,
+  packageId, onUpgradePackage, deliveryType,
+}: {
+  ctx: GiftContext;
+  update: <K extends keyof GiftContext>(k: K, v: GiftContext[K]) => void;
+  autoStar: AutoStar | null;
+  autoStarLoading: boolean;
+  onRetryStar: () => void;
+  zodiac: ReturnType<typeof zodiacForDate>;
+  isAr: boolean;
+  formatPrice: (n: number) => string;
+  packageId: PackageType;
+  onUpgradePackage: () => void;
+  deliveryType: DeliveryType;
+}) {
+  const toggleAddon = (key: AddonKey) => {
+    update("addons", { ...ctx.addons, [key]: !ctx.addons[key] });
+  };
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className={cn("text-2xl md:text-3xl font-bold mb-1.5", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+          Votre étoile & son design ✨
+        </h2>
+        <p className="text-gray-400 text-sm">
+          Nous avons choisi pour vous l&apos;étoile la plus brillante. Choisissez maintenant son ambiance.
+        </p>
+      </div>
+
+      {/* Auto-pick star reveal */}
+      <div className="relative overflow-hidden rounded-2xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/8 via-amber-400/5 to-transparent p-5">
+        {autoStarLoading ? (
+          <div className="flex items-center gap-3 text-gray-300">
+            <Sparkles className="w-5 h-5 animate-spin text-yellow-400" />
+            <div>
+              <p className="text-sm font-semibold">Nous cherchons l&apos;étoile parfaite{zodiac ? ` dans ${zodiac.sign}` : ""}…</p>
+              <p className="text-xs text-gray-500">Cela prend ~2 secondes ✦</p>
+            </div>
+          </div>
+        ) : autoStar ? (
+          <div>
+            <div className="flex items-start gap-3">
+              <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", damping: 12 }}
+                className="text-3xl text-yellow-400">★</motion.div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] uppercase tracking-widest text-yellow-400/60 mb-0.5">Étoile sélectionnée pour vous</p>
+                <h3 className="text-lg font-bold text-yellow-200">
+                  {autoStar.properName ?? `HIP ${autoStar.hipId ?? autoStar.id.slice(0, 8)}`}
+                </h3>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  Constellation <strong className="text-gray-200">{autoStar.constellation ? constellationFullName(autoStar.constellation) : "—"}</strong>
+                  {" · "}Magnitude <strong className="text-gray-200">{autoStar.mag.toFixed(2)}</strong>
+                  {autoStar.dist ? <> · {Math.round(autoStar.dist)} années-lumière</> : null}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onRetryStar}
+                title="Choisir une autre étoile"
+                className="text-[11px] text-gray-400 hover:text-yellow-300 transition-colors flex items-center gap-1 px-2 py-1 rounded-full border border-white/10 hover:border-yellow-400/30"
+              >
+                <RefreshCw className="w-3 h-3" /> Autre
+              </button>
+            </div>
+            <p className="text-[11px] text-gray-500 mt-3 italic">
+              ✓ Visible à l&apos;œil nu · ✓ Disponible · ✓ Enregistrée à votre nom au registre Star4you
+            </p>
+          </div>
+        ) : (
+          <button onClick={onRetryStar} className="text-sm text-yellow-300 hover:underline">
+            Recharger l&apos;étoile
+          </button>
+        )}
+      </div>
+
+      {/* Theme picker */}
+      <div>
+        <FieldLabel hint="Applique un style cohérent au certificat et à la carte du ciel">
+          Choisissez l&apos;ambiance visuelle
+        </FieldLabel>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {(Object.keys(THEMES) as ThemeKey[]).map(key => {
+            const th = THEMES[key];
+            const active = ctx.theme === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => update("theme", key)}
+                className={cn(
+                  "relative rounded-2xl border-2 overflow-hidden text-left transition-all p-4",
+                  active ? "border-yellow-400 shadow-[0_0_24px_rgba(251,191,36,0.25)]" : "border-white/10 hover:border-white/30"
+                )}
+                style={{
+                  background: `linear-gradient(135deg, ${th.swatch[0]} 0%, ${th.swatch[1]}30 120%)`,
+                }}
+              >
+                <div className="text-2xl mb-1.5">{th.emoji}</div>
+                <div className="text-sm font-bold text-white">{th.label}</div>
+                <div className="text-[10px] text-gray-300/70 mt-1 leading-snug">{th.description}</div>
+                {active && (
+                  <div className="absolute top-2 right-2 bg-yellow-400 rounded-full p-1">
+                    <Check className="w-3 h-3 text-black" />
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Premium upsell */}
+      <button
+        type="button"
+        onClick={() => update("premiumBg", !ctx.premiumBg)}
+        className={cn(
+          "w-full flex items-center gap-4 p-4 rounded-2xl border-2 transition-all text-left",
+          ctx.premiumBg
+            ? "border-amber-400 bg-amber-400/10 shadow-[0_0_20px_rgba(251,191,36,0.18)]"
+            : "border-white/10 bg-gradient-to-r from-amber-500/5 to-yellow-500/5 hover:border-amber-400/40"
+        )}
+      >
+        <div className="text-3xl">✨</div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-white text-sm">Fond Premium</span>
+            <span className="text-[9px] bg-gradient-to-r from-yellow-400 to-amber-500 text-black font-bold px-2 py-0.5 rounded-full">PREMIUM</span>
+          </div>
+          <p className="text-xs text-gray-400 mt-0.5">Image cinématographique haute résolution · effet « wow » garanti</p>
+        </div>
+        <div className="text-right flex-shrink-0">
+          <div className="text-amber-300 font-bold text-sm">+{formatPrice(14)}</div>
+          {ctx.premiumBg && <Check className="w-4 h-4 text-amber-300 ml-auto mt-0.5" />}
+        </div>
+      </button>
+
+      {/* Standard → Constellation upsell */}
+      {packageId === "standard" && (
+        <button
+          type="button"
+          onClick={onUpgradePackage}
+          className="w-full text-left p-4 rounded-2xl border-2 border-white/10 bg-gradient-to-r from-purple-500/5 to-blue-500/5 hover:border-purple-400/40 transition-all flex items-center gap-4"
+        >
+          <div className="text-3xl">🌟</div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-white text-sm">Passer au pack Constellation</span>
+              <span className="text-[9px] bg-purple-500/20 text-purple-300 font-bold px-2 py-0.5 rounded-full">+POPULAIRE</span>
+            </div>
+            <p className="text-xs text-gray-400 mt-0.5">Étoile dans une constellation célèbre — beaucoup plus facile à retrouver dans le ciel</p>
+          </div>
+          <div className="text-right flex-shrink-0">
+            <div className="text-purple-300 font-bold text-sm">+{formatPrice(11)}</div>
+          </div>
+        </button>
+      )}
+
+      {/* ── Add-ons / bundle ── */}
+      <div>
+        <FieldLabel hint="Optionnel · ajoute la touche finale">Compléter votre cadeau</FieldLabel>
+        <div className="grid grid-cols-1 gap-2.5">
+          {(Object.keys(ADDONS) as AddonKey[]).map(key => {
+            const a = ADDONS[key];
+            const disabled = a.giftboxOnly && deliveryType !== "giftbox";
+            const active = ctx.addons[key] && !disabled;
+            return (
+              <button
+                key={key}
+                type="button"
+                disabled={disabled}
+                onClick={() => toggleAddon(key)}
+                className={cn(
+                  "relative w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-center gap-3",
+                  active
+                    ? "border-yellow-400 bg-yellow-400/8 shadow-[0_0_16px_rgba(251,191,36,0.15)]"
+                    : "border-white/10 bg-white/[0.02] hover:border-white/25",
+                  disabled && "opacity-40 cursor-not-allowed hover:border-white/10"
+                )}
+              >
+                <div className="text-2xl">{a.emoji}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-white text-sm">{a.label}</span>
+                    {disabled && (
+                      <span className="text-[9px] bg-gray-500/20 text-gray-400 px-1.5 py-0.5 rounded-full">Coffret uniquement</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-0.5">{a.description}</p>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  {a.price > 0 ? (
+                    <div className={cn("font-bold text-sm", active ? "text-yellow-300" : "text-gray-300")}>
+                      +{formatPrice(a.price)}
+                    </div>
+                  ) : (
+                    <div className="text-[10px] font-bold text-green-400 px-2 py-0.5 bg-green-500/15 rounded-full">GRATUIT</div>
+                  )}
+                  {active && <Check className="w-4 h-4 text-yellow-300 ml-auto mt-1" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        {(ctx.addons.giftWrap || ctx.addons.rush24h || ctx.addons.greetingCard) && (
+          <p className="text-[11px] text-emerald-400 mt-2 flex items-center gap-1.5">
+            <Sparkles className="w-3 h-3" /> Excellent choix — votre cadeau sera inoubliable ✨
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═════════════════════════════════════════════════════════
+ * STEP 3 — Livraison & paiement
+ * ═════════════════════════════════════════════════════════ */
+function Step3Delivery({
+  ctx, update, phoneMasked, setPhoneMasked, deliveryType, setDeliveryType,
+  paymentMethod, setPaymentMethod, pkg, finalPrice, formatPrice, isAr, registrationCode,
+}: {
+  ctx: GiftContext;
+  update: <K extends keyof GiftContext>(k: K, v: GiftContext[K]) => void;
+  phoneMasked: string;
+  setPhoneMasked: (v: string) => void;
+  deliveryType: DeliveryType;
+  setDeliveryType: (d: DeliveryType) => void;
+  paymentMethod: string | null;
+  setPaymentMethod: (m: string) => void;
+  pkg: typeof PACKAGES[PackageType];
+  finalPrice: number;
+  formatPrice: (n: number) => string;
+  isAr: boolean;
+  registrationCode: string | null;
+}) {
+  const [cityFocus, setCityFocus] = useState(false);
+  const cityMatches = useMemo(() =>
+    !ctx.shippingCity ? TN_CITIES.slice(0, 8) :
+    TN_CITIES.filter(c => c.toLowerCase().startsWith(ctx.shippingCity.toLowerCase())).slice(0, 8),
+    [ctx.shippingCity]
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className={cn("text-2xl md:text-3xl font-bold mb-1.5", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+          Livraison & paiement 📦
+        </h2>
+        <p className="text-gray-400 text-sm">
+          Dernière étape ! Notre équipe vous appellera pour confirmer.
+        </p>
+      </div>
+
+      {/* Delivery type */}
+      <div>
+        <FieldLabel>Comment recevoir votre cadeau ?</FieldLabel>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onClick={() => setDeliveryType("giftbox")}
+            className={cn(
+              "relative p-4 rounded-2xl border-2 text-left transition-all",
+              deliveryType === "giftbox"
+                ? "border-yellow-400 bg-yellow-400/8 shadow-[0_0_22px_rgba(251,191,36,0.18)]"
+                : "border-white/10 bg-white/[0.02] hover:border-white/30"
+            )}>
+            {deliveryType === "giftbox" && (
+              <div className="absolute top-2.5 right-2.5 bg-yellow-400 rounded-full p-0.5"><Check className="w-3 h-3 text-black" /></div>
+            )}
+            <div className="flex items-center gap-2 mb-1.5">
+              <Gift className="w-5 h-5 text-yellow-400" />
+              <span className="font-bold text-white text-sm">Coffret cadeau physique</span>
+            </div>
+            <p className="text-[11px] text-gray-400 mb-2">Coffret luxe + certificat imprimé · livré 48h en Tunisie</p>
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-bold text-yellow-300">{formatPrice(pkg.price)}</span>
+              <span className="text-[10px] bg-green-500/15 text-green-400 px-2 py-0.5 rounded-full">Cash à la livraison ✓</span>
+            </div>
+          </button>
+          <button type="button" onClick={() => setDeliveryType("digital")}
+            className={cn(
+              "relative p-4 rounded-2xl border-2 text-left transition-all",
+              deliveryType === "digital"
+                ? "border-blue-400 bg-blue-400/8 shadow-[0_0_22px_rgba(96,165,250,0.18)]"
+                : "border-white/10 bg-white/[0.02] hover:border-white/30"
+            )}>
+            {deliveryType === "digital" && (
+              <div className="absolute top-2.5 right-2.5 bg-blue-400 rounded-full p-0.5"><Check className="w-3 h-3 text-black" /></div>
+            )}
+            <div className="flex items-center gap-2 mb-1.5">
+              <Zap className="w-5 h-5 text-blue-400" />
+              <span className="font-bold text-white text-sm">PDF instantané</span>
+            </div>
+            <p className="text-[11px] text-gray-400 mb-2">Certificat HD par email en 20 minutes · -50%</p>
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-bold text-blue-300">{formatPrice(getEffectivePrice(pkg.price, "digital"))}</span>
+              <span className="text-xs text-gray-500 line-through">{formatPrice(pkg.price)}</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Buyer info — recap (already captured in step 1) */}
+      <div className="bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 flex items-center gap-3 flex-wrap">
+        <div className="w-8 h-8 rounded-full bg-yellow-400/10 border border-yellow-400/30 flex items-center justify-center">
+          <User className="w-4 h-4 text-yellow-300" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs text-gray-500">Commande au nom de</p>
+          <p className="text-sm text-white font-semibold truncate">{ctx.buyerName} <span className="text-gray-500 font-normal">·</span> <span className="text-gray-300">{ctx.buyerEmail}</span></p>
+        </div>
+      </div>
+
+      {/* Phone with mask */}
+      <div>
+        <FieldLabel hint="Pour confirmer la livraison">Téléphone (Tunisie) *</FieldLabel>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+          <input
+            type="tel"
+            inputMode="numeric"
+            value={phoneMasked}
+            onChange={e => {
+              const masked = maskTnPhone(e.target.value);
+              setPhoneMasked(masked);
+              update("buyerPhone", masked);
+            }}
+            placeholder="+216 XX XXX XXX"
+            className={cn(inputBase, "pl-10 font-mono")}
+            autoComplete="tel"
+          />
+        </div>
+      </div>
+
+      {/* Address (giftbox only) */}
+      <AnimatePresence>
+        {deliveryType === "giftbox" && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="space-y-3 overflow-visible"
+          >
+            <div>
+              <FieldLabel>Adresse de livraison *</FieldLabel>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-3.5 w-4 h-4 text-gray-500 pointer-events-none" />
+                <input
+                  type="text"
+                  value={ctx.shippingAddress}
+                  onChange={e => update("shippingAddress", e.target.value)}
+                  placeholder="Rue, numéro, bâtiment, étage…"
+                  className={cn(inputBase, "pl-10")}
+                  autoComplete="street-address"
+                />
+              </div>
+            </div>
+            <div className="relative">
+              <FieldLabel>Ville *</FieldLabel>
+              <input
+                type="text"
+                value={ctx.shippingCity}
+                onChange={e => update("shippingCity", e.target.value)}
+                onFocus={() => setCityFocus(true)}
+                onBlur={() => setTimeout(() => setCityFocus(false), 150)}
+                placeholder="Tunis, Sfax, Sousse…"
+                className={inputBase}
+                autoComplete="address-level2"
+              />
+              {cityFocus && cityMatches.length > 0 && ctx.shippingCity !== cityMatches[0] && (
+                <div className="absolute z-20 left-0 right-0 mt-1 bg-[#0d0d24] border border-white/15 rounded-xl shadow-2xl overflow-hidden">
+                  {cityMatches.map(c => (
+                    <button
+                      key={c}
+                      type="button"
+                      onMouseDown={() => update("shippingCity", c)}
+                      className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-yellow-400/10 hover:text-yellow-300 transition-colors"
+                    >
+                      <MapPin className="w-3 h-3 inline-block mr-2 text-gray-500" />
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Payment methods */}
+      <div>
+        <FieldLabel>Moyen de paiement *</FieldLabel>
+        <PaymentMethodPicker
+          deliveryType={deliveryType}
+          paymentMethod={paymentMethod}
+          setPaymentMethod={setPaymentMethod}
+          finalPrice={finalPrice}
+          formatPrice={formatPrice}
+          registrationCode={registrationCode}
+        />
+      </div>
+
+      {/* Final price block */}
+      <div className="bg-gradient-to-br from-yellow-400/5 to-amber-400/5 border border-yellow-400/20 rounded-2xl p-5">
+        <div className="space-y-1.5 text-sm">
+          <div className="flex justify-between text-gray-300">
+            <span>{pkg.name}</span>
+            <span className="line-through text-gray-500">{formatPrice(pkg.originalPrice)}</span>
+          </div>
+          <div className="flex justify-between text-gray-300">
+            <span>Prix promo</span>
+            <span>{formatPrice(pkg.price)}</span>
+          </div>
+          {deliveryType === "digital" && (
+            <div className="flex justify-between text-blue-400">
+              <span>Format PDF (-50%)</span>
+              <span>-{formatPrice(pkg.price - getEffectivePrice(pkg.price, "digital"))}</span>
+            </div>
+          )}
+          {ctx.premiumBg && (
+            <div className="flex justify-between text-amber-300">
+              <span>✨ Fond Premium</span>
+              <span>+{formatPrice(14)}</span>
+            </div>
+          )}
+          {(Object.keys(ADDONS) as AddonKey[]).map(k => {
+            const a = ADDONS[k];
+            const disabled = a.giftboxOnly && deliveryType !== "giftbox";
+            if (!ctx.addons[k] || disabled || a.price === 0) return null;
+            return (
+              <div key={k} className="flex justify-between text-emerald-300">
+                <span>{a.emoji} {a.label}</span>
+                <span>+{formatPrice(a.price)}</span>
+              </div>
+            );
+          })}
+          <div className="border-t border-white/10 pt-2 mt-2 flex justify-between items-center">
+            <span className="text-base font-bold text-white">Total à payer</span>
+            <span className="text-2xl font-bold text-yellow-300">{formatPrice(finalPrice)}</span>
+          </div>
+          <p className="text-[11px] text-gray-500 italic mt-1">
+            {deliveryType === "giftbox"
+              ? "💵 Vous payez à la réception du colis — zéro risque."
+              : "⚡ Téléchargement instantané après confirmation du paiement."
+            }
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═════════════════════════════════════════════════════════
+ * Sub-components
+ * ═════════════════════════════════════════════════════════ */
+
+function PaymentMethodPicker({
+  deliveryType, paymentMethod, setPaymentMethod, finalPrice, formatPrice, registrationCode,
+}: {
+  deliveryType: DeliveryType;
+  paymentMethod: string | null;
+  setPaymentMethod: (m: string) => void;
+  finalPrice: number;
+  formatPrice: (n: number) => string;
+  registrationCode: string | null;
+}) {
+  const methods = useMemo(() => {
+    const all = [
+      { id: "cod", name: "Cash à la livraison", icon: Banknote, badge: "Recommandé · Zéro risque", color: "green" as const, available: deliveryType === "giftbox" },
+      { id: "flouci", name: "Flouci", icon: Wallet, badge: "Instantané", color: "amber" as const, available: true },
+      { id: "binance", name: "Binance Pay", icon: CreditCard, badge: "Crypto", color: "yellow" as const, available: true },
+      { id: "virement", name: "Virement bancaire", icon: CreditCard, badge: "1-3 jours", color: "blue" as const, available: true },
+    ];
+    return all.filter(m => m.available);
+  }, [deliveryType]);
+
+  return (
+    <div className="space-y-2.5">
+      {methods.map(m => {
+        const Icon = m.icon;
+        const active = paymentMethod === m.id;
+        const colorMap = {
+          green: { border: "border-green-400", bg: "bg-green-400/8", text: "text-green-300", dot: "bg-green-500/15 text-green-300" },
+          amber: { border: "border-amber-400", bg: "bg-amber-400/8", text: "text-amber-300", dot: "bg-amber-500/15 text-amber-300" },
+          yellow: { border: "border-yellow-400", bg: "bg-yellow-400/8", text: "text-yellow-300", dot: "bg-yellow-500/15 text-yellow-300" },
+          blue: { border: "border-blue-400", bg: "bg-blue-400/8", text: "text-blue-300", dot: "bg-blue-500/15 text-blue-300" },
+        }[m.color];
+        return (
+          <button key={m.id} type="button" onClick={() => setPaymentMethod(m.id)}
+            className={cn(
+              "w-full p-3.5 rounded-xl border-2 text-left transition-all flex items-center gap-3",
+              active ? `${colorMap.border} ${colorMap.bg}` : "border-white/10 bg-white/[0.02] hover:border-white/25"
+            )}>
+            <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0", colorMap.bg, "border", colorMap.border)}>
+              <Icon className={cn("w-5 h-5", colorMap.text)} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-white text-sm">{m.name}</span>
+                <span className={cn("text-[10px] px-2 py-0.5 rounded-full", colorMap.dot)}>{m.badge}</span>
+              </div>
+            </div>
+            {active && <Check className={cn("w-5 h-5", colorMap.text)} />}
+          </button>
+        );
+      })}
+
+      {/* Inline payment instructions for non-COD methods (after submit, will show real code) */}
+      {paymentMethod && paymentMethod !== "cod" && registrationCode && (
+        <div className="mt-3 bg-white/5 border border-white/10 rounded-xl p-4 text-xs text-gray-400 space-y-2">
+          <p className="text-yellow-300 font-semibold flex items-center gap-1">
+            <Sparkles className="w-3.5 h-3.5" /> Après validation, vous recevrez les instructions précises pour {paymentMethod === "flouci" ? "Flouci" : paymentMethod === "binance" ? "Binance Pay" : "le virement bancaire"}.
+          </p>
+          <p>Le montant exact ({formatPrice(finalPrice)}) et votre code de commande vous seront affichés.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LiveSocialProof({ data }: { data: SocialProofData }) {
+  return (
+    <div className="mb-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-[11px]">
+      <div className="flex items-center gap-2 bg-emerald-500/8 border border-emerald-400/20 rounded-full px-3 py-1.5">
+        <span className="relative flex w-2 h-2">
+          <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75" />
+          <span className="relative inline-flex rounded-full w-2 h-2 bg-emerald-400" />
+        </span>
+        <span className="text-emerald-300">
+          <strong>{data.viewing}</strong> personnes regardent en ce moment
+        </span>
+      </div>
+      <div className="flex items-center gap-2 bg-yellow-400/5 border border-yellow-400/20 rounded-full px-3 py-1.5">
+        <span>🇹🇳</span>
+        <span className="text-yellow-200/80">
+          Dernière commande : <strong>{data.lastOrderCity}</strong> · il y a <strong>{data.lastOrderMinutesAgo} min</strong>
+        </span>
+      </div>
+      <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-1.5">
+        <span>📦</span>
+        <span className="text-gray-300">
+          <strong>{data.ordersToday}</strong> étoiles offertes aujourd&apos;hui
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function TrustBar() {
+  const items = [
+    { icon: "🇹🇳", label: "Société tunisienne · Sfax" },
+    { icon: "⭐", label: "4,9/5 · 1 247 étoiles offertes" },
+    { icon: "🚚", label: "Livraison 48h" },
+    { icon: "💵", label: "Paiement à la livraison" },
+    { icon: "🔒", label: "Données sécurisées" },
+    { icon: "🎁", label: "Satisfait ou remboursé 7j" },
+  ];
+  return (
+    <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
+      {items.map(i => (
+        <div key={i.label} className="flex items-center gap-2 bg-white/[0.02] border border-white/5 rounded-lg px-2.5 py-1.5">
+          <span className="text-sm">{i.icon}</span>
+          <span className="text-[10px] text-gray-400 leading-tight">{i.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SummaryMini({
+  ctx, pkg, finalPrice, formatPrice, deliveryType,
+}: {
+  ctx: GiftContext;
+  pkg: typeof PACKAGES[PackageType];
+  finalPrice: number;
+  formatPrice: (n: number) => string;
+  deliveryType: DeliveryType;
+}) {
+  return (
+    <div className="mt-4 bg-white/[0.03] border border-white/10 rounded-2xl p-4 text-xs space-y-2">
+      <p className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold mb-1">Récapitulatif</p>
+      <div className="flex justify-between"><span className="text-gray-500">Pack</span><span className="text-white">{pkg.name}</span></div>
+      {ctx.starName && <div className="flex justify-between"><span className="text-gray-500">Étoile</span><span className="text-yellow-300 font-semibold truncate ml-2 max-w-[60%] text-right">{ctx.starName}</span></div>}
+      {ctx.recipientName && <div className="flex justify-between"><span className="text-gray-500">Pour</span><span className="text-white truncate ml-2 max-w-[60%] text-right">{ctx.recipientName}</span></div>}
+      {ctx.dedicationDate && <div className="flex justify-between"><span className="text-gray-500">Date</span><span className="text-white">{isoToLongFr(ctx.dedicationDate)}</span></div>}
+      <div className="flex justify-between"><span className="text-gray-500">Livraison</span><span className="text-white">{deliveryType === "giftbox" ? "Coffret 48h" : "PDF instantané"}</span></div>
+      <div className="border-t border-white/10 pt-2 mt-1 flex justify-between items-center">
+        <span className="text-gray-300 font-semibold">Total</span>
+        <span className="text-yellow-300 font-bold text-base">{formatPrice(finalPrice)}</span>
+      </div>
+    </div>
+  );
+}

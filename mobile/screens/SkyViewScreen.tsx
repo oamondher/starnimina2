@@ -10,6 +10,7 @@ import {
   BackHandler,
 } from "react-native";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
+import { Ionicons } from "@expo/vector-icons";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../App";
 import { COLORS } from "../theme";
@@ -164,12 +165,13 @@ export default function SkyViewScreen({ navigation, route }: Props) {
         onPress={() => navigation.goBack()}
         activeOpacity={0.7}
       >
-        <Text style={styles.backArrow}>{"<-"}</Text>
+        <Ionicons name="arrow-back" size={22} color="#fff" />
       </TouchableOpacity>
 
       {highlightName && (
         <View style={styles.starBanner}>
-          <Text style={styles.starBannerText}>{"*"} {highlightName}</Text>
+          <Ionicons name="star" size={14} color={COLORS.gold} />
+          <Text style={styles.starBannerText}>{highlightName}</Text>
         </View>
       )}
     </View>
@@ -265,6 +267,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(251,191,36,0.3)",
     zIndex: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   starBannerText: {
     color: COLORS.gold,

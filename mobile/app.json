@@ -2,7 +2,7 @@
   "expo": {
     "name": "Star4you",
     "slug": "starnomina",
-    "version": "2.7.0",
+    "version": "2.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "star4you",
@@ -45,7 +45,7 @@
     ],
     "android": {
       "package": "com.star4you.app",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "backgroundColor": "#05070A",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -45,6 +45,10 @@ import {
   proceduralMilkyWayFragmentShader,
   planetVertexShader,
   planetFragmentShader,
+  planetSphereVertexShader,
+  planetSphereFragmentShader,
+  saturnRingVertexShader,
+  saturnRingFragmentShader,
   gridVertexShader,
   gridFragmentShader,
   deepSpaceVertexShader,
@@ -55,6 +59,7 @@ import {
   horizonFragmentShader,
 } from './shaders';
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
+import { buildConstellationArtGroup } from './constellation-art';
 import { DSO_CATALOG, dsoColor, type DSOEntry } from './dso';
 
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
@@ -103,6 +108,19 @@ const toneMappingShader = {
   `,
 };
 
+// ═══════════════════════════════════════════════════════════════
+// SHOOTING STAR (METEOR) STATE
+// ═══════════════════════════════════════════════════════════════
+
+interface MeteorState {
+  mesh: THREE.Mesh;
+  startTime: number;
+  duration: number;
+  startPos: THREE.Vector3;
+  endPos: THREE.Vector3;
+  brightness: number;
+}
+
 export class SkyEngine {
   // ── Core Three.js ──
   private renderer!: THREE.WebGLRenderer;
@@ -125,11 +143,27 @@ export class SkyEngine {
 
   // ── Planets, Moon, Constellations, Grid ──
   private planetPoints: THREE.Points | null = null;
+  private planetGroup: THREE.Group | null = null;
+  private planetMeshes: THREE.Mesh[] = [];
   private moonMesh: THREE.Mesh | null = null;
   private moonLight: THREE.DirectionalLight | null = null;
   private moonTexture: THREE.Texture | null = null;
   private moonDispMap: THREE.Texture | null = null;
   private constellationLines: THREE.LineSegments | null = null;
+  private constellationArtGroup: THREE.Group | null = null;
+  private showConstellationArt: boolean = true;
+  private highlightedConstellation: string | null = null;
+  private artOpacities: Map<string, number> = new Map();
+
+  // ── Mobile touch zoom ──
+  private lastPinchDist: number = 0;
+  private isTouchZooming: boolean = false;
+
+  // ── Shooting Stars (Meteors) ──
+  private meteorGroup: THREE.Group | null = null;
+  private activeMeteors: MeteorState[] = [];
+  private nextMeteorTime: number = 0;
+  private showMeteors: boolean = true;
 
   private gridLines: THREE.LineSegments | null = null;
   private labelOverlay: HTMLDivElement | null = null;
@@ -171,6 +205,7 @@ export class SkyEngine {
   private mouse: THREE.Vector2 = new THREE.Vector2();
   private enablePicking: boolean = false;
   private onStarClickCb: ((index: number, metadata: StarPickData | null) => void) | null = null;
+  private onPlanetClickCb: ((planet: PlanetData) => void) | null = null;
   private starMetadata: StarPickData[] = [];
   private selectedStarIndex: number = -1;
   private isDragging: boolean = false;
@@ -208,11 +243,12 @@ export class SkyEngine {
     this.showConstellations = options.showConstellations ?? true;
     this.showGrid = options.showGrid ?? false;
 
-    this.showPlanets = true;
-    this.showMoon = true;
+    this.showPlanets = options.showPlanets ?? true;
+    this.showMoon = options.showMoon ?? true;
     this.enablePicking = options.enablePicking ?? false;
     this.onStarClickCb = options.onStarClick ?? null;
-    this.raycaster.params.Points = { threshold: 8 };
+    this.onPlanetClickCb = options.onPlanetClick ?? null;
+    this.raycaster.params.Points = { threshold: 15 };
 
     this.init(options);
   }
@@ -263,12 +299,14 @@ export class SkyEngine {
     if (this.showMilkyWay) this.buildMilkyWay();
     if (this.showAtmosphere) this.buildAtmosphere();
     this.buildConstellations();
+    this.buildConstellationArt();
     this.buildDSOs();
     this.buildHorizon();
 
     this.buildGrid();
     this.buildPlanets();
     this.buildMoonDisc();
+    this.buildMeteorSystem();
     this.buildLabelOverlay();
     this.buildPostProcessing(w, h, dpr, options);
 
@@ -283,6 +321,11 @@ export class SkyEngine {
 
     // ── Scroll zoom (changes FOV) ──
     this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: false });
+
+    // ── Mobile touch zoom (pinch) ──
+    this.renderer.domElement.addEventListener('touchstart', this.onTouchStart, { passive: false });
+    this.renderer.domElement.addEventListener('touchmove', this.onTouchMove, { passive: false });
+    this.renderer.domElement.addEventListener('touchend', this.onTouchEnd, { passive: false });
 
     // ── Star picking ──
     if (this.enablePicking) {
@@ -355,9 +398,10 @@ export class SkyEngine {
             uBrightness: { value: 1.6 },
             uContrast: { value: 1.4 },
           },
-          side: THREE.BackSide,
+          side: THREE.FrontSide,
           transparent: true,
           depthWrite: false,
+          blending: THREE.AdditiveBlending,
         });
 
         if (this.milkyWayMesh) {
@@ -379,9 +423,10 @@ export class SkyEngine {
       uniforms: {
         uTime: { value: 0 },
       },
-      side: THREE.BackSide,
+      side: THREE.FrontSide,
       transparent: true,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
 
     this.milkyWayMesh = new THREE.Mesh(geometry, proceduralMaterial);
@@ -427,7 +472,7 @@ export class SkyEngine {
         uAtmosphereHeight: { value: 100000.0 },
         uGroundColor: { value: new THREE.Color(0x060612) },
       },
-      side: THREE.BackSide,
+      side: THREE.FrontSide,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -443,20 +488,38 @@ export class SkyEngine {
 
   private buildDeepSpaceBackground(): void {
     const geometry = new THREE.SphereGeometry(600, 64, 32);
-    geometry.scale(-1, 1, 1); // Render inside
+    geometry.scale(-1, 1, 1); // Render inside — scale flip already makes faces visible from within
 
     const material = new THREE.ShaderMaterial({
       vertexShader: deepSpaceVertexShader,
       fragmentShader: deepSpaceFragmentShader,
       uniforms: {
         uTime: { value: 0 },
+        uGalaxyTex: { value: null },
+        uHasTexture: { value: 0.0 },
       },
-      side: THREE.BackSide,
+      side: THREE.FrontSide,
       depthWrite: false,
     });
 
     this.deepSpaceMesh = new THREE.Mesh(geometry, material);
     this.scene.add(this.deepSpaceMesh);
+
+    // Try loading galaxy panoramic texture
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      '/media/milkyway-panorama.jpg',
+      (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.ClampToEdgeWrapping;
+        const mat = this.deepSpaceMesh!.material as THREE.ShaderMaterial;
+        mat.uniforms.uGalaxyTex.value = texture;
+        mat.uniforms.uHasTexture.value = 1.0;
+      },
+      undefined,
+      () => { /* keep procedural fallback */ }
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -487,6 +550,16 @@ export class SkyEngine {
     this.constellationLines = new THREE.LineSegments(geometry, material);
     this.constellationLines.visible = this.showConstellations;
     this.celestialSphere.add(this.constellationLines);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // CONSTELLATION ART — Dreamy mythological figure overlays
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildConstellationArt(): void {
+    this.constellationArtGroup = buildConstellationArtGroup(497);
+    this.constellationArtGroup.visible = this.showConstellationArt;
+    this.celestialSphere.add(this.constellationArtGroup);
   }
 
 
@@ -633,7 +706,7 @@ export class SkyEngine {
       },
       transparent: true,
       depthWrite: false,
-      side: THREE.BackSide,
+      side: THREE.FrontSide,
     });
 
     this.horizonMesh = new THREE.Mesh(geometry, material);
@@ -642,7 +715,18 @@ export class SkyEngine {
   }
 
   private updatePlanetPositions(): void {
-    // Remove old
+    // Remove old meshes
+    if (this.planetGroup) {
+      this.celestialSphere.remove(this.planetGroup);
+      for (const m of this.planetMeshes) {
+        m.geometry.dispose();
+        if (Array.isArray(m.material)) m.material.forEach(mm => mm.dispose());
+        else (m.material as THREE.Material).dispose();
+      }
+      this.planetMeshes = [];
+      this.planetGroup = null;
+    }
+    // Also clean up legacy point sprite if present
     if (this.planetPoints) {
       this.celestialSphere.remove(this.planetPoints);
       this.planetPoints.geometry.dispose();
@@ -654,47 +738,93 @@ export class SkyEngine {
     const count = this.planetData.length;
     if (count === 0) return;
 
+    this.planetGroup = new THREE.Group();
+    this.planetGroup.visible = this.showPlanets;
+
     const SPHERE_RADIUS = 497;
-    const positions = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
-    const sizes = new Float32Array(count);
+
+    // Planet type map for shader
+    const PLANET_TYPE: Record<string, number> = {
+      Mercury: 0, Venus: 1, Mars: 2, Jupiter: 3, Saturn: 4, Uranus: 5, Neptune: 6,
+    };
+
+    // Secondary colors for richer shading
+    const PLANET_SECONDARY: Record<string, [number, number, number]> = {
+      Mercury: [0.45, 0.42, 0.40],
+      Venus:   [0.95, 0.88, 0.65],
+      Mars:    [0.65, 0.32, 0.18],
+      Jupiter: [0.85, 0.75, 0.55],
+      Saturn:  [0.90, 0.82, 0.60],
+      Uranus:  [0.60, 0.78, 0.82],
+      Neptune: [0.25, 0.35, 0.70],
+    };
+
+    // Compute sun direction for lighting
+    const sun = sunPosition(this.observationTime);
+    const [sx, sy, sz] = raDecToCartesian(sun.ra, sun.dec, 1);
+    const sunDir = new THREE.Vector3(sx, sy, sz).normalize();
 
     for (let i = 0; i < count; i++) {
       const p = this.planetData[i];
       const [x, y, z] = raDecToCartesian(p.ra, p.dec, SPHERE_RADIUS);
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
-      colors[i * 3] = p.color[0];
-      colors[i * 3 + 1] = p.color[1];
-      colors[i * 3 + 2] = p.color[2];
 
-      // Size based on magnitude (planets are bright → large)
+      // Sphere size based on magnitude — brighter = bigger
       const flux = Math.pow(10, -0.4 * (p.mag + 1.5));
-      sizes[i] = Math.max(8, Math.min(30, Math.sqrt(flux) * 100));
+      const radius = Math.max(3, Math.min(16, Math.sqrt(flux) * 40));
+      const segments = radius > 8 ? 48 : 32;
+
+      const geom = new THREE.SphereGeometry(radius, segments, segments);
+      const sec = PLANET_SECONDARY[p.name] ?? [p.color[0] * 0.8, p.color[1] * 0.8, p.color[2] * 0.8];
+      const pType = PLANET_TYPE[p.name] ?? 2;
+
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: planetSphereVertexShader,
+        fragmentShader: planetSphereFragmentShader,
+        uniforms: {
+          uBaseColor: { value: new THREE.Color(p.color[0], p.color[1], p.color[2]) },
+          uSecondColor: { value: new THREE.Color(sec[0], sec[1], sec[2]) },
+          uPlanetType: { value: pType },
+          uSunDir: { value: sunDir },
+          uTime: { value: 0 },
+        },
+      });
+
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(x, y, z);
+      mesh.lookAt(0, 0, 0);
+
+      // Exclude from bloom (layer 1)
+      mesh.layers.set(1);
+
+      this.planetGroup.add(mesh);
+      this.planetMeshes.push(mesh);
+
+      // Saturn gets rings
+      if (p.name === 'Saturn') {
+        const ringGeom = new THREE.RingGeometry(radius * 1.4, radius * 2.4, 64);
+        const ringMat = new THREE.ShaderMaterial({
+          vertexShader: saturnRingVertexShader,
+          fragmentShader: saturnRingFragmentShader,
+          uniforms: {
+            uSunDir: { value: sunDir },
+          },
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(ringGeom, ringMat);
+        ring.position.copy(mesh.position);
+        ring.lookAt(0, 0, 0);
+        // Tilt ring ~26.7° like real Saturn
+        ring.rotateX(Math.PI * 0.5);
+        ring.rotateZ(26.7 * Math.PI / 180);
+        ring.layers.set(1);
+        this.planetGroup.add(ring);
+        this.planetMeshes.push(ring);
+      }
     }
 
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-
-    const material = new THREE.ShaderMaterial({
-      vertexShader: planetVertexShader,
-      fragmentShader: planetFragmentShader,
-      uniforms: {
-        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
-        uFov: { value: this.fov },
-      },
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-
-    this.planetPoints = new THREE.Points(geometry, material);
-    this.planetPoints.visible = this.showPlanets;
-    this.celestialSphere.add(this.planetPoints);
+    this.celestialSphere.add(this.planetGroup);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -730,14 +860,16 @@ export class SkyEngine {
     this.celestialSphere.add(this.moonMesh);
 
     // Directional light pointing at moon (follows sun direction for realistic phase)
-    this.moonLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    this.moonLight = new THREE.DirectionalLight(0xFFFFFF, 1);
     this.moonLight.layers.enable(1);
     this.celestialSphere.add(this.moonLight);
 
-    // Faint ambient so the dark side isn't pure black (earthshine)
-    const ambient = new THREE.AmbientLight(0x111520, 0.15);
-    ambient.layers.enable(1);
-    this.celestialSphere.add(ambient);
+    // Hemisphere light — soft fill so the dark side isn't pure black (like CodePen reference)
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.1);
+    hemiLight.color.setHSL(0.6, 1, 0.6);
+    hemiLight.groundColor.setHSL(0.095, 1, 0.75);
+    hemiLight.layers.enable(1);
+    this.celestialSphere.add(hemiLight);
 
     // Set initial position
     this.updateMoonPosition();
@@ -866,10 +998,36 @@ export class SkyEngine {
       }
     }
 
-    // Constellation labels (only when zoomed out enough)
-    if (this.showConstellations && this.fov > 15) {
+    // Constellation labels — positioned at the center of constellation art
+    if (this.showConstellationArt && this.constellationArtGroup && this.fov > 15) {
+      for (const child of this.constellationArtGroup.children) {
+        const mesh = child as THREE.Mesh;
+        const name = mesh.userData.constellationName as string | undefined;
+        const center = mesh.userData.centerPosition as THREE.Vector3 | undefined;
+        if (!name || !center) continue;
+
+        const scr = project(center);
+        if (scr.behind || scr.x < 0 || scr.x > w || scr.y < 0 || scr.y > h) continue;
+
+        // Label alpha matches art opacity (gaze-proximity based)
+        const id = mesh.userData.constellationId as string;
+        const artAlpha = this.artOpacities.get(id) ?? 0;
+        // Scale label visibility: visible once art is noticeable
+        const labelAlpha = Math.min(1, artAlpha * 5) * 0.85;
+        if (labelAlpha < 0.05) continue;
+
+        const isHighlighted = this.highlightedConstellation === id;
+        const fontSize = isHighlighted ? '13px' : '11px';
+        const fontWeight = isHighlighted ? '500' : '300';
+
+        const lbl = document.createElement('div');
+        lbl.textContent = name;
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 8}px;transform:translateX(-50%);color:rgba(200,215,255,${labelAlpha.toFixed(2)});font-size:${fontSize};font-weight:${fontWeight};letter-spacing:3px;text-transform:uppercase;white-space:nowrap;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-shadow:0 0 12px rgba(100,140,255,0.4),0 0 4px rgba(0,0,0,0.9);transition:opacity 0.3s;`;
+        this.labelOverlay!.appendChild(lbl);
+      }
+    } else if (this.showConstellations && this.fov > 15) {
+      // Fallback: show labels based on constellation lines when art is off
       for (const c of CONSTELLATIONS) {
-        // Use midpoint of first line as label position
         if (c.lines.length === 0) continue;
         const l = c.lines[0];
         const midRa = (l[0] + l[2]) / 2;
@@ -880,7 +1038,7 @@ export class SkyEngine {
 
         const lbl = document.createElement('div');
         lbl.textContent = c.name;
-        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 12}px;transform:translateX(-50%);color:rgba(100,160,255,0.55);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:2px;white-space:nowrap;font-family:monospace;`;
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 12}px;transform:translateX(-50%);color:rgba(200,215,255,0.55);font-size:11px;font-weight:300;letter-spacing:3px;text-transform:uppercase;white-space:nowrap;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-shadow:0 0 12px rgba(100,140,255,0.4),0 0 4px rgba(0,0,0,0.9);`;
         this.labelOverlay!.appendChild(lbl);
       }
     }
@@ -1044,16 +1202,75 @@ export class SkyEngine {
     const siderealRate = (2 * Math.PI) / 86164.1;
     this.celestialSphere.rotation.y = elapsed * siderealRate * 10; // 10× speed for visual effect
 
-    // Update planet FOV uniform
-    if (this.planetPoints && this.planetPoints.visible) {
-      const pMat = this.planetPoints.material as THREE.ShaderMaterial;
-      pMat.uniforms.uFov.value = this.fov;
+    // Update planet uTime for procedural animation
+    if (this.planetGroup && this.planetGroup.visible) {
+      for (const mesh of this.planetMeshes) {
+        const mat = mesh.material as THREE.ShaderMaterial;
+        if (mat.uniforms.uTime) mat.uniforms.uTime.value = elapsed;
+      }
     }
 
     // Update DSO FOV uniform
     if (this.dsoPoints && this.dsoPoints.visible) {
       const dMat = this.dsoPoints.material as THREE.ShaderMaterial;
       dMat.uniforms.uFov.value = this.fov;
+    }
+
+    // Constellation art: gaze-proximity + tap highlight + FOV fade
+    if (this.constellationArtGroup && this.constellationArtGroup.visible) {
+      // FOV-based base visibility: visible at mid-range (20°–80°)
+      let fovFactor = 0;
+      if (this.fov > 15 && this.fov < 90) {
+        const fadeIn  = Math.min(1, (this.fov - 15) / 15);
+        const fadeOut = Math.min(1, (90 - this.fov) / 20);
+        fovFactor = Math.min(fadeIn, fadeOut);
+      }
+
+      // Get camera look direction for gaze proximity
+      const lookDir = new THREE.Vector3();
+      this.camera.getWorldDirection(lookDir);
+      // Transform lookDir into celestial sphere local space
+      const invMatrix = new THREE.Matrix4().copy(this.celestialSphere.matrixWorld).invert();
+      lookDir.transformDirection(invMatrix);
+
+      const LERP_SPEED = 4.0; // ~250ms smooth transition
+
+      for (const child of this.constellationArtGroup.children) {
+        const mesh = child as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshBasicMaterial;
+        const id = mesh.userData.constellationId as string;
+        const center = mesh.userData.centerPosition as THREE.Vector3 | undefined;
+
+        // Compute gaze proximity: how close this constellation is to view center
+        let gazeBoost = 0;
+        if (center) {
+          const centerDir = center.clone().normalize();
+          const dot = lookDir.dot(centerDir);
+          // Smoothstep: starts appearing at ~45° from center, full at ~15°
+          gazeBoost = THREE.MathUtils.smoothstep(dot, 0.7, 0.96);
+        }
+
+        // Compute target opacity
+        let targetOpacity: number;
+        if (this.highlightedConstellation === id) {
+          // Tapped constellation: bright highlight
+          targetOpacity = fovFactor * 0.55;
+        } else if (this.highlightedConstellation !== null) {
+          // Another constellation is highlighted: dim others
+          targetOpacity = fovFactor * gazeBoost * 0.06;
+        } else {
+          // No highlight: gaze-proximity based — subtle ambient + boost near center
+          const ambient = 0.04;  // very subtle always-on
+          const gazeMax = 0.28;  // boosted when looking at it
+          targetOpacity = fovFactor * (ambient + gazeBoost * (gazeMax - ambient));
+        }
+
+        // Smooth lerp towards target
+        const currentOpacity = this.artOpacities.get(id) ?? 0;
+        const newOpacity = currentOpacity + (targetOpacity - currentOpacity) * Math.min(1, dt * LERP_SPEED);
+        this.artOpacities.set(id, newOpacity);
+        mat.opacity = newOpacity;
+      }
     }
 
 
@@ -1071,6 +1288,9 @@ export class SkyEngine {
       this.selectionRing.scale.set(scale, scale, scale);
     }
 
+    // Update shooting stars
+    this.updateMeteors(elapsed, dt);
+
     // Smooth exposure transition (cinematic scene dimming)
     if (this.toneMapPass) {
       const eDiff = this.targetExposure - this.sceneExposure;
@@ -1083,6 +1303,268 @@ export class SkyEngine {
     // Render with post-processing
     this.composer.render();
   };
+
+  // ═══════════════════════════════════════════════════════════════
+  // SHOOTING STARS (METEORS) — Realistic streaks with glowing trail
+  // ═══════════════════════════════════════════════════════════════
+
+  private buildMeteorSystem(): void {
+    this.meteorGroup = new THREE.Group();
+    this.meteorGroup.renderOrder = 100; // On top of everything
+    this.scene.add(this.meteorGroup);
+    // Schedule the first meteor 3–8s from now
+    this.nextMeteorTime = 3 + Math.random() * 5;
+  }
+
+  private spawnMeteor(elapsed: number): void {
+    if (!this.meteorGroup) return;
+
+    // Random start position on the celestial sphere (above horizon)
+    const az = Math.random() * 2 * Math.PI;
+    const alt = 0.2 + Math.random() * 1.1; // ~12° to ~75° altitude
+    const r = 498;
+
+    const startPos = new THREE.Vector3(
+      r * Math.cos(alt) * Math.sin(az),
+      r * Math.sin(alt),
+      r * Math.cos(alt) * Math.cos(az)
+    );
+
+    // Streak direction: mostly downward with some lateral movement
+    const lateralAngle = az + (Math.random() - 0.5) * 0.8;
+    const dropAngle = alt - 0.3 - Math.random() * 0.5; // goes lower
+    const streakLen = 40 + Math.random() * 80; // angular length on sphere
+
+    const endPos = new THREE.Vector3(
+      r * Math.cos(dropAngle) * Math.sin(lateralAngle),
+      r * Math.sin(dropAngle),
+      r * Math.cos(dropAngle) * Math.cos(lateralAngle)
+    );
+
+    // Trail mesh — ribbon geometry with varying width
+    const SEGMENTS = 32;
+    const positions = new Float32Array(SEGMENTS * 2 * 3); // 2 vertices per segment (ribbon)
+    const alphas = new Float32Array(SEGMENTS * 2);
+    const indices: number[] = [];
+
+    // Pre-compute trail positions along the path
+    const tangent = endPos.clone().sub(startPos).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const perp = new THREE.Vector3().crossVectors(tangent, up).normalize();
+    if (perp.lengthSq() < 0.01) perp.set(1, 0, 0);
+
+    for (let i = 0; i < SEGMENTS; i++) {
+      const t = i / (SEGMENTS - 1);
+      const pos = startPos.clone().lerp(endPos, t).normalize().multiplyScalar(r);
+
+      // Width: thick bright head, tapering thin tail
+      const headWidth = 1.8;
+      const tailWidth = 0.15;
+      const width = headWidth * Math.pow(1 - t, 2.5) + tailWidth;
+
+      const offset = perp.clone().multiplyScalar(width);
+      const v0 = pos.clone().add(offset);
+      const v1 = pos.clone().sub(offset);
+
+      const idx = i * 2;
+      positions[idx * 3] = v0.x;
+      positions[idx * 3 + 1] = v0.y;
+      positions[idx * 3 + 2] = v0.z;
+      positions[(idx + 1) * 3] = v1.x;
+      positions[(idx + 1) * 3 + 1] = v1.y;
+      positions[(idx + 1) * 3 + 2] = v1.z;
+
+      // Alpha: 1.0 at head (t=0), fading exponentially along tail
+      const a = Math.pow(1 - t, 3.0);
+      alphas[idx] = a;
+      alphas[idx + 1] = a;
+    }
+
+    // Build triangle strip indices
+    for (let i = 0; i < SEGMENTS - 1; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('alpha', new THREE.BufferAttribute(alphas, 1));
+    geometry.setIndex(indices);
+
+    const brightness = 0.6 + Math.random() * 0.4;
+
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uProgress: { value: 0.0 },
+        uBrightness: { value: brightness },
+      },
+      vertexShader: `
+        attribute float alpha;
+        varying float vAlpha;
+        varying float vSegT;
+        void main() {
+          vAlpha = alpha;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uProgress;
+        uniform float uBrightness;
+        varying float vAlpha;
+        void main() {
+          // Animated reveal: the head moves from start (t=0) to end (t=1)
+          // Only show trail behind the head
+          float headPos = uProgress;
+          
+          // Base alpha from geometry (head=1, tail fades)
+          float a = vAlpha;
+          
+          // Motion: fade in as head passes, fade out after it's gone
+          // Overall life cycle: appear → streak → fade away
+          float fadeIn = smoothstep(0.0, 0.15, uProgress);
+          float fadeOut = smoothstep(0.85, 1.0, uProgress);
+          a *= fadeIn * (1.0 - fadeOut);
+          
+          // Bright white-blue head glow + warm orange-white tail
+          float headGlow = pow(vAlpha, 6.0);
+          vec3 headColor = vec3(1.0, 1.0, 1.0);         // Pure white head
+          vec3 midColor  = vec3(0.8, 0.85, 1.0);         // Blue-white mid
+          vec3 tailColor = vec3(1.0, 0.7, 0.3);          // Warm orange tail
+          
+          float tailT = 1.0 - vAlpha; // 0 at head, 1 at tail
+          vec3 color = mix(headColor, midColor, smoothstep(0.0, 0.3, tailT));
+          color = mix(color, tailColor, smoothstep(0.3, 0.9, tailT));
+          
+          // Add bright core at head
+          float core = headGlow * 2.0;
+          color += vec3(core);
+          
+          a *= uBrightness;
+          
+          if (a < 0.001) discard;
+          gl_FragColor = vec4(color, a);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+
+    // Duration: 0.4–1.2 seconds
+    const duration = 0.4 + Math.random() * 0.8;
+
+    this.activeMeteors.push({
+      mesh,
+      startTime: elapsed,
+      duration,
+      startPos,
+      endPos,
+      brightness,
+    });
+
+    this.meteorGroup.add(mesh);
+  }
+
+  private updateMeteors(elapsed: number, dt: number): void {
+    if (!this.meteorGroup || !this.showMeteors) return;
+
+    // Spawn new meteors on schedule
+    if (elapsed >= this.nextMeteorTime) {
+      this.spawnMeteor(elapsed);
+      // Next meteor: 5–20 seconds (random, occasional)
+      this.nextMeteorTime = elapsed + 5 + Math.random() * 15;
+    }
+
+    // Update active meteors
+    const toRemove: number[] = [];
+    for (let i = 0; i < this.activeMeteors.length; i++) {
+      const m = this.activeMeteors[i];
+      const progress = (elapsed - m.startTime) / m.duration;
+
+      if (progress >= 1.0) {
+        // Remove expired meteor
+        this.meteorGroup.remove(m.mesh);
+        m.mesh.geometry.dispose();
+        (m.mesh.material as THREE.Material).dispose();
+        toRemove.push(i);
+        continue;
+      }
+
+      // Animate the trail: move vertices along the path
+      const mat = m.mesh.material as THREE.ShaderMaterial;
+      mat.uniforms.uProgress.value = progress;
+
+      // Animate position: shift the mesh along the streak path
+      const geo = m.mesh.geometry;
+      const posAttr = geo.getAttribute('position') as THREE.BufferAttribute;
+      const alphaAttr = geo.getAttribute('alpha') as THREE.BufferAttribute;
+
+      const SEGMENTS = posAttr.count / 2;
+      const r = 498;
+
+      // Compute perpendicular for ribbon width
+      const tangent = m.endPos.clone().sub(m.startPos).normalize();
+      const up = new THREE.Vector3(0, 1, 0);
+      const perp = new THREE.Vector3().crossVectors(tangent, up).normalize();
+      if (perp.lengthSq() < 0.01) perp.set(1, 0, 0);
+
+      // Head position along the path
+      const headT = progress;
+      // Trail extends behind the head
+      const trailLength = 0.15 + progress * 0.25; // Grows a bit then shrinks
+
+      for (let s = 0; s < SEGMENTS; s++) {
+        const segT = s / (SEGMENTS - 1);
+        // Map segment to trail position behind head
+        const pathT = headT - (1 - segT) * trailLength;
+
+        if (pathT < 0 || pathT > 1) {
+          // Off-path: hide this segment
+          const idx = s * 2;
+          alphaAttr.setX(idx, 0);
+          alphaAttr.setX(idx + 1, 0);
+          continue;
+        }
+
+        const pos = m.startPos.clone().lerp(m.endPos, pathT).normalize().multiplyScalar(r);
+
+        // Width: thick at head, thin tail
+        const localT = segT; // 0 = tail end, 1 = head
+        const headWidth = 1.6;
+        const tailWidth = 0.1;
+        const width = headWidth * Math.pow(localT, 2.5) + tailWidth;
+
+        const offset = perp.clone().multiplyScalar(width);
+        const v0 = pos.clone().add(offset);
+        const v1 = pos.clone().sub(offset);
+
+        const idx = s * 2;
+        posAttr.setXYZ(idx, v0.x, v0.y, v0.z);
+        posAttr.setXYZ(idx + 1, v1.x, v1.y, v1.z);
+
+        // Alpha: bright at head, fading toward tail
+        const fadeout = progress > 0.7 ? 1 - (progress - 0.7) / 0.3 : 1;
+        const a = Math.pow(localT, 2.0) * fadeout;
+        alphaAttr.setX(idx, a);
+        alphaAttr.setX(idx + 1, a);
+      }
+
+      posAttr.needsUpdate = true;
+      alphaAttr.needsUpdate = true;
+    }
+
+    // Remove expired meteors (reverse order to preserve indices)
+    for (let i = toRemove.length - 1; i >= 0; i--) {
+      this.activeMeteors.splice(toRemove[i], 1);
+    }
+  }
 
   // ═══════════════════════════════════════════════════════════════
   // LOD — Level of Detail based on FOV
@@ -1124,7 +1606,39 @@ export class SkyEngine {
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
-    // Need to account for celestialSphere rotation
+    // Check planet clicks first (they are bigger targets)
+    if (this.planetGroup && this.showPlanets && this.onPlanetClickCb) {
+      // Raycaster needs to see layer 1 for planet meshes
+      const origLayers = this.raycaster.layers.mask;
+      this.raycaster.layers.enable(1);
+      const planetHits = this.raycaster.intersectObjects(this.planetMeshes, false);
+      this.raycaster.layers.mask = origLayers;
+      if (planetHits.length > 0) {
+        // Find which planetData index this mesh corresponds to
+        const hitMesh = planetHits[0].object;
+        // planetMeshes may include Saturn rings, so match by position against planetData
+        let matchIdx = -1;
+        for (let pi = 0; pi < this.planetData.length; pi++) {
+          const pd = this.planetData[pi];
+          const [px, py, pz] = raDecToCartesian(pd.ra, pd.dec, 497);
+          const dist = hitMesh.position.distanceTo(new THREE.Vector3(px, py, pz));
+          if (dist < 1) { matchIdx = pi; break; }
+        }
+        if (matchIdx >= 0) {
+          const planet = this.planetData[matchIdx];
+          // Compute Az/Alt for the planet
+          const altAz = equatorialToHorizontal(
+            planet.ra, planet.dec,
+            this.location.lat, this.location.lon,
+            this.observationTime
+          );
+          this.onPlanetClickCb({ ...planet, altAz } as unknown as PlanetData);
+          return;
+        }
+      }
+    }
+
+    // Then check star clicks
     const intersections = this.raycaster.intersectObject(this.starPoints, false);
     if (intersections.length > 0) {
       const hit = intersections[0];
@@ -1132,8 +1646,67 @@ export class SkyEngine {
       if (idx >= 0) {
         this.setSelectedIndex(idx);
         const meta = this.starMetadata[idx] ?? null;
-        this.onStarClickCb?.(idx, meta);
+        if (meta) {
+          const altAz = equatorialToHorizontal(
+            meta.ra, meta.dec,
+            this.location.lat, this.location.lon,
+            this.observationTime
+          );
+          this.onStarClickCb?.(idx, { ...meta, altAz } as StarPickData);
+        } else {
+          this.onStarClickCb?.(idx, meta);
+        }
       }
+    }
+
+    // Check constellation art clicks (toggle highlight on tap)
+    if (this.showConstellationArt && this.constellationArtGroup) {
+      const artHits = this.raycaster.intersectObjects(this.constellationArtGroup.children, false);
+      if (artHits.length > 0) {
+        const hitId = artHits[0].object.userData.constellationId as string;
+        // Toggle: tap same constellation again to deselect
+        this.highlightedConstellation = (this.highlightedConstellation === hitId) ? null : hitId;
+      } else {
+        // Tapped empty sky — deselect any highlighted constellation
+        this.highlightedConstellation = null;
+      }
+    }
+  };
+
+  // ── Mobile Touch Zoom (Pinch) ──
+
+  private getTouchDist(e: TouchEvent): number {
+    const t0 = e.touches[0];
+    const t1 = e.touches[1];
+    const dx = t1.clientX - t0.clientX;
+    const dy = t1.clientY - t0.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  private onTouchStart = (e: TouchEvent): void => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      this.isTouchZooming = true;
+      this.lastPinchDist = this.getTouchDist(e);
+    }
+  };
+
+  private onTouchMove = (e: TouchEvent): void => {
+    if (e.touches.length === 2 && this.isTouchZooming) {
+      e.preventDefault();
+      const dist = this.getTouchDist(e);
+      if (this.lastPinchDist > 0) {
+        const ratio = this.lastPinchDist / dist; // >1 = pinch in (zoom out), <1 = spread (zoom in)
+        this.targetFov = Math.max(this.minFov, Math.min(this.maxFov, this.targetFov * ratio));
+      }
+      this.lastPinchDist = dist;
+    }
+  };
+
+  private onTouchEnd = (e: TouchEvent): void => {
+    if (e.touches.length < 2) {
+      this.isTouchZooming = false;
+      this.lastPinchDist = 0;
     }
   };
 
@@ -1230,6 +1803,18 @@ export class SkyEngine {
     }
   }
 
+  /** Toggle constellation artwork overlays */
+  setConstellationArt(show: boolean): void {
+    this.showConstellationArt = show;
+    if (this.constellationArtGroup) {
+      this.constellationArtGroup.visible = show;
+    }
+    if (!show) {
+      this.highlightedConstellation = null;
+      this.artOpacities.clear();
+    }
+  }
+
 
 
   /** Toggle equatorial grid */
@@ -1243,6 +1828,9 @@ export class SkyEngine {
   /** Toggle planets */
   setPlanets(show: boolean): void {
     this.showPlanets = show;
+    if (this.planetGroup) {
+      this.planetGroup.visible = show;
+    }
     if (this.planetPoints) {
       this.planetPoints.visible = show;
     }
@@ -1299,6 +1887,16 @@ export class SkyEngine {
   /** Get star count */
   getStarCount(): number {
     return this.catalog?.count ?? 0;
+  }
+
+  /** Get camera look direction as azimuth (0-360°) and altitude (-90 to +90°) */
+  getCameraDirection(): { az: number; alt: number } {
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    // Convert from Three.js coordinates to alt/az
+    const alt = Math.asin(dir.y) * (180 / Math.PI);
+    const az = ((Math.atan2(dir.x, dir.z) * (180 / Math.PI)) + 360) % 360;
+    return { az, alt };
   }
 
   /** Load stars from the API (replaces procedural catalog) */
@@ -1489,6 +2087,16 @@ export class SkyEngine {
     this.disposed = true;
     cancelAnimationFrame(this.animationId);
 
+    // Clean up meteors
+    if (this.meteorGroup) {
+      for (const child of this.meteorGroup.children) {
+        (child as THREE.Mesh).geometry.dispose();
+        ((child as THREE.Mesh).material as THREE.Material).dispose();
+      }
+      this.scene.remove(this.meteorGroup);
+    }
+    this.activeMeteors = [];
+
     // Clean up deep space background
     if (this.deepSpaceMesh) {
       this.scene.remove(this.deepSpaceMesh);
@@ -1499,6 +2107,14 @@ export class SkyEngine {
     // Clean up moon textures
     if (this.moonTexture) this.moonTexture.dispose();
     if (this.moonDispMap) this.moonDispMap.dispose();
+
+    // Clean up planet meshes
+    for (const m of this.planetMeshes) {
+      m.geometry.dispose();
+      if (Array.isArray(m.material)) m.material.forEach(mm => mm.dispose());
+      else (m.material as THREE.Material).dispose();
+    }
+    this.planetMeshes = [];
 
     // Clean up Milky Way texture
     if (this.milkyWayTexture) this.milkyWayTexture.dispose();
@@ -1513,6 +2129,9 @@ export class SkyEngine {
     this.renderer.domElement.removeEventListener('wheel', this.onWheel);
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.removeEventListener('pointerup', this.onPointerUp);
+    this.renderer.domElement.removeEventListener('touchstart', this.onTouchStart);
+    this.renderer.domElement.removeEventListener('touchmove', this.onTouchMove);
+    this.renderer.domElement.removeEventListener('touchend', this.onTouchEnd);
     window.removeEventListener('resize', this.onResize);
 
     this.controls.dispose();

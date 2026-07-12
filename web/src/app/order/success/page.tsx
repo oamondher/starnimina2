@@ -1,9 +1,9 @@
 "use client";
-import { Suspense, useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Check, Download, Telescope, Loader2, AlertCircle, PackageCheck, Share2, Heart, Sparkles, Clock, Building2, Wallet, CreditCard, Banknote } from "lucide-react";
+import { Check, Download, Telescope, Loader2, AlertCircle, PackageCheck, Share2, Heart, Sparkles, Clock, Building2, Wallet, CreditCard, Banknote, Copy, MessageCircle, Bell, Gift } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
 import { useI18n } from "@/lib/i18n";
@@ -21,6 +21,26 @@ function SuccessInner() {
   const [status, setStatus] = useState<PageStatus>("loading");
   const [deliveryType, setDeliveryType] = useState<string>("");
   const [orderPaymentMethod, setOrderPaymentMethod] = useState<string>("");
+  const [copied, setCopied] = useState<string | null>(null);
+
+  // Referral derived deterministically from registration code (no DB needed yet).
+  // Hooks must run on every render — keep them above any early returns.
+  const referralCode = useMemo(() => {
+    if (!code) return "";
+    const tail = code.replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase();
+    return `FRIEND-${tail}`;
+  }, [code]);
+  const shareUrl = "https://starnomina.tn";
+  const referralUrl = `${shareUrl}/order?ref=${referralCode}`;
+  const referralMessage = `✨ J'ai offert une étoile sur Starnomina.tn et c'est magique. Avec mon code ${referralCode} tu as -10 TND sur ta commande — ${referralUrl}`;
+  const waShare = `https://wa.me/?text=${encodeURIComponent(referralMessage)}`;
+  const fbShare = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralUrl)}`;
+
+  const copy = useCallback((text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(label);
+    setTimeout(() => setCopied(null), 1800);
+  }, []);
 
   const checkStatus = useCallback(async () => {
     if (!code) { setStatus("error"); return; }
@@ -92,15 +112,14 @@ function SuccessInner() {
 
   /* ---------- main ---------- */
   const shareText = t("success.shareText");
-  const shareUrl = "https://starnomina.tn";
 
   const handleShare = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({ title: t("success.shareTitle"), text: shareText, url: shareUrl });
+        await navigator.share({ title: t("success.shareTitle"), text: referralMessage, url: referralUrl });
       } catch { /* user cancelled */ }
     } else {
-      navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      copy(referralMessage, "share");
     }
   };
 
@@ -229,18 +248,71 @@ function SuccessInner() {
             </>
           )}
 
-          {/* Viral sharing section */}
+          {/* Viral sharing + referral section */}
           {(status === "paid" || status === "cod" || status === "pending_manual") && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}
-              className="glass-panel rounded-3xl p-6 mb-8 border-[var(--gold-start)]/15">
-              <Sparkles className="w-6 h-6 text-[var(--gold-mid)] mx-auto mb-2" />
-              <p className="text-white font-semibold mb-1">{t("success.shareHeadline")}</p>
-              <p className="text-gray-400 text-sm mb-4">{t("success.shareSub")}</p>
-              <button onClick={handleShare}
-                className="btn-luxury-outline px-6 py-2.5 text-sm">
-                <Share2 className="w-4 h-4" /> {t("success.shareBtn")}
+              className="glass-panel rounded-3xl p-6 mb-6 border-[var(--gold-start)]/15 text-left">
+              <div className="flex items-center gap-2 mb-3">
+                <Gift className="w-5 h-5 text-[var(--gold-mid)]" />
+                <p className="text-white font-semibold text-base">Offrez 10 TND à un proche — recevez 10 TND</p>
+              </div>
+              <p className="text-gray-400 text-sm mb-4">
+                Partagez votre code de parrainage. À la 1ère commande de votre filleul, vous recevez tous les deux <strong className="text-yellow-300">10 TND de crédit</strong>.
+              </p>
+
+              {/* Referral code chip */}
+              <button
+                type="button"
+                onClick={() => copy(referralCode, "code")}
+                className="w-full flex items-center justify-between gap-3 bg-black/40 border border-yellow-400/30 rounded-xl px-4 py-3 mb-4 hover:border-yellow-400/60 transition-colors group"
+              >
+                <div className="flex flex-col items-start min-w-0">
+                  <span className="text-[10px] uppercase tracking-widest text-gray-500">Votre code</span>
+                  <span className="font-mono text-lg font-bold text-yellow-300 truncate max-w-full">{referralCode}</span>
+                </div>
+                <span className="flex items-center gap-1.5 text-xs text-gray-400 group-hover:text-yellow-300 transition-colors">
+                  {copied === "code" ? <><Check className="w-3.5 h-3.5 text-emerald-400" /> Copié !</> : <><Copy className="w-3.5 h-3.5" /> Copier</>}
+                </span>
               </button>
+
+              {/* Share buttons */}
+              <div className="grid grid-cols-3 gap-2">
+                <a href={waShare} target="_blank" rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-1 bg-[#25D366]/10 border border-[#25D366]/30 hover:bg-[#25D366]/20 rounded-xl py-3 transition-colors">
+                  <MessageCircle className="w-5 h-5 text-[#25D366]" />
+                  <span className="text-[11px] text-[#25D366] font-semibold">WhatsApp</span>
+                </a>
+                <a href={fbShare} target="_blank" rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-1 bg-[#1877F2]/10 border border-[#1877F2]/30 hover:bg-[#1877F2]/20 rounded-xl py-3 transition-colors">
+                  <Share2 className="w-5 h-5 text-[#1877F2]" />
+                  <span className="text-[11px] text-[#1877F2] font-semibold">Facebook</span>
+                </a>
+                <button onClick={handleShare}
+                  className="flex flex-col items-center gap-1 bg-yellow-400/10 border border-yellow-400/30 hover:bg-yellow-400/20 rounded-xl py-3 transition-colors">
+                  <Share2 className="w-5 h-5 text-yellow-400" />
+                  <span className="text-[11px] text-yellow-300 font-semibold">Plus…</span>
+                </button>
+              </div>
             </motion.div>
+          )}
+
+          {/* WhatsApp dedication-day reminder opt-in */}
+          {(status === "paid" || status === "cod" || status === "pending_manual") && (
+            <motion.a
+              href={`https://wa.me/21654059246?text=${encodeURIComponent(`Bonjour Starnomina, je souhaite recevoir un rappel WhatsApp avant la date de dédicace de ma commande ${code}.`)}`}
+              target="_blank" rel="noopener noreferrer"
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }}
+              className="flex items-center gap-3 bg-gradient-to-r from-[#25D366]/10 to-emerald-500/5 border border-[#25D366]/30 rounded-2xl px-5 py-4 mb-6 hover:border-[#25D366]/60 transition-colors text-left"
+            >
+              <div className="w-10 h-10 rounded-full bg-[#25D366]/15 flex items-center justify-center flex-shrink-0">
+                <Bell className="w-5 h-5 text-[#25D366]" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-white">Rappel WhatsApp avant le jour J</p>
+                <p className="text-xs text-gray-400">N'oubliez plus jamais d'offrir le cadeau au bon moment</p>
+              </div>
+              <span className="text-xs text-[#25D366] font-semibold">Activer →</span>
+            </motion.a>
           )}
 
           <div className="flex flex-col gap-3">

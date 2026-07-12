@@ -233,6 +233,10 @@ export interface PlanetData {
   angularDiam: number;  // arcseconds
   color: [number, number, number];
   symbol: string;
+  distAU: number;       // distance from Earth in AU
+  radiusKm: number;     // equatorial radius in km
+  phase: number;        // illuminated fraction 0-1
+  description: string;  // short description
 }
 
 // Orbital elements for planets at J2000.0 + rates per century
@@ -265,6 +269,18 @@ const PLANET_COLORS: Record<string, [number, number, number]> = {
 
 const PLANET_SYMBOLS: Record<string, string> = {
   Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄",
+};
+
+const PLANET_RADII_KM: Record<string, number> = {
+  Mercury: 2440, Venus: 6052, Mars: 3390, Jupiter: 69911, Saturn: 58232,
+};
+
+const PLANET_DESCRIPTIONS: Record<string, string> = {
+  Mercury: "Mercury is the smallest planet in the Solar System and the closest to the Sun. Its orbital period around the Sun of 87.97 Earth days is the shortest of all the planets.",
+  Venus: "Venus is the second planet from the Sun. It is sometimes called Earth's 'sister planet' because of their similar size and mass. Venus has a thick, toxic atmosphere filled with carbon dioxide.",
+  Mars: "Mars is the fourth planet from the Sun and the second-smallest planet in the Solar System. Mars carries the name of the Roman god of war and is often called the 'Red Planet'.",
+  Jupiter: "Jupiter is the fifth planet from the Sun and the largest in the Solar System. It is a gas giant with a mass nearly 2.5 times that of all the other planets combined.",
+  Saturn: "Saturn is the sixth planet from the Sun and the second-largest in the Solar System, after Jupiter. It is best known for its prominent ring system made up of ice and rock particles.",
 };
 
 /** Solve Kepler's equation M = E - e*sin(E) by Newton-Raphson */
@@ -367,6 +383,9 @@ export function planetPositions(date: Date): PlanetData[] {
     };
     const angDiam = 2 * (radiiAU[name] ?? 1e-5) / geocDist * 206265;
 
+    // Phase (illuminated fraction) from phase angle
+    const illuminatedFraction = (1 + Math.cos(phaseAngle)) / 2;
+
     planets.push({
       name,
       ra,
@@ -375,6 +394,10 @@ export function planetPositions(date: Date): PlanetData[] {
       angularDiam: angDiam,
       color: PLANET_COLORS[name] ?? [1, 1, 1],
       symbol: PLANET_SYMBOLS[name] ?? "●",
+      distAU: Math.round(geocDist * 100) / 100,
+      radiusKm: PLANET_RADII_KM[name] ?? 0,
+      phase: Math.round(illuminatedFraction * 100),
+      description: PLANET_DESCRIPTIONS[name] ?? "",
     });
   }
 

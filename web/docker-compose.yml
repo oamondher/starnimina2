@@ -19,6 +19,8 @@ services:
     volumes:
       # Persist SQLite database outside the container
       - starnomina-data:/app/data
+      # Bind-mount public assets so images are always up to date
+      - ./public:/app/public:ro
     networks:
       - starnomina-net
     healthcheck:

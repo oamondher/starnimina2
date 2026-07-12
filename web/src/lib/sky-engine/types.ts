@@ -30,6 +30,7 @@ export interface StarPickData {
   isBinary: boolean;
   hipId: number | null;
   isAvailable?: boolean;
+  altAz?: { alt: number; az: number };
 }
 
 export interface SkyEngineOptions {
@@ -41,6 +42,8 @@ export interface SkyEngineOptions {
   showMilkyWay?: boolean;
   showGrid?: boolean;
   showConstellations?: boolean;
+  showPlanets?: boolean;
+  showMoon?: boolean;
   bloomStrength?: number;
   bloomRadius?: number;
   bloomThreshold?: number;
@@ -51,6 +54,8 @@ export interface SkyEngineOptions {
   enablePicking?: boolean;
   /** Callback when a star is clicked */
   onStarClick?: (index: number, metadata: StarPickData | null) => void;
+  /** Callback when a planet is clicked */
+  onPlanetClick?: (planet: unknown) => void;
 }
 
 export interface CelestialCoords {

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/admin/capsules", label: "Capsules", icon: Star },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -18,14 +19,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Check auth on mount
+  // Check auth once on mount (not on every navigation — avoids Nginx 429 rate limit)
   useEffect(() => {
     if (pathname === "/admin/login") {
       setAuthed(false);
       return;
     }
     fetch("/api/admin/auth")
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then(d => {
         if (!d.authenticated) {
           router.replace("/admin/login");
@@ -34,7 +38,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }
       })
       .catch(() => router.replace("/admin/login"));
-  }, [pathname, router]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Login page — no layout
   if (pathname === "/admin/login") return <>{children}</>;

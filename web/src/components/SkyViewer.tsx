@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { X, MapPin, Compass, Sparkles, ExternalLink, Search, Play, Pause, FastForward, SkipForward, Clock } from "lucide-react";
+import { X, MapPin, Compass, Sparkles, ExternalLink, Search, Play, Pause, FastForward, SkipForward, Clock, RotateCw, Cloud, Milestone, Grid3X3, Globe, Moon, Telescope, Mountain, ImageIcon, Layers, Crosshair, ChevronUp, Settings2, Home, ZoomIn } from "lucide-react";
+import Link from "next/link";
 import type { SkyEngine } from "@/lib/sky-engine/SkyEngine";
 import type { ObserverLocation, StarPickData } from "@/lib/sky-engine/types";
 import { NAMED_STARS, DSO_CATALOG, type NamedStar, type DSOEntry } from "@/lib/sky-engine";
@@ -13,6 +14,15 @@ interface SkyViewerProps {
   showControls?: boolean;
   defaultPanelOpen?: boolean;
   className?: string;
+  /** When set, clicking a star calls this callback (order mode) instead of showing the info modal */
+  onStarSelect?: (star: StarPickData) => void;
+  /** Override the star info modal for a specific star (matched by id or hipId) with a client-registered name. */
+  customStar?: {
+    id?: string;
+    hipId?: number | null;
+    name: string;
+    dedicatedTo?: string | null;
+  };
 }
 
 const PRESET_LOCATIONS: { name: string; lat: number; lon: number }[] = [
@@ -76,26 +86,44 @@ export default function SkyViewer({
   showControls = true,
   defaultPanelOpen = true,
   className = "",
+  onStarSelect,
+  customStar,
 }: SkyViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<SkyEngine | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [fov, setFov] = useState(60);
   const [starCount, setStarCount] = useState(0);
-  const [showAtmosphere, setShowAtmosphere] = useState(true);
+  const [showAtmosphere, setShowAtmosphere] = useState(false);
   const [showMilkyWay, setShowMilkyWay] = useState(true);
-  const [showConstellationLines, setShowConstellationLines] = useState(true);
+  const [showConstellationLines, setShowConstellationLines] = useState(false);
+  const [showConstellationArt, setShowConstellationArt] = useState(true);
 
   const [showGrid, setShowGrid] = useState(false);
-  const [showPlanets, setShowPlanets] = useState(true);
-  const [showMoonDisc, setShowMoonDisc] = useState(true);
+  const [showPlanets, setShowPlanets] = useState(false);
+  const [showMoonDisc, setShowMoonDisc] = useState(false);
   const [showDSOs, setShowDSOs] = useState(true);
   const [showHorizon, setShowHorizon] = useState(false);
   const [autoRotate, setAutoRotateState] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(0);
-  const [showPanel, setShowPanel] = useState(defaultPanelOpen);
+  const [showPanel, setShowPanel] = useState(false);
+  const [showZoomHint, setShowZoomHint] = useState(false);
+  const [cameraAz, setCameraAz] = useState(0);
+  const [cameraAlt, setCameraAlt] = useState(0);
   const [selectedStar, setSelectedStar] = useState<StarPickData | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+
+  // Keep a ref so the engine callback never captures a stale onStarSelect
+  const onStarSelectRef = useRef(onStarSelect);
+  onStarSelectRef.current = onStarSelect;
+
+  // ── Planet info modal ──
+  const [selectedPlanet, setSelectedPlanet] = useState<{
+    name: string; ra: number; dec: number; mag: number; symbol: string;
+    distAU: number; radiusKm: number; phase: number; description: string;
+    angularDiam: number; altAz?: { alt: number; az: number };
+  } | null>(null);
+  const [planetModalOpen, setPlanetModalOpen] = useState(false);
 
   // ── Time controls ──
   const [timeSpeed, setTimeSpeedState] = useState(0);
@@ -178,19 +206,31 @@ export default function SkyViewer({
         limitingMagnitude: 7.0,
         location: { lat: loc.lat, lon: loc.lon },
         time: time ?? new Date(),
-        showAtmosphere: true,
+        showAtmosphere: false,
         showMilkyWay: true,
-        showConstellations: true,
+        showConstellations: false,
         showGrid: false,
+        showPlanets: false,
+        showMoon: false,
         bloomStrength: 1.4,
         bloomRadius: 0.65,
         bloomThreshold: 0.2,
         enablePicking: true,
         onStarClick: (_index: number, meta: StarPickData | null) => {
           if (meta) {
-            setSelectedStar(meta);
-            setModalOpen(true);
+            if (onStarSelectRef.current) {
+              // Order mode: call selection callback
+              onStarSelectRef.current(meta);
+            } else {
+              // Viewer mode: show info modal
+              setSelectedStar(meta);
+              setModalOpen(true);
+            }
           }
+        },
+        onPlanetClick: (planet: unknown) => {
+          setSelectedPlanet(planet as typeof selectedPlanet);
+          setPlanetModalOpen(true);
         },
       });
 
@@ -223,15 +263,27 @@ export default function SkyViewer({
   // Sync FOV and time display with engine
   useEffect(() => {
     if (!loaded) return;
+
+    // Show zoom hint once after 4 seconds
+    const hintTimer = setTimeout(() => setShowZoomHint(true), 4000);
+    const dismissTimer = setTimeout(() => setShowZoomHint(false), 10000);
+
     const interval = setInterval(() => {
       if (engineRef.current) {
         setFov(Math.round(engineRef.current.getFov()));
+        const dir = engineRef.current.getCameraDirection();
+        setCameraAz(Math.round(dir.az));
+        setCameraAlt(Math.round(dir.alt));
         if (engineRef.current.getRealTimeMode()) {
           setCurrentTime(engineRef.current.getTime());
         }
       }
     }, 200);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(hintTimer);
+      clearTimeout(dismissTimer);
+    };
   }, [loaded]);
 
   // Listen for sky-navigate events (from embed page / WebView postMessage)
@@ -273,6 +325,13 @@ export default function SkyViewer({
   const handleConstellationToggle = useCallback(() => {
     setShowConstellationLines((v) => {
       engineRef.current?.setConstellations(!v);
+      return !v;
+    });
+  }, []);
+
+  const handleConstellationArtToggle = useCallback(() => {
+    setShowConstellationArt((v) => {
+      engineRef.current?.setConstellationArt(!v);
       return !v;
     });
   }, []);
@@ -364,8 +423,43 @@ export default function SkyViewer({
         </div>
       )}
 
+      {/* Zoom hint — appears once after 4s, auto-dismisses */}
+      {showZoomHint && (
+        <div
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-95 duration-700"
+          style={{ animation: 'fadeInOut 6s ease-in-out forwards' }}
+        >
+          <div className="flex flex-col items-center gap-3 bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl px-6 py-5 shadow-2xl">
+            <div className="flex items-center gap-2">
+              <ZoomIn className="w-5 h-5 text-amber-400 animate-pulse" />
+              <span className="text-white/90 text-sm font-medium tracking-wide">Zoomez pour explorer</span>
+            </div>
+            <p className="text-white/50 text-xs text-center max-w-[200px] leading-relaxed">
+              Utilisez la molette ou le pincement pour découvrir les étoiles de plus près
+            </p>
+          </div>
+        </div>
+      )}
+
+      <style jsx>{`
+        @keyframes fadeInOut {
+          0% { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+          12% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+          75% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+          100% { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+        }
+      `}</style>
+
       {/* ════ Star Info Modal ════ */}
-      {modalOpen && selectedStar && (
+      {modalOpen && selectedStar && (() => {
+        const isCustom = !!customStar && (
+          (customStar.id != null && selectedStar.id === customStar.id) ||
+          (customStar.hipId != null && selectedStar.hipId === customStar.hipId)
+        );
+        const displayName = isCustom
+          ? customStar!.name
+          : (selectedStar.properName || `HIP ${selectedStar.hipId || "—"}`);
+        return (
         <>
           {/* Backdrop */}
           <div
@@ -375,7 +469,7 @@ export default function SkyViewer({
           {/* Modal card */}
           <div className="absolute inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
             <div
-              className="pointer-events-auto w-full max-w-sm bg-gradient-to-b from-[#0c0c24] to-[#060612] border border-amber-400/20 rounded-2xl shadow-[0_0_60px_rgba(251,191,36,0.1)] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+              className="pointer-events-auto w-full max-w-md bg-gradient-to-b from-[#0c0c24] to-[#060612] border border-amber-400/20 rounded-2xl shadow-[0_0_60px_rgba(251,191,36,0.1)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header glow */}
@@ -387,9 +481,19 @@ export default function SkyViewer({
                       <Sparkles className="w-5 h-5 text-amber-400" />
                     </div>
                     <div>
-                      <h3 className="font-playfair text-lg font-bold text-white">
-                        {selectedStar.properName || `HIP ${selectedStar.hipId || "—"}`}
+                      <h3 className={cn(
+                        "font-playfair text-lg font-bold",
+                        isCustom
+                          ? "italic bg-gradient-to-r from-[#CFAE5D] via-[#F5E6A8] to-[#CFAE5D] bg-clip-text text-transparent"
+                          : "text-white"
+                      )}>
+                        {displayName}
                       </h3>
+                      {isCustom && customStar!.dedicatedTo && (
+                        <p className="text-[10px] text-amber-400/80 mt-0.5">
+                          Dedicated to <span className="text-white font-semibold">{customStar!.dedicatedTo}</span>
+                        </p>
+                      )}
                       {selectedStar.constellation && (
                         <p className="text-xs text-amber-400/70">
                           {CONSTELLATIONS[selectedStar.constellation] || selectedStar.constellation}
@@ -414,15 +518,17 @@ export default function SkyViewer({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-white/5 rounded-lg p-2.5">
-                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Right Ascension</p>
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">RA / Dec</p>
                     <p className="text-sm font-mono text-white">{raToHMS(selectedStar.ra)}</p>
-                    <p className="text-[10px] text-gray-600 font-mono">{selectedStar.ra.toFixed(6)}h</p>
+                    <p className="text-xs font-mono text-white/60">{decToDMS(selectedStar.dec)}</p>
                   </div>
-                  <div className="bg-white/5 rounded-lg p-2.5">
-                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Declination</p>
-                    <p className="text-sm font-mono text-white">{decToDMS(selectedStar.dec)}</p>
-                    <p className="text-[10px] text-gray-600 font-mono">{selectedStar.dec.toFixed(6)}°</p>
-                  </div>
+                  {selectedStar.altAz && (
+                    <div className="bg-white/5 rounded-lg p-2.5">
+                      <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Az / Alt</p>
+                      <p className="text-sm font-mono text-white">{selectedStar.altAz.az.toFixed(1)}°</p>
+                      <p className="text-xs font-mono text-white/60">{selectedStar.altAz.alt > 0 ? '+' : ''}{selectedStar.altAz.alt.toFixed(1)}°</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -432,46 +538,75 @@ export default function SkyViewer({
                   <MapPin className="w-3.5 h-3.5 text-amber-400/60" />
                   <span className="text-[10px] uppercase tracking-widest text-amber-400/60 font-semibold">Properties</span>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Magnitude</span>
-                    <span className="text-white font-mono">{selectedStar.mag.toFixed(2)}</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Magnitude</p>
+                    <p className="text-sm font-mono text-white">{selectedStar.mag.toFixed(2)}</p>
                   </div>
                   {selectedStar.spect && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">Spectral Type</span>
-                      <span className="text-white font-mono">{selectedStar.spect}</span>
+                    <div className="bg-white/5 rounded-lg p-2.5">
+                      <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Spectral Type</p>
+                      <p className="text-sm font-mono text-white">{selectedStar.spect}</p>
                     </div>
                   )}
                   {selectedStar.dist && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">Distance</span>
-                      <span className="text-white font-mono">{selectedStar.dist.toFixed(1)} pc</span>
+                    <div className="bg-white/5 rounded-lg p-2.5">
+                      <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Distance</p>
+                      <p className="text-sm font-mono text-white">{(selectedStar.dist * 3.2616).toFixed(1)} ly</p>
+                      <p className="text-[10px] text-gray-600 font-mono">{selectedStar.dist.toFixed(1)} pc</p>
                     </div>
                   )}
                   {selectedStar.hipId && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">HIP ID</span>
-                      <span className="text-white font-mono">{selectedStar.hipId}</span>
+                    <div className="bg-white/5 rounded-lg p-2.5">
+                      <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">HIP ID</p>
+                      <p className="text-sm font-mono text-white">{selectedStar.hipId}</p>
                     </div>
                   )}
+                </div>
+                <div className="mt-2 space-y-1.5">
                   {selectedStar.isBinary && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">Type</span>
                       <span className="text-amber-400 text-xs">Binary Star System ✦</span>
                     </div>
                   )}
+                  {selectedStar.constellation && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Constellation</span>
+                      <span className="text-white text-xs">{CONSTELLATIONS[selectedStar.constellation] || selectedStar.constellation}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Availability</span>
-                    <span className={cn("text-xs", selectedStar.isAvailable !== false ? "text-green-400" : "text-red-400")}>
-                      {selectedStar.isAvailable !== false ? "● Available" : "● Named"}
+                    <span className={cn(
+                      "text-xs",
+                      isCustom ? "text-amber-400" :
+                        (selectedStar.isAvailable !== false ? "text-green-400" : "text-red-400")
+                    )}>
+                      {isCustom
+                        ? "✮ Registered"
+                        : (selectedStar.isAvailable !== false ? "● Available" : "● Named")}
                     </span>
                   </div>
                 </div>
               </div>
 
+              {/* Wikipedia + links */}
+              {!isCustom && selectedStar.properName && (
+                <div className="px-5 py-2 border-t border-white/5">
+                  <a
+                    href={`https://en.wikipedia.org/wiki/${selectedStar.properName}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] text-amber-400/70 hover:text-amber-400 transition-colors"
+                  >
+                    More on Wikipedia <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              )}
+
               {/* CTA */}
-              {selectedStar.isAvailable !== false && (
+              {!isCustom && selectedStar.isAvailable !== false && (
                 <div className="px-5 py-4 border-t border-white/5">
                   <a
                     href={`/order?package=standard&starId=${selectedStar.id}`}
@@ -480,6 +615,106 @@ export default function SkyViewer({
                     <Sparkles className="w-4 h-4" />
                     Name This Star
                     <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+        );
+      })()}
+
+      {/* ════ Planet Info Modal ════ */}
+      {planetModalOpen && selectedPlanet && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 z-40 bg-black/50 backdrop-blur-sm"
+            onClick={() => setPlanetModalOpen(false)}
+          />
+          {/* Modal card */}
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+            <div
+              className="pointer-events-auto w-full max-w-md bg-gradient-to-b from-[#0c0c24] to-[#060612] border border-blue-400/20 rounded-2xl shadow-[0_0_60px_rgba(100,160,255,0.1)] overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[85vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="relative px-5 pt-5 pb-3">
+                <div className="absolute inset-0 bg-gradient-to-b from-blue-400/5 to-transparent" />
+                <div className="relative flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400/20 to-orange-400/20 border border-amber-400/30 flex items-center justify-center text-2xl">
+                      {selectedPlanet.symbol}
+                    </div>
+                    <div>
+                      <h3 className="font-playfair text-xl font-bold text-white">{selectedPlanet.name}</h3>
+                      <p className="text-xs text-blue-400/70">Planet</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setPlanetModalOpen(false)}
+                    className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Key Stats Grid */}
+              <div className="px-5 py-3 border-t border-white/5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Magnitude</p>
+                    <p className="text-sm font-mono text-white">{selectedPlanet.mag.toFixed(2)}</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Distance</p>
+                    <p className="text-sm font-mono text-white">{selectedPlanet.distAU} AU</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Radius</p>
+                    <p className="text-sm font-mono text-white">{selectedPlanet.radiusKm.toLocaleString()} km</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Phase</p>
+                    <p className="text-sm font-mono text-white">{selectedPlanet.phase}%</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Coordinates */}
+              <div className="px-5 py-3 border-t border-white/5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Compass className="w-3.5 h-3.5 text-blue-400/60" />
+                  <span className="text-[10px] uppercase tracking-widest text-blue-400/60 font-semibold">Coordinates</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-white/5 rounded-lg p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">RA / Dec</p>
+                    <p className="text-xs font-mono text-white">{raToHMS(selectedPlanet.ra)}</p>
+                    <p className="text-xs font-mono text-white/60">{decToDMS(selectedPlanet.dec)}</p>
+                  </div>
+                  {selectedPlanet.altAz && (
+                    <div className="bg-white/5 rounded-lg p-2.5">
+                      <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Az / Alt</p>
+                      <p className="text-xs font-mono text-white">{selectedPlanet.altAz.az.toFixed(1)}°</p>
+                      <p className="text-xs font-mono text-white/60">{selectedPlanet.altAz.alt > 0 ? '+' : ''}{selectedPlanet.altAz.alt.toFixed(1)}°</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Description */}
+              {selectedPlanet.description && (
+                <div className="px-5 py-3 border-t border-white/5">
+                  <p className="text-xs text-white/60 leading-relaxed">{selectedPlanet.description}</p>
+                  <a
+                    href={`https://en.wikipedia.org/wiki/${selectedPlanet.name}_(planet)`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 mt-2 text-[11px] text-blue-400/70 hover:text-blue-400 transition-colors"
+                  >
+                    More on Wikipedia <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               )}
@@ -516,7 +751,7 @@ export default function SkyViewer({
                   >
                     <X className="w-4 h-4" />
                   </button>
-                )}item.type === 'dso' ? '\uD83C\uDF0C' : 
+                )}
               </div>
 
               {/* Search dropdown */}
@@ -530,15 +765,15 @@ export default function SkyViewer({
                       className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-amber-400/10 transition-colors text-left border-b border-white/5 last:border-b-0"
                     >
                       <span className="text-lg flex-shrink-0">
-                        {item.type === 'planet' ? '\uD83E\uDE90' : item.type === 'moon' ? '\uD83C\uDF19' : '\u2B50'}
+                        {item.type === 'planet' ? '\uD83E\uDE90' : item.type === 'moon' ? '\uD83C\uDF19' : item.type === 'dso' ? '\uD83C\uDF0C' : '\u2B50'}
                       </span>
                       <div className="flex-1 min-w-0">
                         <p className="text-white text-sm font-medium truncate">{item.name}</p>
                         <p className="text-white/40 text-[10px] font-mono">
-                          Mag {item.mag.toFixed(2)} \u00B7 RA {item.ra.toFixed(2)}h \u00B7 Dec {item.dec >= 0 ? '+' : ''}{item.dec.toFixed(1)}\u00B0
+                          Mag {item.mag.toFixed(2)} · RA {item.ra.toFixed(2)}h · Dec {item.dec >= 0 ? '+' : ''}{item.dec.toFixed(1)}°
                         </p>
                       </div>
-                      <span className="text-amber-400/50 text-xs">\u2192</span>
+                      <span className="text-amber-400/50 text-xs">→</span>
                     </button>
                   ))}
                 </div>
@@ -548,149 +783,135 @@ export default function SkyViewer({
               {searchOpen && searchQuery.length > 0 && searchResults.length === 0 && (
                 <div className="absolute top-full mt-1 w-full bg-black/85 backdrop-blur-lg border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
                   <div className="px-4 py-3 text-center text-white/40 text-sm">
-                    No stars found for \u201C{searchQuery}\u201D
+                    No stars found for &ldquo;{searchQuery}&rdquo;
                   </div>
                 </div>
               )}
             </div>
           </div>
-          {/* Toggle Panel Button */}
-          <button
-            onClick={() => setShowPanel((v) => !v)}
-            className="absolute top-4 right-4 z-20 bg-black/50 backdrop-blur-sm border border-white/10 rounded-lg p-2 hover:bg-white/10 transition-colors"
-            title={showPanel ? "Hide controls" : "Show controls"}
-          >
-            <svg className="w-5 h-5 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {showPanel ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              )}
-            </svg>
-          </button>
 
-          {/* Control Panel */}
-          {showPanel && (
-            <div className="absolute top-4 left-4 z-20 bg-black/60 backdrop-blur-md border border-white/10 rounded-xl p-4 min-w-[220px] space-y-4">
-              {/* FOV / Zoom */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-widest text-amber-400/80">Field of View</span>
-                  <span className="text-xs text-white/70 tabular-nums">{fov}°</span>
-                </div>
-                <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-amber-400/60 to-amber-400 rounded-full transition-all"
-                    style={{ width: `${((120 - fov) / 115) * 100}%` }}
-                  />
-                </div>
-                <p className="text-[9px] text-white/40 mt-1">Scroll to zoom</p>
+          {/* ════ Top-right: Compass + FOV + Star count ════ */}
+          <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
+            {/* Compass mini-map */}
+            <div className="bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl p-3 shadow-lg">
+              <div className="relative w-16 h-16">
+                {/* Compass ring */}
+                <svg viewBox="0 0 64 64" className="w-full h-full">
+                  <circle cx="32" cy="32" r="30" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+                  <circle cx="32" cy="32" r="22" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
+                  {/* Cardinal directions */}
+                  <text x="32" y="8" textAnchor="middle" fill="rgba(251,191,36,0.8)" fontSize="7" fontWeight="bold" fontFamily="monospace">N</text>
+                  <text x="32" y="61" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">S</text>
+                  <text x="5" y="34" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">W</text>
+                  <text x="59" y="34" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">E</text>
+                  {/* Compass needle (rotates with azimuth) */}
+                  <g transform={`rotate(${cameraAz}, 32, 32)`}>
+                    {/* North pointer (amber) */}
+                    <polygon points="32,13 29,28 35,28" fill="rgba(251,191,36,0.7)" />
+                    {/* South pointer (dim) */}
+                    <polygon points="32,51 29,36 35,36" fill="rgba(255,255,255,0.15)" />
+                  </g>
+                  {/* Center dot */}
+                  <circle cx="32" cy="32" r="2" fill="rgba(251,191,36,0.5)" />
+                </svg>
               </div>
-
-              {/* Location selector */}
-              <div>
-                <span className="text-[10px] uppercase tracking-widest text-amber-400/80 block mb-1.5">Location</span>
-                <select
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white/80 outline-none focus:border-amber-400/40 cursor-pointer"
-                  value={selectedLocation}
-                  onChange={(e) => handleLocationChange(Number(e.target.value))}
-                >
-                  {PRESET_LOCATIONS.map((loc, i) => (
-                    <option key={i} value={i} className="bg-[#0a0a1a] text-white">
-                      {loc.name}
-                    </option>
-                  ))}
-                </select>
+              {/* Az / Alt readout */}
+              <div className="mt-1.5 text-center space-y-0.5">
+                <p className="text-[9px] font-mono text-white/60 tabular-nums">
+                  Az {cameraAz}° · Alt {cameraAlt > 0 ? '+' : ''}{cameraAlt}°
+                </p>
               </div>
-
-              {/* Toggles */}
-              <div className="space-y-2">
-                <ToggleSwitch label="Auto-Rotate" checked={autoRotate} onChange={handleAutoRotateToggle} />
-                <ToggleSwitch label="Atmosphere" checked={showAtmosphere} onChange={handleAtmosphereToggle} />
-                <ToggleSwitch label="Milky Way" checked={showMilkyWay} onChange={handleMilkyWayToggle} />
-                <ToggleSwitch label="Constellations" checked={showConstellationLines} onChange={handleConstellationToggle} />
-                <ToggleSwitch label="Deep Sky Objects" checked={showDSOs} onChange={handleDSOToggle} />
-                <ToggleSwitch label="Horizon" checked={showHorizon} onChange={handleHorizonToggle} />
-                <ToggleSwitch label="Coord Grid" checked={showGrid} onChange={handleGridToggle} />
-                <ToggleSwitch label="Planets" checked={showPlanets} onChange={handlePlanetsToggle} />
-                <ToggleSwitch label="Moon" checked={showMoonDisc} onChange={handleMoonToggle} />
+            </div>
+            {/* FOV + stars badges */}
+            <div className="flex items-center gap-1.5">
+              <div className="bg-black/50 backdrop-blur-sm border border-white/10 rounded-full px-2.5 py-1 flex items-center gap-1.5">
+                <Crosshair className="w-3 h-3 text-white/40" />
+                <span className="text-[10px] text-white/70 font-mono tabular-nums">{fov}°</span>
               </div>
-
-              {/* Star count */}
-              <div className="pt-2 border-t border-white/5">
-                <span className="text-[10px] text-white/30 block">
-                  {starCount.toLocaleString()} stars rendered
-                </span>
+              <div className="bg-black/50 backdrop-blur-sm border border-white/10 rounded-full px-2.5 py-1 flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3 text-amber-400/60" />
+                <span className="text-[10px] text-white/50">{starCount.toLocaleString()}</span>
               </div>
+            </div>
+          </div>
 
-              {/* Time Controls */}
-              <div className="pt-2 border-t border-white/5">
-                <button
-                  onClick={() => setShowTimePanel((v) => !v)}
-                  className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-amber-400/80 hover:text-amber-400 transition-colors w-full"
-                >
-                  <Clock className="w-3 h-3" />
-                  <span>Time Controls</span>
-                  <span className="ml-auto text-white/40">{showTimePanel ? '▾' : '▸'}</span>
-                </button>
-                
-                {showTimePanel && (
-                  <div className="mt-2 space-y-2">
-                    {/* Current time display */}
-                    <div className="bg-white/5 rounded-lg px-2.5 py-1.5">
-                      <p className="text-[9px] uppercase tracking-wider text-gray-500 mb-0.5">Observation Time</p>
-                      <p className="text-xs font-mono text-white/80">
-                        {currentTime.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-                      </p>
-                      <p className="text-xs font-mono text-white/60">
-                        {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                      </p>
+          {/* ════ MODERN BOTTOM CONTROL BAR ════ */}
+          <div className="absolute bottom-0 left-0 right-0 z-20">
+            {/* Expanded panel (appears above the bar) */}
+            {showPanel && (
+              <div className="mx-auto max-w-2xl px-4 pb-2 animate-in slide-in-from-bottom-4 duration-200">
+                <div className="bg-black/70 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-[0_-8px_40px_rgba(0,0,0,0.5)]">
+
+                  {/* Location selector */}
+                  <div className="mb-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <MapPin className="w-3.5 h-3.5 text-amber-400/70" />
+                      <span className="text-[10px] uppercase tracking-[0.2em] text-white/50 font-medium">Location</span>
+                    </div>
+                    <select
+                      className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/80 outline-none focus:border-amber-400/40 cursor-pointer"
+                      value={selectedLocation}
+                      onChange={(e) => handleLocationChange(Number(e.target.value))}
+                    >
+                      {PRESET_LOCATIONS.map((loc, i) => (
+                        <option key={i} value={i} className="bg-[#0a0a1a] text-white">
+                          {loc.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Toggle grid */}
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                    <ToggleChip icon={<RotateCw className="w-3.5 h-3.5" />} label="Rotate" active={autoRotate} onClick={handleAutoRotateToggle} />
+                    <ToggleChip icon={<Cloud className="w-3.5 h-3.5" />} label="Atmo" active={showAtmosphere} onClick={handleAtmosphereToggle} />
+                    <ToggleChip icon={<Layers className="w-3.5 h-3.5" />} label="Milky Way" active={showMilkyWay} onClick={handleMilkyWayToggle} />
+                    <ToggleChip icon={<Milestone className="w-3.5 h-3.5" />} label="Lines" active={showConstellationLines} onClick={handleConstellationToggle} />
+                    <ToggleChip icon={<ImageIcon className="w-3.5 h-3.5" />} label="Art" active={showConstellationArt} onClick={handleConstellationArtToggle} />
+                    <ToggleChip icon={<Telescope className="w-3.5 h-3.5" />} label="DSO" active={showDSOs} onClick={handleDSOToggle} />
+                    <ToggleChip icon={<Mountain className="w-3.5 h-3.5" />} label="Horizon" active={showHorizon} onClick={handleHorizonToggle} />
+                    <ToggleChip icon={<Grid3X3 className="w-3.5 h-3.5" />} label="Grid" active={showGrid} onClick={handleGridToggle} />
+                    <ToggleChip icon={<Globe className="w-3.5 h-3.5" />} label="Planets" active={showPlanets} onClick={handlePlanetsToggle} />
+                    <ToggleChip icon={<Moon className="w-3.5 h-3.5" />} label="Moon" active={showMoonDisc} onClick={handleMoonToggle} />
+                  </div>
+
+                  {/* Time Controls */}
+                  <div className="mt-4 pt-3 border-t border-white/5">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Clock className="w-3.5 h-3.5 text-amber-400/70" />
+                      <span className="text-[10px] uppercase tracking-[0.2em] text-white/50 font-medium">Time</span>
+                      <span className="ml-auto text-[10px] font-mono text-white/40">
+                        {currentTime.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </div>
 
-                    {/* Playback controls */}
-                    <div className="flex items-center justify-center gap-1">
-                      <button
-                        onClick={() => handleTimeJump(-6)}
-                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
-                        title="Back 6 hours"
-                      >
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button onClick={() => handleTimeJump(-6)} className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition-colors" title="Back 6 hours">
                         <SkipForward className="w-3.5 h-3.5 rotate-180" />
                       </button>
-                      <button
-                        onClick={() => handleTimeJump(-1)}
-                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
-                        title="Back 1 hour"
-                      >
+                      <button onClick={() => handleTimeJump(-1)} className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition-colors" title="Back 1 hour">
                         <FastForward className="w-3.5 h-3.5 rotate-180" />
                       </button>
                       <button
                         onClick={() => timeSpeed === 0 ? handleTimeSpeed(1) : handleTimeSpeed(0)}
                         className={cn(
                           "p-2 rounded-lg transition-colors",
-                          timeSpeed !== 0 ? "bg-amber-400/20 text-amber-400" : "hover:bg-white/10 text-white/60 hover:text-white"
+                          timeSpeed !== 0 ? "bg-amber-400/20 text-amber-400" : "hover:bg-white/10 text-white/50 hover:text-white"
                         )}
                         title={timeSpeed === 0 ? "Play (real-time)" : "Pause"}
                       >
                         {timeSpeed === 0 ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
                       </button>
-                      <button
-                        onClick={() => handleTimeJump(1)}
-                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
-                        title="Forward 1 hour"
-                      >
+                      <button onClick={() => handleTimeJump(1)} className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition-colors" title="Forward 1 hour">
                         <FastForward className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => handleTimeJump(6)}
-                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/50 hover:text-white transition-colors"
-                        title="Forward 6 hours"
-                      >
+                      <button onClick={() => handleTimeJump(6)} className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition-colors" title="Forward 6 hours">
                         <SkipForward className="w-3.5 h-3.5" />
                       </button>
-                    </div>
 
-                    {/* Speed presets */}
-                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="mx-1 w-px h-5 bg-white/10" />
+
+                      {/* Speed presets */}
                       {[
                         { label: '1×', speed: 1 },
                         { label: '60×', speed: 60 },
@@ -704,34 +925,44 @@ export default function SkyViewer({
                             "px-2 py-0.5 rounded text-[10px] font-mono transition-colors",
                             timeSpeed === speed
                               ? "bg-amber-400/20 text-amber-400 border border-amber-400/30"
-                              : "bg-white/5 text-white/50 hover:text-white/80 border border-white/10"
+                              : "bg-white/5 text-white/40 hover:text-white/70 border border-white/5"
                           )}
                         >
                           {label}
                         </button>
                       ))}
-                    </div>
 
-                    {/* Reset to now */}
-                    <button
-                      onClick={handleSetNow}
-                      className="w-full text-[10px] text-center text-amber-400/60 hover:text-amber-400 transition-colors py-1"
-                    >
-                      Reset to Now
-                    </button>
+                      <span className="mx-1 w-px h-5 bg-white/10" />
+                      <button onClick={handleSetNow} className="text-[10px] text-amber-400/60 hover:text-amber-400 transition-colors px-2 py-0.5">Now</button>
+                    </div>
                   </div>
-                )}
+                </div>
+              </div>
+            )}
+
+            {/* Bottom bar — always visible */}
+            <div className="bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-8 pb-4 px-4">
+              <div className="mx-auto max-w-lg flex items-center justify-center gap-3">
+                {/* Retour à l'accueil */}
+
+                <span className="hidden sm:inline w-px h-4 bg-white/10" />
+
+                {/* Toggle panel button */}
+                <button
+                  onClick={() => setShowPanel((v) => !v)}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-200",
+                    showPanel
+                      ? "bg-amber-400/15 border-amber-400/30 text-amber-400"
+                      : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white/80"
+                  )}
+                >
+                  <Settings2 className="w-4 h-4" />
+                  <span className="text-xs font-medium tracking-wide">Controls</span>
+                  <ChevronUp className={cn("w-3.5 h-3.5 transition-transform", showPanel && "rotate-180")} />
+                </button>
               </div>
             </div>
-          )}
-
-          {/* Bottom HUD — instructions */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-black/40 backdrop-blur-sm border border-white/5 rounded-full px-4 py-1.5 flex items-center gap-3 text-[10px] text-white/40">
-            <span>Click a star for details</span>
-            <span className="w-px h-3 bg-white/10" />
-            <span>Drag to rotate</span>
-            <span className="w-px h-3 bg-white/10" />
-            <span>Scroll to zoom</span>
           </div>
         </>
       )}
@@ -739,18 +970,20 @@ export default function SkyViewer({
   );
 }
 
-/** Small toggle switch component */
-function ToggleSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
+/** Toggle chip component — compact icon + label button */
+function ToggleChip({ icon, label, active, onClick }: { icon: React.ReactNode; label: string; active: boolean; onClick: () => void }) {
   return (
-    <label className="flex items-center gap-2 cursor-pointer group">
-      <input type="checkbox" checked={checked} onChange={onChange} className="sr-only peer" />
-      <div className="w-8 h-4 bg-white/10 rounded-full peer-checked:bg-amber-400/40 relative transition-colors">
-        <div className={cn(
-          "absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform",
-          checked && "translate-x-4"
-        )} />
-      </div>
-      <span className="text-xs text-white/60 group-hover:text-white/80">{label}</span>
-    </label>
+    <button
+      onClick={onClick}
+      className={cn(
+        "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-150 border",
+        active
+          ? "bg-amber-400/15 border-amber-400/25 text-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.1)]"
+          : "bg-white/5 border-white/5 text-white/40 hover:bg-white/10 hover:text-white/60"
+      )}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+    </button>
   );
 }

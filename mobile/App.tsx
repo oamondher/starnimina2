@@ -92,7 +92,7 @@ export default function App() {
       >
         <Stack.Screen name="Splash" component={SplashScreen} options={{ headerShown: false }} />
         <Stack.Screen name="FindStar" component={FindStarScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="StarDashboard" component={StarDashboardScreen} options={{ title: "⭐ My Star" }} />
+        <Stack.Screen name="StarDashboard" component={StarDashboardScreen} options={{ title: "My Star" }} />
         <Stack.Screen name="Star3DView" component={Star3DViewScreen} options={{ headerShown: false }} />
         <Stack.Screen name="SkyView" component={SkyViewScreen} options={{ headerShown: false }} />
         <Stack.Screen
@@ -100,8 +100,8 @@ export default function App() {
           component={ARFinderScreen}
           options={{ title: "AR Star Finder", headerTransparent: true, headerTintColor: COLORS.gold }}
         />
-        <Stack.Screen name="Downloads" component={DownloadsScreen} options={{ title: "📥 Downloads" }} />
-        <Stack.Screen name="StarFacts" component={StarFactsScreen} options={{ title: "💡 Star Facts" }} />
+        <Stack.Screen name="Downloads" component={DownloadsScreen} options={{ title: "Downloads" }} />
+        <Stack.Screen name="StarFacts" component={StarFactsScreen} options={{ title: "Star Facts" }} />
         <Stack.Screen name="StarStory" component={StarStoryScreen} options={{ headerShown: false }} />
       </Stack.Navigator>
     </NavigationContainer>

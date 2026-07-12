@@ -19,6 +19,7 @@ import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
 import * as Haptics from "expo-haptics";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
@@ -393,7 +394,8 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
 
         {/* Star name banner on sky */}
         <View style={styles.skyStarBanner}>
-          <Text style={styles.skyStarBannerText}>⭐ {data.starName}</Text>
+          <Ionicons name="star" size={14} color={COLORS.gold} />
+          <Text style={styles.skyStarBannerText}>{data.starName}</Text>
         </View>
 
         {/* Expand / Collapse toggle */}
@@ -678,7 +680,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
                 activeOpacity={0.85}
               >
                 <LinearGradient colors={[COLORS.lavenderSurface, "rgba(59,62,201,0.05)"]} style={styles.actionBtnGradient}>
-                  <Text style={styles.actionBtnEmoji}>🌐</Text>
+                  <Ionicons name="globe-outline" size={28} color={COLORS.lavender} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionBtnText, { color: COLORS.lavender }]}>{t("dash.star3d")}</Text>
                     <Text style={styles.actionBtnDesc}>{t("dash.star3dDesc")}</Text>
@@ -702,7 +704,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
                 activeOpacity={0.85}
               >
                 <LinearGradient colors={[COLORS.emeraldSurface, "rgba(16,185,129,0.03)"]} style={styles.actionBtnGradient}>
-                  <Text style={styles.actionBtnEmoji}>📷</Text>
+                  <Ionicons name="scan-outline" size={28} color={COLORS.emerald} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionBtnText, { color: COLORS.emerald }]}>{t("dash.arCamera")}</Text>
                     <Text style={styles.actionBtnDesc}>{t("dash.arCameraDesc")}</Text>
@@ -731,7 +733,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
                 activeOpacity={0.85}
               >
                 <LinearGradient colors={[COLORS.goldSurface, "rgba(255,184,0,0.03)"]} style={styles.actionBtnGradient}>
-                  <Text style={styles.actionBtnEmoji}>📥</Text>
+                  <Ionicons name="cloud-download-outline" size={28} color={COLORS.gold} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionBtnText, { color: COLORS.gold }]}>{t("dash.downloads")}</Text>
                     <Text style={styles.actionBtnDesc}>{t("dash.downloadsDesc")}</Text>
@@ -750,7 +752,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
                 activeOpacity={0.85}
               >
                 <LinearGradient colors={["rgba(232,121,249,0.08)", "rgba(232,121,249,0.02)"]} style={styles.actionBtnGradient}>
-                  <Text style={styles.actionBtnEmoji}>💡</Text>
+                  <Ionicons name="bulb-outline" size={28} color="#E879F9" />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionBtnText, { color: "#E879F9" }]}>{t("dash.starFacts")}</Text>
                     <Text style={styles.actionBtnDesc}>{t("dash.starFactsDesc")}</Text>
@@ -774,7 +776,7 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
                 activeOpacity={0.85}
               >
                 <LinearGradient colors={["rgba(251,191,36,0.08)", "rgba(251,191,36,0.02)"]} style={styles.actionBtnGradient}>
-                  <Text style={styles.actionBtnEmoji}>💫</Text>
+                  <MaterialCommunityIcons name="book-open-page-variant-outline" size={28} color={COLORS.gold} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionBtnText, { color: COLORS.gold }]}>{t("dash.starStory")}</Text>
                     <Text style={styles.actionBtnDesc}>{t("dash.starStoryDesc")}</Text>

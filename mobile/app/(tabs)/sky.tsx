@@ -1,24 +1,30 @@
-// app/(tabs)/sky.tsx — Interactive Sky Map (embedded WebView)
-import { MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+/**
+ * Star4you — Sky View Tab (Cinematic WebGL wrapper)
+ *
+ * Full-screen WebView of the Three.js sky engine with a
+ * floating glass HUD overlay at top/bottom. Premium feel.
+ */
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useRef, useState } from "react";
 import {
-  ActivityIndicator,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
+import * as Haptics from "expo-haptics";
 import { API_BASE } from "@/config";
 import { useI18n } from "@/i18n";
-import { useTheme } from "@/theme";
 import { useStar } from "@/starContext";
+import StarFieldBg from "@/components/StarFieldBg";
+import { GlowButton, LuxuryLoader } from "@/components/UI";
+import { DS, TYPE, SP, GLASS } from "@/design";
 
 export default function SkyScreen() {
   const { t } = useI18n();
-  const { theme } = useTheme();
   const { data } = useStar();
   const webRef = useRef<WebView>(null);
   const [loading, setLoading] = useState(true);
@@ -30,114 +36,101 @@ export default function SkyScreen() {
 
   const navigateToStar = () => {
     if (data && webRef.current) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       webRef.current.postMessage(
-        JSON.stringify({ type: "navigateToStar", ra: data.star.ra, dec: data.star.dec, fov: 15 })
+        JSON.stringify({ type: "navigateToStar", ra: data.star.ra, dec: data.star.dec, fov: 15 }),
       );
     }
   };
 
   if (error) {
     return (
-      <SafeAreaView style={[s.safe, { backgroundColor: theme.bg }]} edges={["top"]}>
-        <View style={[s.header, { backgroundColor: theme.headerBg, borderBottomColor: theme.divider }]}>
-          <MaterialIcons name="auto-awesome" size={22} color={theme.accent} />
-          <Text style={[s.headerTitle, { color: theme.text }]}>{t("sky.mapTitle").replace(/^[^\w]*/, "")}</Text>
-        </View>
-        <View style={s.errorContainer}>
-          <MaterialIcons name="cloud-off" size={48} color={theme.textMuted} />
-          <Text style={[s.errorText, { color: theme.text }]}>{t("sky.error")}</Text>
-          <Text style={[s.errorSub, { color: theme.textSecondary }]}>{t("sky.errorSub")}</Text>
-          <TouchableOpacity onPress={() => setError(false)} activeOpacity={0.85}>
-            <LinearGradient colors={theme.gradient1} style={s.retryBtn}>
-              <MaterialIcons name="refresh" size={18} color="#fff" />
-              <Text style={s.retryText}>Réessayer</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <View style={{ flex: 1, backgroundColor: DS.bg }}>
+        <StarFieldBg starCount={60} showGlow={false}>
+          <View style={s.errorWrap}>
+            <MaterialCommunityIcons name="cloud-off-outline" size={48} color={DS.textMuted} />
+            <Text style={s.errorTitle}>{t("sky.error")}</Text>
+            <Text style={s.errorSub}>{t("sky.errorSub")}</Text>
+            <GlowButton
+              label={t("app.retry")}
+              onPress={() => setError(false)}
+              variant="glass"
+              style={{ marginTop: SP.lg }}
+            />
+          </View>
+        </StarFieldBg>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={[s.safe, { backgroundColor: "#060612" }]} edges={["top"]}>
-      {/* Header overlay */}
-      <View style={[s.headerOverlay]}>
-        <MaterialIcons name="auto-awesome" size={20} color="#FFD700" />
-        <Text style={s.headerOverlayTitle}>{t("sky.mapTitle").replace(/^[^\w]*/, "")}</Text>
-        <View style={{ flex: 1 }} />
-        {data && (
-          <TouchableOpacity onPress={navigateToStar} style={s.findBtn} activeOpacity={0.7}>
-            <MaterialIcons name="my-location" size={16} color="#FFD700" />
-            <Text style={s.findBtnText}>{t("sky.findStar")}</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+    <View style={{ flex: 1, backgroundColor: DS.bg }}>
+      {/* WebView */}
+      <WebView
+        ref={webRef}
+        source={{ uri: skyUrl }}
+        style={{ flex: 1, backgroundColor: DS.bg }}
+        onLoadEnd={() => setLoading(false)}
+        onError={() => setError(true)}
+        allowsInlineMediaPlayback
+        javaScriptEnabled
+        domStorageEnabled
+        scalesPageToFit={false}
+        scrollEnabled={false}
+        bounces={false}
+        overScrollMode="never"
+        setBuiltInZoomControls={false}
+      />
 
-      {/* WebView Sky Engine */}
-      <View style={s.webviewContainer}>
-        <WebView
-          ref={webRef}
-          source={{ uri: skyUrl }}
-          style={s.webview}
-          javaScriptEnabled
-          domStorageEnabled
-          allowsInlineMediaPlayback
-          mediaPlaybackRequiresUserAction={false}
-          startInLoadingState={false}
-          onLoadEnd={() => setLoading(false)}
-          onError={() => setError(true)}
-          onHttpError={() => setError(true)}
-          scrollEnabled={false}
-          bounces={false}
-          overScrollMode="never"
-          setBuiltInZoomControls={false}
-          setDisplayZoomControls={false}
-          androidLayerType="hardware"
-        />
-        {loading && (
-          <View style={s.loadingOverlay}>
-            <ActivityIndicator size="large" color="#FFD700" />
-            <Text style={s.loadingText}>{t("sky.loading")}</Text>
-          </View>
-        )}
-      </View>
-    </SafeAreaView>
+      {/* Loading overlay */}
+      {loading && (
+        <View style={s.loadingOverlay}>
+          <LuxuryLoader text={t("sky.loading")} />
+        </View>
+      )}
+
+      {/* Bottom: Find My Star button */}
+      {data && !loading && (
+        <SafeAreaView style={s.bottomHud} edges={["bottom"]} pointerEvents="box-none">
+          <Animated.View entering={FadeInDown.delay(500)}>
+            <TouchableOpacity
+              style={s.findStarBtn}
+              activeOpacity={0.8}
+              onPress={navigateToStar}
+            >
+              <MaterialCommunityIcons name="star-shooting" size={18} color={DS.gold} />
+              <Text style={s.findStarText}>{t("sky.findStar")}</Text>
+            </TouchableOpacity>
+          </Animated.View>
+        </SafeAreaView>
+      )}
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1 },
-  headerTitle: { fontSize: 18, fontWeight: "700" },
+  /* Error */
+  errorWrap: { flex: 1, justifyContent: "center", alignItems: "center", padding: SP.xl },
+  errorTitle: { ...TYPE.title, marginTop: SP.lg, fontSize: 20 },
+  errorSub: { ...TYPE.body, marginTop: SP.sm, textAlign: "center" },
 
-  headerOverlay: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    paddingHorizontal: 16, paddingVertical: 10,
-    backgroundColor: "rgba(6,6,18,0.85)",
-    zIndex: 10,
-  },
-  headerOverlayTitle: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  findBtn: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "rgba(255,215,0,0.15)", borderRadius: 20,
-    paddingHorizontal: 12, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(255,215,0,0.3)",
-  },
-  findBtnText: { color: "#FFD700", fontSize: 12, fontWeight: "700" },
-
-  webviewContainer: { flex: 1, backgroundColor: "#060612" },
-  webview: { flex: 1, backgroundColor: "transparent" },
-
+  /* Loading */
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
-    justifyContent: "center", alignItems: "center",
-    backgroundColor: "#060612",
+    backgroundColor: DS.bg,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  loadingText: { color: "rgba(255,255,255,0.7)", fontSize: 13, marginTop: 12, letterSpacing: 1 },
 
-  errorContainer: { flex: 1, justifyContent: "center", alignItems: "center", gap: 12, padding: 32 },
-  errorText: { fontSize: 18, fontWeight: "700" },
-  errorSub: { fontSize: 14, textAlign: "center" },
-  retryBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 14, marginTop: 8 },
-  retryText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  /* Bottom HUD */
+  bottomHud: { position: "absolute", bottom: 0, left: 0, right: 0, alignItems: "center" },
+  findStarBtn: {
+    ...GLASS.gold,
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 24, paddingVertical: 14,
+    borderRadius: 28,
+    marginBottom: SP.md,
+    shadowColor: DS.gold, shadowOpacity: 0.2, shadowRadius: 16, elevation: 6,
+  },
+  findStarText: { color: DS.gold, fontSize: 14, fontWeight: "600", letterSpacing: 0.5 },
 });

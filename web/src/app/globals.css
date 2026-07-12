@@ -1,9 +1,10 @@
 @import "tailwindcss";
+@source not "../../public";
 
 /* STARNOMINA PREMIUM LUXURY DESIGN SYSTEM */
 
 :root {
-  --background: #060B18;
+  --background: #020108;
   --foreground: #E8E6E3;
   --gold-start: #CFAE5D;
   --gold-end: #F5E6A8;
@@ -35,7 +36,7 @@ html { scroll-behavior: smooth; }
 
 /* LUXURY SCROLLBAR */
 ::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: #060B18; }
+::-webkit-scrollbar-track { background: #020108; }
 ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--gold-start), var(--gold-end)); border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, var(--gold-end), var(--gold-start)); }
 ::selection { background: rgba(207, 174, 93, 0.3); color: #ffffff; }
@@ -47,7 +48,7 @@ html { scroll-behavior: smooth; }
   inset: 0;
   pointer-events: none;
   z-index: 99;
-  background: radial-gradient(ellipse at center, transparent 50%, rgba(6, 11, 24, 0.7) 100%);
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(2, 1, 8, 0.7) 100%);
 }
 
 /* GLASSMORPHISM PANEL */

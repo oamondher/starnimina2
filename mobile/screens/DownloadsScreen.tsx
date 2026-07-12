@@ -15,6 +15,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import ViewShot from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import * as MediaLibrary from "expo-media-library";
+import * as FileSystem from "expo-file-system";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../App";
@@ -87,6 +89,58 @@ export default function DownloadsScreen({ navigation, route }: Props) {
   const [saving, setSaving] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
 
+  /** Download a PDF from the API, save to device, then share */
+  const downloadAndSavePdf = async (type: string, label: string) => {
+    setDownloadingPdf(type);
+    try {
+      const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=${type}`;
+      const ext = "pdf";
+      const filename = `${starName.replace(/\s+/g, "_")}_${type}.${ext}`;
+      const fileUri = FileSystem.documentDirectory + filename;
+
+      // Download with retry
+      let result: FileSystem.FileSystemDownloadResult | null = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          result = await FileSystem.downloadAsync(url, fileUri);
+          if (result.status === 200) break;
+          result = null;
+        } catch {
+          if (attempt === 2) throw new Error("Download failed after 3 attempts");
+        }
+      }
+
+      if (!result || result.status !== 200) {
+        throw new Error(`Server returned ${result?.status ?? "no response"}`);
+      }
+
+      // Share the file (this lets user save to Files, send via WhatsApp, etc.)
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(result.uri, {
+          mimeType: "application/pdf",
+          dialogTitle: `${label} — ${starName}`,
+          UTI: "com.adobe.pdf",
+        });
+      } else {
+        // Fallback: open in browser
+        await Linking.openURL(url);
+      }
+
+      Alert.alert("✓ " + t("dl.saved"), `${label} ${t("dl.saved")}`);
+    } catch (err) {
+      console.log("PDF download error:", err);
+      // Fallback to opening in browser if download fails
+      try {
+        const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=${type}`;
+        await Linking.openURL(url);
+      } catch {
+        Alert.alert(t("app.error"), "Could not download PDF. Check your connection.");
+      }
+    } finally {
+      setDownloadingPdf(null);
+    }
+  };
+
   const formattedDate = new Date(registeredAt).toLocaleDateString("en-US", {
     year: "numeric", month: "long", day: "numeric",
   });
@@ -153,77 +207,62 @@ export default function DownloadsScreen({ navigation, route }: Props) {
     <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <LinearGradient colors={[COLORS.spaceDark, COLORS.spaceMid, COLORS.spaceDeep]} style={[StyleSheet.absoluteFill, { zIndex: -1 }]} />
 
-      <Text style={styles.pageTitle}>📥 {t("dl.title")}</Text>
+      <Text style={styles.pageTitle}><Ionicons name="download-outline" size={24} color={COLORS.gold} /> {t("dl.title")}</Text>
       <Text style={styles.pageSubtitle}>{t("dash.downloadsDesc")}</Text>
 
       {/* ═══ REAL PDF DOWNLOADS ═══ */}
       <View style={{ width: CARD_W, marginBottom: 24 }}>
-        <Text style={styles.sectionLabel}>📄 {t("dl.realCert")}</Text>
+        <Text style={styles.sectionLabel}><Ionicons name="document-text-outline" size={14} color={COLORS.gold} /> {t("dl.realCert")}</Text>
         <TouchableOpacity
           style={[styles.saveBtn, { borderRadius: 14, marginBottom: 12 }]}
-          onPress={async () => {
-            setDownloadingPdf("certificate");
-            try {
-              const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=certificate`;
-              await Linking.openURL(url);
-            } catch {
-              Alert.alert(t("app.error"), "Could not download PDF.");
-            } finally {
-              setDownloadingPdf(null);
-            }
-          }}
+          onPress={() => downloadAndSavePdf("certificate", t("dl.realCert"))}
           disabled={!!downloadingPdf}
         >
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={[styles.saveBtnGrad, { borderRadius: 14 }]}>
-            {downloadingPdf === "certificate" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>📥 {t("dl.downloadPdf")}</Text>}
+            {downloadingPdf === "certificate" ? <ActivityIndicator color="#000" size="small" /> : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Ionicons name="cloud-download-outline" size={18} color="#000" />
+                <Text style={styles.saveBtnText}>{t("dl.downloadPdf")}</Text>
+              </View>
+            )}
           </LinearGradient>
         </TouchableOpacity>
 
-        <Text style={styles.sectionLabel}>🗺️ {t("dl.realMap")}</Text>
+        <Text style={styles.sectionLabel}><MaterialCommunityIcons name="map-legend" size={14} color={COLORS.gold} /> {t("dl.realMap")}</Text>
         <TouchableOpacity
           style={[styles.saveBtn, { borderRadius: 14, marginBottom: 12 }]}
-          onPress={async () => {
-            setDownloadingPdf("starmap");
-            try {
-              const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=starmap`;
-              await Linking.openURL(url);
-            } catch {
-              Alert.alert(t("app.error"), "Could not download PDF.");
-            } finally {
-              setDownloadingPdf(null);
-            }
-          }}
+          onPress={() => downloadAndSavePdf("starmap", t("dl.realMap"))}
           disabled={!!downloadingPdf}
         >
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={[styles.saveBtnGrad, { borderRadius: 14 }]}>
-            {downloadingPdf === "starmap" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>📥 {t("dl.downloadPdf")}</Text>}
+            {downloadingPdf === "starmap" ? <ActivityIndicator color="#000" size="small" /> : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Ionicons name="cloud-download-outline" size={18} color="#000" />
+                <Text style={styles.saveBtnText}>{t("dl.downloadPdf")}</Text>
+              </View>
+            )}
           </LinearGradient>
         </TouchableOpacity>
 
-        <Text style={styles.sectionLabel}>💳 {t("dl.keepsakeCard")}</Text>
+        <Text style={styles.sectionLabel}><Ionicons name="card-outline" size={14} color={COLORS.gold} /> {t("dl.keepsakeCard")}</Text>
         <TouchableOpacity
           style={[styles.saveBtn, { borderRadius: 14, marginBottom: 12 }]}
-          onPress={async () => {
-            setDownloadingPdf("keepsakecard");
-            try {
-              const url = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=keepsakecard`;
-              await Linking.openURL(url);
-            } catch {
-              Alert.alert(t("app.error"), "Could not download PDF.");
-            } finally {
-              setDownloadingPdf(null);
-            }
-          }}
+          onPress={() => downloadAndSavePdf("keepsakecard", t("dl.keepsakeCard"))}
           disabled={!!downloadingPdf}
         >
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={[styles.saveBtnGrad, { borderRadius: 14 }]}>
-            {downloadingPdf === "keepsakecard" ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>📥 {t("dl.downloadPdf")}</Text>}
+            {downloadingPdf === "keepsakecard" ? <ActivityIndicator color="#000" size="small" /> : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Ionicons name="cloud-download-outline" size={18} color="#000" />
+                <Text style={styles.saveBtnText}>{t("dl.downloadPdf")}</Text>
+              </View>
+            )}
           </LinearGradient>
         </TouchableOpacity>
       </View>
 
       {/* ═══════════════════ CERTIFICATE ═══════════════════ */}
-      <Text style={styles.sectionLabel}>📜 {t("dl.certificate").toUpperCase()}</Text>
+      <Text style={styles.sectionLabel}><Ionicons name="ribbon-outline" size={14} color={COLORS.gold} /> {t("dl.certificate").toUpperCase()}</Text>
       <ViewShot ref={certRef} options={{ format: "png", quality: 1 }}>
         <LinearGradient colors={["#0a0a1a", "#080818", "#060614"]} style={styles.certCard}>
           {/* Mini stars background */}
@@ -279,16 +318,16 @@ export default function DownloadsScreen({ navigation, route }: Props) {
       <View style={styles.btnRow}>
         <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(certRef, t("dl.certificate"))} disabled={!!saving}>
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={styles.saveBtnGrad}>
-            {saving === t("dl.certificate") ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 {t("dl.save")}</Text>}
+            {saving === t("dl.certificate") ? <ActivityIndicator color="#000" size="small" /> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="save-outline" size={16} color="#000" /><Text style={styles.saveBtnText}>{t("dl.save")}</Text></View>}
           </LinearGradient>
         </TouchableOpacity>
         <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(certRef, t("dl.certificate"))} disabled={!!saving}>
-          <Text style={styles.shareBtnText}>📤 {t("dl.share")}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="share-outline" size={16} color={COLORS.textPrimary} /><Text style={styles.shareBtnText}>{t("dl.share")}</Text></View>
         </TouchableOpacity>
       </View>
 
       {/* ═══════════════════ STAR MAP ═══════════════════ */}
-      <Text style={[styles.sectionLabel, { marginTop: 32 }]}>🗺️ {t("dl.starMap").toUpperCase()}</Text>
+      <Text style={[styles.sectionLabel, { marginTop: 32 }]}><MaterialCommunityIcons name="map-outline" size={14} color={COLORS.gold} /> {t("dl.starMap").toUpperCase()}</Text>
       <ViewShot ref={mapRef} options={{ format: "png", quality: 1 }}>
         <LinearGradient colors={["#05070e", "#080c18", "#06091a"]} style={styles.mapCard}>
           {/* Star field */}
@@ -351,16 +390,16 @@ export default function DownloadsScreen({ navigation, route }: Props) {
       <View style={styles.btnRow}>
         <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(mapRef, t("dl.starMap"))} disabled={!!saving}>
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={styles.saveBtnGrad}>
-            {saving === t("dl.starMap") ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 {t("dl.save")}</Text>}
+            {saving === t("dl.starMap") ? <ActivityIndicator color="#000" size="small" /> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="save-outline" size={16} color="#000" /><Text style={styles.saveBtnText}>{t("dl.save")}</Text></View>}
           </LinearGradient>
         </TouchableOpacity>
         <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(mapRef, t("dl.starMap"))} disabled={!!saving}>
-          <Text style={styles.shareBtnText}>📤 {t("dl.share")}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="share-outline" size={16} color={COLORS.textPrimary} /><Text style={styles.shareBtnText}>{t("dl.share")}</Text></View>
         </TouchableOpacity>
       </View>
 
       {/* ═══════════════════ STAR CARD ═══════════════════ */}
-      <Text style={[styles.sectionLabel, { marginTop: 32 }]}>💳 {t("dl.starCard").toUpperCase()}</Text>
+      <Text style={[styles.sectionLabel, { marginTop: 32 }]}><Ionicons name="card-outline" size={14} color={COLORS.gold} /> {t("dl.starCard").toUpperCase()}</Text>
       <ViewShot ref={cardRef} options={{ format: "png", quality: 1 }}>
         <LinearGradient colors={["#0d0d2b", "#0a0b20", "#070816"]} style={styles.socialCard}>
           {/* Background stars */}
@@ -412,11 +451,11 @@ export default function DownloadsScreen({ navigation, route }: Props) {
       <View style={styles.btnRow}>
         <TouchableOpacity style={styles.saveBtn} onPress={() => captureAndSave(cardRef, t("dl.starCard"))} disabled={!!saving}>
           <LinearGradient colors={[COLORS.gold, COLORS.goldLight]} style={styles.saveBtnGrad}>
-            {saving === t("dl.starCard") ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.saveBtnText}>💾 {t("dl.save")}</Text>}
+            {saving === t("dl.starCard") ? <ActivityIndicator color="#000" size="small" /> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="save-outline" size={16} color="#000" /><Text style={styles.saveBtnText}>{t("dl.save")}</Text></View>}
           </LinearGradient>
         </TouchableOpacity>
         <TouchableOpacity style={styles.shareBtn} onPress={() => shareImage(cardRef, t("dl.starCard"))} disabled={!!saving}>
-          <Text style={styles.shareBtnText}>📤 {t("dl.share")}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="share-outline" size={16} color={COLORS.textPrimary} /><Text style={styles.shareBtnText}>{t("dl.share")}</Text></View>
         </TouchableOpacity>
       </View>
 

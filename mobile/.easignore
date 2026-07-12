@@ -2,6 +2,11 @@
 node_modules/
 
 # ══ LARGE DIRECTORIES TO EXCLUDE ══
+# Android build artifacts (rebuilt on EAS)
+android/app/build/
+android/.gradle/
+android/build/
+
 # Web app
 web/
 # Git history

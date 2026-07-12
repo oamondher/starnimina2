@@ -27,18 +27,20 @@ export default function DownloadsTab() {
   const docs = [
     { id: "certificate", icon: "description" as const, label: t("dl.certificate"), desc: t("dl.realCert").replace("📄 ", ""), gradient: theme.gradient1 },
     { id: "starmap", icon: "map" as const, label: t("dl.starMap"), desc: t("dl.realMap").replace("🗺️ ", ""), gradient: theme.gradient3 },
+    { id: "keepsakecard", icon: "card-giftcard" as const, label: t("dl.keepsakeCard"), desc: t("dl.keepsakeCard").replace(/^[^\w]*/, ""), gradient: theme.gradient2 },
   ];
 
   const downloadDoc = async (docType: string) => {
     if (!data) return;
     setDownloading(docType);
     try {
-      const { Paths, File: ExpoFile } = await import("expo-file-system");
+      const { Paths, Directory, File: ExpoFile } = await import("expo-file-system");
       const url = `${API_BASE}/api/documents?code=${encodeURIComponent(data.registrationCode)}&type=${docType}`;
       const filename = `Star4you_${docType}_${data.registrationCode}.pdf`;
-      const dest = new ExpoFile(Paths.cache, filename);
+      const dir = new Directory(Paths.cache, "star4you-downloads");
+      dir.create({ idempotent: true });
 
-      const downloaded = await ExpoFile.downloadFileAsync(url, dest);
+      const downloaded = await ExpoFile.downloadFileAsync(url, dir);
 
       if (!downloaded.exists) {
         throw new Error("Download failed");

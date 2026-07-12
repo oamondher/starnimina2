@@ -7,9 +7,10 @@ interface Review {
   content: string;
   occasion: string;
   verified?: boolean;
+  verifiedLabel?: string;
 }
 
-export default function ReviewCard({ review, index }: { review: Review; index: number }) {
+export default function ReviewCard({ review, index: _index }: { review: Review; index: number }) {
   return (
     <div
       className="luxury-card glass-panel rounded-3xl p-6 relative overflow-hidden group"
@@ -21,7 +22,7 @@ export default function ReviewCard({ review, index }: { review: Review; index: n
       {review.verified && (
         <div className="absolute top-4 right-4 flex items-center gap-1 text-emerald-400 text-[10px] font-semibold bg-emerald-400/10 backdrop-blur-sm px-2.5 py-1 rounded-full border border-emerald-400/20">
           <CheckCircle2 className="w-3 h-3" />
-          Verified
+          {review.verifiedLabel ?? "Verified"}
         </div>
       )}
       <div className="flex items-center gap-1 mb-3">
