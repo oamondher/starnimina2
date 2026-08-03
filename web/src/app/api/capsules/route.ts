@@ -22,8 +22,14 @@ export async function GET(req: NextRequest) {
 
   const capsules = await prisma.capsule.findMany({
     where: { userId: user.id },
-    include: { items: { select: { id: true, type: true } }, _count: { select: { items: true } } },
     orderBy: { createdAt: "desc" },
+    select: {
+      id: true, slug: true, title: true, recipientName: true, recipientEmail: true,
+      status: true, paymentStatus: true, packageType: true, price: true, currency: true,
+      opensAt: true, lockedAt: true, openedAt: true, storageUsedBytes: true, createdAt: true,
+      items: { select: { id: true, type: true } },
+      _count: { select: { items: true } },
+    },
   });
 
   return NextResponse.json({ capsules });
@@ -46,6 +52,8 @@ export async function POST(req: NextRequest) {
     starReference,
     starName,
     registrationId,
+    packageType = "essentielle",
+    paymentMethod,
   } = body;
 
   if (!title || !recipientName || !recipientEmail || !senderName || !opensAt) {
@@ -67,6 +75,14 @@ export async function POST(req: NextRequest) {
     slug = generateSlug();
   }
 
+  // Determine price based on package
+  const CAPSULE_PRICES: Record<string, number> = {
+    essentielle: 19,
+    premium: 39,
+    etoile_premium: 109,
+  };
+  const price = CAPSULE_PRICES[packageType] ?? 19;
+
   const capsule = await prisma.capsule.create({
     data: {
       slug,
@@ -78,6 +94,11 @@ export async function POST(req: NextRequest) {
       opensAt: openDate,
       visibility,
       status: "draft",
+      paymentStatus: "pending_payment",
+      paymentMethod: paymentMethod || null,
+      packageType,
+      price,
+      currency: "TND",
       userId: user?.id ?? null,
       starReference: starReference || null,
       starName: starName || null,

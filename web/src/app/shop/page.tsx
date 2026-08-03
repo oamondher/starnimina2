@@ -187,7 +187,7 @@ export default function ShopPage() {
           <p className="text-gray-400 text-sm md:text-base max-w-lg mx-auto mb-6">{t("shop.ctaSubtitle")}</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
-              href="/collections/stars"
+              href="/#packages"
               className="bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3 rounded-full hover:shadow-[0_0_24px_rgba(251,191,36,0.4)] transition-all flex items-center gap-2"
             >
               <Star className="w-4 h-4" />

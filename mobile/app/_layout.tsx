@@ -1,4 +1,4 @@
-// Root layout — Star4you
+// Root layout — StarNomina
 import { MaterialIcons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -42,9 +42,9 @@ class CrashBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 32, backgroundColor: "#0F172A" }}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 32, backgroundColor: "#020108" }}>
           <Text style={{ color: "#EF4444", fontSize: 18, fontWeight: "700", marginBottom: 12 }}>App Error</Text>
-          <Text style={{ color: "#94A3B8", fontSize: 13, textAlign: "center", lineHeight: 20 }}>
+          <Text style={{ color: "#9B9488", fontSize: 13, textAlign: "center", lineHeight: 20 }}>
             {this.state.error}
           </Text>
         </View>

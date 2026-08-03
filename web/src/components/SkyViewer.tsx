@@ -13,6 +13,8 @@ interface SkyViewerProps {
   time?: Date;
   showControls?: boolean;
   defaultPanelOpen?: boolean;
+  /** Show the photographic Milky Way band. Defaults to true. Set false to avoid the brown haze on marketing embeds. */
+  showMilkyWay?: boolean;
   className?: string;
   /** When set, clicking a star calls this callback (order mode) instead of showing the info modal */
   onStarSelect?: (star: StarPickData) => void;
@@ -85,6 +87,7 @@ export default function SkyViewer({
   time,
   showControls = true,
   defaultPanelOpen = true,
+  showMilkyWay: showMilkyWayProp = true,
   className = "",
   onStarSelect,
   customStar,
@@ -95,7 +98,7 @@ export default function SkyViewer({
   const [fov, setFov] = useState(60);
   const [starCount, setStarCount] = useState(0);
   const [showAtmosphere, setShowAtmosphere] = useState(false);
-  const [showMilkyWay, setShowMilkyWay] = useState(true);
+  const [showMilkyWay, setShowMilkyWay] = useState(showMilkyWayProp);
   const [showConstellationLines, setShowConstellationLines] = useState(false);
   const [showConstellationArt, setShowConstellationArt] = useState(true);
 
@@ -207,11 +210,12 @@ export default function SkyViewer({
         location: { lat: loc.lat, lon: loc.lon },
         time: time ?? new Date(),
         showAtmosphere: false,
-        showMilkyWay: true,
+        showMilkyWay: showMilkyWayProp,
         showConstellations: false,
         showGrid: false,
         showPlanets: false,
         showMoon: false,
+        forceHighQuality: true,
         bloomStrength: 1.4,
         bloomRadius: 0.65,
         bloomThreshold: 0.2,

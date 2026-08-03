@@ -129,8 +129,8 @@ export function FuturisticInput({ icon, containerStyle, style, ...rest }: Futuri
   }, []);
 
   const glowStyle = useAnimatedStyle(() => ({
-    borderColor: `rgba(143,155,255,${interpolate(focusGlow.value, [0, 1], [0.08, 0.3])})`,
-    backgroundColor: `rgba(143,155,255,${interpolate(focusGlow.value, [0, 1], [0.02, 0.06])})`,
+    borderColor: `rgba(207,174,93,${interpolate(focusGlow.value, [0, 1], [0.08, 0.3])})`,
+    backgroundColor: `rgba(207,174,93,${interpolate(focusGlow.value, [0, 1], [0.02, 0.06])})`,
   }));
 
   return (
@@ -279,9 +279,9 @@ const s = StyleSheet.create({
     opacity: 0.4,
   },
   btnGoldText: {
-    color: "#FFFFFF",
+    color: "#0A0816",
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     letterSpacing: 1,
   },
   btnOutline: {

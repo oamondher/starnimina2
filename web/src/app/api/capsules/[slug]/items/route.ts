@@ -48,6 +48,9 @@ export async function POST(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Capsule is locked" }, { status: 403 });
   }
 
+  // No payment gate — users can freely add memories to draft capsules
+  // Payment is required only when sealing (locking) the capsule
+
   const formData = await req.formData();
   const type = formData.get("type") as string;
   const title = (formData.get("title") as string) ?? "";

@@ -36,12 +36,16 @@ type CapsuleCard = {
   title: string;
   recipientName: string;
   status: string;
+  paymentStatus?: string;
+  packageType?: string;
+  price?: number;
+  currency?: string;
   opensAt: string;
   storageUsedBytes: number;
   _count: { items: number };
 };
 
-type Tab = "orders" | "capsules";
+type Tab = "orders" | "capsules" | "commandes";
 
 const statusConfig: Record<string, { icon: React.ElementType; color: string; bg: string; border: string }> = {
   pending_confirmation: { icon: Phone, color: "text-orange-400", bg: "bg-orange-400/10", border: "border-orange-400/20" },
@@ -162,7 +166,7 @@ export default function AccountPage() {
 
         {/* Tabs */}
         <div className="flex gap-0 mb-6 border-b border-white/10">
-          {([["orders", "Mes étoiles"], ["capsules", "Mes capsules"]] as [Tab, string][]).map(([id, label]) => (
+          {([["orders", "Mes Étoiles"], ["capsules", "Mes Capsules"], ["commandes", "Mes Commandes"]] as [Tab, string][]).map(([id, label]) => (
             <button key={id} onClick={() => setTab(id)}
               className={cn("px-5 py-2.5 text-sm font-semibold transition-all border-b-2 -mb-px",
                 tab === id ? "border-[#c9a84c] text-[#c9a84c]" : "border-transparent text-gray-500 hover:text-gray-300"
@@ -183,7 +187,7 @@ export default function AccountPage() {
               <div className="bg-white/5 border border-white/10 rounded-2xl p-12 text-center space-y-4">
                 <Star className="w-12 h-12 text-gray-600 mx-auto" />
                 <p className="text-gray-400">{t("account.noOrders")}</p>
-                <Link href="/collections/stars"
+                <Link href="/#packages"
                   className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-6 py-3 rounded-full text-sm">
                   {t("account.nameAStar")} <ChevronRight className="w-4 h-4" />
                 </Link>
@@ -240,7 +244,7 @@ export default function AccountPage() {
             )}
             {orders.length > 0 && (
               <div className="pt-4 text-center">
-                <Link href="/collections/stars"
+                <Link href="/#packages"
                   className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3.5 rounded-full text-sm hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all">
                   <Star className="w-4 h-4" /> {t("account.nameAnother")}
                 </Link>
@@ -329,6 +333,134 @@ export default function AccountPage() {
                             🔒 Scellée
                           </div>
                         )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── TAB: COMMANDES (Unified Timeline) ─────────── */}
+        {tab === "commandes" && (
+          <div className="space-y-4">
+            {loading ? (
+              <div className="flex items-center justify-center py-20">
+                <div className="animate-spin w-6 h-6 border-2 border-[#c9a84c] border-t-transparent rounded-full" />
+              </div>
+            ) : orders.length === 0 && capsules.length === 0 ? (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-12 text-center space-y-4">
+                <Package className="w-12 h-12 text-gray-600 mx-auto" />
+                <p className="text-gray-400">Aucune commande</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Star orders */}
+                {orders.map(order => {
+                  const payLabel = order.paymentStatus === "paid" ? "Payée" : order.paymentStatus === "refunded" ? "Remboursée" : "En attente";
+                  const payColor = order.paymentStatus === "paid" ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/20" : "text-amber-400 bg-amber-400/10 border-amber-400/20";
+                  const timeline = [
+                    { step: "Commandé", done: true },
+                    { step: "Paiement", done: order.paymentStatus === "paid" },
+                    { step: "Validation", done: order.orderStatus !== "pending_confirmation" && order.paymentStatus === "paid" },
+                    { step: "Livraison", done: order.orderStatus === "shipped" || order.orderStatus === "delivered" },
+                  ];
+                  return (
+                    <div key={order.id} className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-5 hover:border-[#c9a84c]/20 transition-all">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-[#c9a84c]/20 bg-[#c9a84c]/5">
+                            <Star className="w-4 h-4 text-[#c9a84c]" />
+                          </div>
+                          <div>
+                            <p className="text-white font-semibold text-sm">Votre Étoile — {order.starName}</p>
+                            <p className="text-gray-500 text-[10px] font-mono mt-0.5">{order.registrationCode}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className={cn("text-[10px] px-2 py-0.5 rounded-full border font-bold", payColor)}>
+                            {payLabel}
+                          </span>
+                          <p className="text-white font-bold text-sm mt-1">{order.price} {order.currency}</p>
+                        </div>
+                      </div>
+                      {/* Timeline */}
+                      <div className="flex items-center gap-0 mt-3 pt-3 border-t border-white/5">
+                        {timeline.map((t, i) => (
+                          <div key={t.step} className="flex items-center flex-1">
+                            <div className="flex flex-col items-center flex-1">
+                              <div className={cn("w-5 h-5 rounded-full flex items-center justify-center text-[9px]",
+                                t.done ? "bg-[#c9a84c] text-black" : "border border-white/20 text-gray-600"
+                              )}>
+                                {t.done ? "✓" : i + 1}
+                              </div>
+                              <span className={cn("text-[9px] mt-1", t.done ? "text-white" : "text-gray-600")}>{t.step}</span>
+                            </div>
+                            {i < timeline.length - 1 && (
+                              <div className={cn("h-px flex-1 -mt-3", t.done ? "bg-[#c9a84c]/40" : "bg-white/10")} />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-[10px] text-gray-600 mt-3">
+                        {new Date(order.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+                      </p>
+                    </div>
+                  );
+                })}
+
+                {/* Capsule orders */}
+                {capsules.map(cap => {
+                  const payStatus = (cap as CapsuleCard).paymentStatus ?? "pending_payment";
+                  const payLabel = payStatus === "paid" ? "Payée" : payStatus === "unpaid" ? "Non payée" : "En attente";
+                  const payColor = payStatus === "paid" ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/20" : payStatus === "unpaid" ? "text-red-400 bg-red-400/10 border-red-400/20" : "text-amber-400 bg-amber-400/10 border-amber-400/20";
+                  const timeline = [
+                    { step: "Commandé", done: true },
+                    { step: "Paiement", done: payStatus === "paid" },
+                    { step: "Validation", done: payStatus === "paid" },
+                    { step: "Activation", done: cap.status === "scheduled" || cap.status === "opened" },
+                  ];
+                  return (
+                    <div key={cap.id} className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-5 hover:border-[#c9a84c]/20 transition-all">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-purple-500/20 bg-purple-500/5">
+                            <Lock className="w-4 h-4 text-purple-400" />
+                          </div>
+                          <div>
+                            <p className="text-white font-semibold text-sm">Votre Capsule Temporelle</p>
+                            <p className="text-gray-500 text-[10px] mt-0.5">{cap.title} — pour {cap.recipientName}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className={cn("text-[10px] px-2 py-0.5 rounded-full border font-bold", payColor)}>
+                            {payLabel}
+                          </span>
+                          <p className="text-white font-bold text-sm mt-1">{(cap as CapsuleCard).price ?? 19} TND</p>
+                        </div>
+                      </div>
+                      {/* Timeline */}
+                      <div className="flex items-center gap-0 mt-3 pt-3 border-t border-white/5">
+                        {timeline.map((t, i) => (
+                          <div key={t.step} className="flex items-center flex-1">
+                            <div className="flex flex-col items-center flex-1">
+                              <div className={cn("w-5 h-5 rounded-full flex items-center justify-center text-[9px]",
+                                t.done ? "bg-[#c9a84c] text-black" : "border border-white/20 text-gray-600"
+                              )}>
+                                {t.done ? "✓" : i + 1}
+                              </div>
+                              <span className={cn("text-[9px] mt-1", t.done ? "text-white" : "text-gray-600")}>{t.step}</span>
+                            </div>
+                            {i < timeline.length - 1 && (
+                              <div className={cn("h-px flex-1 -mt-3", t.done ? "bg-[#c9a84c]/40" : "bg-white/10")} />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between mt-3 text-[10px] text-gray-600">
+                        <span>Ouverture: {new Date(cap.opensAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>
+                        <span className="font-mono">{cap.slug}</span>
                       </div>
                     </div>
                   );

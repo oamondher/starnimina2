@@ -5,6 +5,8 @@ import { Menu, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, type Lang } from "@/lib/i18n";
 import Logo from "@/components/Logo";
+import PremiumCart, { CartIcon } from "@/components/PremiumCart";
+import { useSession } from "next-auth/react";
 
 const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
   { code: "fr", label: "Français", flag: "🇫🇷" },
@@ -16,7 +18,10 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
   const { t, lang, setLang, dir } = useI18n();
+  const { data: session } = useSession();
   const langRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,6 +29,16 @@ export default function Navbar() {
     window.addEventListener("scroll", handler);
     return () => window.removeEventListener("scroll", handler);
   }, []);
+
+  /* Fetch cart count */
+  useEffect(() => {
+    if (session?.user) {
+      fetch("/api/account/cart")
+        .then(r => r.json())
+        .then(data => setCartCount(data.items?.length ?? 0))
+        .catch(() => {});
+    }
+  }, [session]);
 
   /* Close lang dropdown when clicking outside */
   useEffect(() => {
@@ -90,7 +105,10 @@ export default function Navbar() {
               )}
             </div>
 
-            <Link href="/collections/stars" className="bg-gradient-to-r from-yellow-400 to-amber-400 text-black text-sm font-bold px-5 py-2 rounded-full hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all">
+            {/* Cart icon */}
+            <CartIcon onClick={() => setCartOpen(true)} count={cartCount} />
+
+            <Link href="/#packages" className="bg-gradient-to-r from-yellow-400 to-amber-400 text-black text-sm font-bold px-5 py-2 rounded-full hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all">
               {t("nav.cta")}
             </Link>
           </div>
@@ -99,6 +117,9 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
+      {/* Premium Cart Panel */}
+      <PremiumCart open={cartOpen} onClose={() => setCartOpen(false)} />
       {open && (
         <div className="md:hidden bg-[#060612]/95 border-t border-white/10 px-4 py-4 space-y-3">
           {links.map(l => (
@@ -124,7 +145,7 @@ export default function Navbar() {
             ))}
           </div>
 
-          <Link href="/collections/stars" className="block text-center bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-5 py-3 rounded-full mt-2" onClick={() => setOpen(false)}>
+          <Link href="/#packages" className="block text-center bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-5 py-3 rounded-full mt-2" onClick={() => setOpen(false)}>
             {t("nav.cta")}
           </Link>
         </div>

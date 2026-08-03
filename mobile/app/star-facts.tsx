@@ -18,7 +18,7 @@ const C = {
   onSurface: "#E5E7EB",
   onSurfaceVariant: "#9CA3AF",
   outlineVariant: "#374151",
-  lavender: "#A78BFA",
+  lavender: "#CFAE5D",
 };
 
 const CATEGORIES = [

@@ -113,9 +113,10 @@ export const CERTIFICATE_DESIGNS = [
   { value: "modern", label: "Modern Dark", preview: "/images/designs/modern.jpg" },
 ];
 
-export type CertBg = "default" | "bg1" | "bg2" | "bg3" | "bg4" | "bg5" | "bg6" | "premium" | "premium2" | "premium3" | "premium4" | "premium5" | "premium6" | "premium7";
+export type CertBg = "default" | "bg1" | "bg2" | "bg3" | "bg4" | "bg5" | "bg6" | "premium" | "premium2" | "premium3" | "premium4" | "premium5" | "premium6" | "premium7" | "royal";
 
 export const CERTIFICATE_BACKGROUNDS: { value: CertBg; label: string; thumb: string; src: string; premium?: boolean }[] = [
+  { value: "royal",    label: "Registre Royal", thumb: "/media/cert-template-royal.png", src: "/media/cert-template-royal.png", premium: true },
   { value: "default", label: "Original",     thumb: "/media/certificate-bg.png", src: "/media/certificate-bg.png" },
   { value: "bg1",     label: "Celestial",    thumb: "/media/cert-bg-1.jpg",      src: "/media/cert-bg-1.jpg" },
   { value: "bg2",     label: "Nebula",       thumb: "/media/cert-bg-2.jpg",      src: "/media/cert-bg-2.jpg" },

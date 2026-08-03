@@ -64,36 +64,40 @@ export default function AdminCapsules() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="mb-6">
+    <div className="space-y-6">
+      <div>
         <h1 className="text-2xl font-bold text-white mb-1">Capsules Temporelles</h1>
-        <p className="text-gray-500 text-sm">Gestion et modération</p>
+        <p className="text-gray-500 text-sm">Centre de contrôle des capsules</p>
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: "Total", value: capsules.length, icon: Package, color: "text-gray-400" },
-          { label: "Scellées", value: stats.find(s => s.status === "scheduled")?._count ?? 0, icon: Lock, color: "text-yellow-400" },
-          { label: "Ouvertes", value: stats.find(s => s.status === "opened")?._count ?? 0, icon: Unlock, color: "text-green-400" },
-          { label: "Stockage", value: formatBytes(totalStorage), icon: HardDrive, color: "text-blue-400" },
+          { label: "Total", value: capsules.length, icon: Package, color: "text-gray-400", bgColor: "bg-gray-400/10" },
+          { label: "Scellées", value: stats.find(s => s.status === "scheduled")?._count ?? 0, icon: Lock, color: "text-[#c9a84c]", bgColor: "bg-[#c9a84c]/10" },
+          { label: "Ouvertes", value: stats.find(s => s.status === "opened")?._count ?? 0, icon: Unlock, color: "text-emerald-400", bgColor: "bg-emerald-400/10" },
+          { label: "Stockage", value: formatBytes(totalStorage), icon: HardDrive, color: "text-blue-400", bgColor: "bg-blue-400/10" },
         ].map(stat => (
-          <div key={stat.label} className="bg-white/5 border border-white/10 rounded-xl p-4 flex items-center gap-3">
-            <stat.icon className={cn("w-8 h-8", stat.color)} />
-            <div>
-              <p className={cn("text-xl font-bold", stat.color)}>{stat.value}</p>
-              <p className="text-xs text-gray-500">{stat.label}</p>
+          <div key={stat.label} className="bg-[#0d1117] border border-white/[0.06] rounded-2xl p-5 hover:border-white/[0.12] transition-all">
+            <div className="flex items-center gap-3">
+              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", stat.bgColor)}>
+                <stat.icon className={cn("w-5 h-5", stat.color)} />
+              </div>
+              <div>
+                <p className={cn("text-2xl font-bold text-white")}>{stat.value}</p>
+                <p className="text-xs text-gray-500">{stat.label}</p>
+              </div>
             </div>
           </div>
         ))}
       </div>
 
       {/* Filters */}
-      <div className="flex gap-3 mb-5">
+      <div className="flex gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <input
-            className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400/40"
+            className="w-full bg-white/[0.04] border border-white/[0.08] rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#c9a84c]/40"
             placeholder="Rechercher titre, email, slug…"
             value={q}
             onChange={e => setQ(e.target.value)}
@@ -103,7 +107,7 @@ export default function AdminCapsules() {
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value)}
-          className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none"
+          className="bg-white/[0.04] border border-white/[0.08] rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none"
         >
           <option value="">Tous les statuts</option>
           <option value="draft">Brouillon</option>
@@ -116,10 +120,10 @@ export default function AdminCapsules() {
       {/* Table */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <div className="animate-spin w-6 h-6 border-2 border-yellow-400 border-t-transparent rounded-full" />
+          <div className="animate-spin w-8 h-8 border-2 border-[#c9a84c]/30 border-t-[#c9a84c] rounded-full" />
         </div>
       ) : (
-        <div className="bg-white/[0.03] border border-white/10 rounded-2xl overflow-hidden">
+        <div className="bg-[#0d1117] border border-white/[0.06] rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>

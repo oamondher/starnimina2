@@ -6,6 +6,15 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: true },
   serverExternalPackages: ["pdfkit", "qrcode", "canvas"],
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: "/collections/stars",
+        destination: "/#packages",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

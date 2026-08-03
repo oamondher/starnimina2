@@ -251,8 +251,12 @@ function pickFont(text: string, latinFont: string): string {
 
 type FrameType = "none" | "elegance" | "celestial" | "nebula" | "aurora" | "stardust";
 
-function getStarMapBgPath(bg?: string): string {
-  void bg;
+function getStarMapBgPath(bg?: string, certBg?: string): string {
+  // Use the royal star map template for royal certificates
+  if (certBg === "royal") {
+    const royalPath = publicPath("media/starmap-template-royal.png");
+    if (fs.existsSync(royalPath)) return royalPath;
+  }
   return publicPath("images/starmap/fixed-template.jpeg");
 }
 
@@ -360,8 +364,11 @@ export async function generateCertificatePDF(
   reg: RegistrationWithStar
 ): Promise<Buffer> {
   console.log("[PDF] generateCertificatePDF called. personalMessage:", JSON.stringify(reg.personalMessage), "| bg:", (reg as { certificateBg?: string }).certificateBg);
-  // Route to premium certificate if premium background is selected
+  // Route to premium certificate if premium/royal background is selected
   const regBg = (reg as { certificateBg?: string }).certificateBg;
+  if (regBg === "royal") {
+    return generateRoyalCertificatePDF(reg);
+  }
   if (regBg?.startsWith("premium")) {
     return generatePremiumCertificatePDF(reg);
   }
@@ -427,14 +434,12 @@ export async function generateCertificatePDF(
       // ═══ HEADER ═══
       let y = H * 0.06;
 
-      doc.font("Helvetica-Bold").fontSize(W * 0.028)
-        .fillColor(c.accent, 0.65)
-        .text("C E R T I F I C A T E", 0, y, { align: "center", width: W, characterSpacing: 2 });
+      drawGoldLeafText(doc, "CERTIFICATE", 0, y, W * 0.038, W, { characterSpacing: W * 0.038 * 0.3 });
 
-      y += H * 0.028;
-      doc.font("Helvetica").fontSize(W * 0.016)
-        .fillColor(c.accent2, 0.4)
-        .text("OF STAR REGISTRATION", 0, y, { align: "center", width: W, characterSpacing: 1 });
+      y += H * 0.035;
+      doc.font(pickCinzel("OF STAR REGISTRATION")).fontSize(W * 0.014)
+        .fillColor(c.accent, 0.6)
+        .text("OF  STAR  REGISTRATION", 0, y, { align: "center", width: W, characterSpacing: 2 });
 
       // Ornamental line
       y += H * 0.02;
@@ -521,37 +526,27 @@ export async function generateCertificatePDF(
 
       // ═══ DEDICATION DATE — right after star name ═══
       if (reg.dedicationDate) {
-        y += H * 0.020;
+        y += H * 0.025;
         const d = new Date(reg.dedicationDate);
         if (!isNaN(d.getTime())) {
-          const dateStr = d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-          const dateFontSize = W * 0.020;
-          doc.font("Helvetica-Bold").fontSize(dateFontSize);
-          const dateTextW = doc.widthOfString(dateStr);
-          const dateBoxW = dateTextW + W * 0.07;
-          const dateBoxH = H * 0.038;
-          const dateBoxX = CX - dateBoxW / 2;
-          const dateBoxY = y;
+          const dateStr = d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }).toUpperCase();
+          const dateFontSize = W * 0.018;
 
-          // Date box
+          // Ornamental line above date
+          const lineW2 = W * 0.18;
+          doc.moveTo(CX - lineW2, y).lineTo(CX + lineW2, y)
+            .lineWidth(0.5).strokeColor(c.accent, 0.3).stroke();
+          // Small diamond
           doc.save();
-          doc.roundedRect(dateBoxX, dateBoxY, dateBoxW, dateBoxH, 4)
-            .fillOpacity(0.06).fillColor(c.accent).fill();
-          doc.roundedRect(dateBoxX, dateBoxY, dateBoxW, dateBoxH, 4)
-            .strokeOpacity(0.35).strokeColor(c.accent).lineWidth(0.8).stroke();
+          doc.moveTo(CX, y - 2.5).lineTo(CX + 2.5, y).lineTo(CX, y + 2.5).lineTo(CX - 2.5, y)
+            .closePath().fillColor(c.accent, 0.5).fill();
           doc.restore();
 
-          // "DEDICATION DATE" label
-          doc.font("Helvetica-Bold").fontSize(W * 0.007)
-            .fillColor(c.dim, 0.6)
-            .text("DEDICATION DATE", 0, dateBoxY + dateBoxH * 0.15, { align: "center", width: W, characterSpacing: 1.5 });
+          y += H * 0.015;
+          // Date in Cinzel gold-leaf style
+          drawGoldLeafText(doc, dateStr, 0, y, dateFontSize, W, { characterSpacing: dateFontSize * 0.2 });
 
-          // Date value
-          doc.font("Helvetica-Bold").fontSize(dateFontSize)
-            .fillColor(c.accent2, 0.95)
-            .text(dateStr, 0, dateBoxY + dateBoxH * 0.48, { align: "center", width: W });
-
-          y = dateBoxY + dateBoxH + H * 0.010;
+          y += dateFontSize + H * 0.010;
         }
       }
 
@@ -676,9 +671,9 @@ export async function generateCertificatePDF(
 
       // Panel title
       let coordY = panelY + panelPadTop * 0.6;
-      doc.font("Helvetica-Bold").fontSize(W * 0.014)
+      doc.font(pickCinzel("STELLAR COORDINATES")).fontSize(W * 0.012)
         .fillOpacity(1).fillColor(c.accent)
-        .text("--  STELLAR  COORDINATES  --", 0, coordY, { align: "center", width: W, characterSpacing: 1.5 });
+        .text("✦  STELLAR  COORDINATES  ✦", 0, coordY, { align: "center", width: W, characterSpacing: 2 });
 
       // Separator line under title
       coordY += H * 0.012;
@@ -687,25 +682,25 @@ export async function generateCertificatePDF(
 
       coordY += H * 0.012;
 
-      // Draw each row (compact)
+      // Draw each row — premium Cinzel typography
       const cIconX = panelX + W * 0.03;
       const cLabelX = panelX + W * 0.07;
       const cValueX = panelX + panelW - W * 0.04;
 
       for (const row of coordRows) {
-        // Icon
-        doc.font("Helvetica-Bold").fontSize(W * 0.015)
-          .fillOpacity(1).fillColor(c.accent)
-          .text(row.icon, cIconX, coordY - 1, { width: W * 0.04 });
+        // Icon — gold accent
+        doc.font(pickCinzel(row.icon)).fontSize(W * 0.013)
+          .fillOpacity(0.8).fillColor(c.accent)
+          .text(row.icon, cIconX, coordY, { width: W * 0.04 });
 
-        // Label
-        doc.font("Helvetica-Bold").fontSize(W * 0.010)
-          .fillOpacity(0.8).fillColor(c.sub)
-          .text(row.label, cLabelX, coordY + 1, { width: W * 0.25, characterSpacing: 0.6 });
+        // Label — small, muted gold
+        doc.font(pickCinzel(row.label)).fontSize(W * 0.008)
+          .fillOpacity(0.5).fillColor(c.accent)
+          .text(row.label, cLabelX, coordY + 2, { width: W * 0.25, characterSpacing: 1 });
 
-        // Value — bright monospace (compact)
-        doc.font("Courier-Bold").fontSize(W * 0.015)
-          .fillOpacity(1).fillColor("#ffffff")
+        // Value — champagne gold, Cinzel, prominent
+        doc.font(pickCinzel(row.value)).fontSize(W * 0.016)
+          .fillOpacity(1).fillColor(c.accent2)
           .text(row.value, cValueX - W * 0.25, coordY, { width: W * 0.25, align: "right" });
 
         coordY += rowH;
@@ -767,35 +762,19 @@ export async function generateCertificatePDF(
       // Package type
       const pkgName = reg.packageType === "binary" ? "Binary Star Certificate" :
         reg.packageType === "constellation" ? "Constellation Star Certificate" : "Standard Star Certificate";
-      doc.font("Helvetica-Bold").fontSize(W * 0.008)
-        .fillColor("#666666", 0.55)
-        .text(pkgName.toUpperCase(), 0, botY, { align: "center", width: W, characterSpacing: 1 });
+      doc.font(pickCinzel(pkgName)).fontSize(W * 0.008)
+        .fillColor(c.sub, 0.5)
+        .text(pkgName.toUpperCase(), 0, botY, { align: "center", width: W, characterSpacing: 2 });
 
-      // Registration code — compact boxed display
-      botY += H * 0.010;
-      const codeFontSize = W * 0.016;
-      doc.font("Courier-Bold").fontSize(codeFontSize);
-      const codeTextW = doc.widthOfString(reg.registrationCode);
-      const codeBoxW = codeTextW + W * 0.06;
-      const codeBoxH = codeFontSize * 2.2;
-      const codeBoxX = CX - codeBoxW / 2;
-      doc.save();
-      doc.roundedRect(codeBoxX, botY, codeBoxW, codeBoxH, 4)
-        .fillOpacity(0.06).fillColor(c.accent).fill();
-      doc.roundedRect(codeBoxX, botY, codeBoxW, codeBoxH, 4)
-        .strokeOpacity(0.25).strokeColor(c.accent).lineWidth(0.8).stroke();
-      doc.restore();
-
-      // Code value
-      doc.font("Courier-Bold").fontSize(codeFontSize)
-        .fillColor(c.accent, 1)
-        .text(reg.registrationCode, 0, botY + codeBoxH * 0.3, { align: "center", width: W });
-      botY += codeBoxH + H * 0.008;
+      // Registration code — premium engraved gold-leaf
+      botY += H * 0.012;
+      drawGoldLeafText(doc, reg.registrationCode, 0, botY, W * 0.014, W, { characterSpacing: W * 0.014 * 0.4 });
+      botY += W * 0.014 + H * 0.008;
 
       // Registration date
-      doc.font("Helvetica").fontSize(W * 0.011)
-        .fillColor("#b0b0b0", 0.7)
-        .text(`Registered on ${new Date(reg.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`, 0, botY, { align: "center", width: W });
+      doc.font(pickCinzel("Registered")).fontSize(W * 0.009)
+        .fillColor(c.sub, 0.6)
+        .text(`REGISTERED  ${new Date(reg.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }).toUpperCase()}`, 0, botY, { align: "center", width: W, characterSpacing: 1 });
 
       // ═══ FOOTER ═══
       const footY = H * 0.975;
@@ -804,6 +783,145 @@ export async function generateCertificatePDF(
         .text(`starnomina.tn  ·  All rights reserved  ·  © ${new Date().getFullYear()}`, 0, footY, { align: "center", width: W });
 
       // (Logo is drawn at top-left)
+
+      doc.end();
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   ROYAL Certificate PDF — Official Template (certificat.jpeg)
+   
+   The background image ALREADY contains:
+   ✓ "CERTIFICATE OF REGISTRATION" header + ornamental divider
+   ✓ "This is to certify that the star..." intro text
+   ✓ "✦ STELLAR COORDINATES" title + labels (RIGHT ASCENSION, DECLINATION, MAGNITUDE, CONSTELLATION, DISTANCE)
+   ✓ Compass seal (bottom-left)
+   ✓ Signature + "Star4You Observatory" (bottom-right)
+   ✓ QR code (bottom-right corner)
+   ✓ Registration code box frame (bottom-center)
+   ✓ Ornamental corners and border
+   
+   We ONLY overlay:
+   1. Star Name (gold, large, centered) — ~33%
+   2. Date (gold, spaced) — ~42%
+   3. Personal Message (italic, quoted) — ~48%
+   4. Coordinate VALUES (white, monospace, next to labels) — ~62%, ~68%
+   5. Registration Code (gold, in the box) — ~91%
+   ════════════════════════════════════════════════════════════ */
+async function generateRoyalCertificatePDF(
+  reg: RegistrationWithStar
+): Promise<Buffer> {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const bgPath = publicPath("media/cert-template-royal.png");
+
+      // A4 Portrait
+      const W = 595;
+      const H = 842;
+      const CX = W / 2;
+
+      const doc = new PDFDocument({
+        size: [W, H],
+        margins: { top: 0, bottom: 0, left: 0, right: 0 },
+        info: {
+          Title: `Star Certificate - ${reg.starName}`,
+          Author: "Star4you",
+          Subject: "Official Star Registration Certificate",
+        },
+      });
+
+      const chunks: Buffer[] = [];
+      doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      registerAmiriFonts(doc);
+      registerCinzel(doc);
+
+      // ═══ Background image (contains ALL fixed elements) ═══
+      if (fs.existsSync(bgPath)) {
+        doc.image(bgPath, 0, 0, { width: W, height: H });
+      } else {
+        const bgGrad = doc.linearGradient(0, 0, 0, H);
+        bgGrad.stop(0, "#0a0a14").stop(0.5, "#050510").stop(1, "#020208");
+        doc.rect(0, 0, W, H).fill(bgGrad);
+      }
+
+      // ══════════════════════════════════════════════════════
+      // MEASURED FROM TEMPLATE: intro ends 31%, ✦ line 42%,
+      // GOLD BOX 54-65%, seal/signature 73-87%
+      // INJECT: NAME(36%) DATE(40%) MESSAGE(48%) COORDS-in-box(57%/61.5%) CODE(90%)
+      // ══════════════════════════════════════════════════════
+
+      // 1. STAR NAME — Y=36%, in gap between intro & ✦ line
+      const rawName = reg.starName?.trim() || "Your Star";
+      let nameFontSize = W * 0.052;
+      if (rawName.length > 8) nameFontSize = W * 0.046;
+      if (rawName.length > 12) nameFontSize = W * 0.040;
+      if (rawName.length > 18) nameFontSize = W * 0.033;
+      if (rawName.length > 24) nameFontSize = W * 0.027;
+      if (rawName.length > 32) nameFontSize = W * 0.022;
+      drawGoldLeafText(doc, rawName, 0, H * 0.360, nameFontSize, W, {
+        characterSpacing: nameFontSize * 0.05,
+        baseColor: "#CFAE5D", glowColor: "#E2C97E", highlightColor: "#F5E6A8",
+      });
+
+      // 2. DATE — Y=40%, prominent gold
+      const dateObj = reg.dedicationDate ? new Date(reg.dedicationDate) : new Date(reg.createdAt);
+      const dateStr = dateObj.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }).toUpperCase();
+      drawGoldLeafText(doc, dateStr, 0, H * 0.400, W * 0.017, W, {
+        characterSpacing: W * 0.004,
+        baseColor: "#CFAE5D", glowColor: "#E2C97E", highlightColor: "#F5E6A8",
+      });
+
+      // 3. PERSONAL MESSAGE — Y=48%, max 2 lines, between ✦ line & box
+      if (reg.personalMessage?.trim()) {
+        const msg = `\u201C ${bidiReverse(reg.personalMessage.trim())} \u201D`;
+        const msgFont = pickFont(reg.personalMessage, "Times-Italic");
+        const msgW = W * 0.58;
+        let msgFontSize = W * 0.019;
+        doc.font(msgFont).fontSize(msgFontSize);
+        let msgH = doc.heightOfString(msg, { width: msgW });
+        while (msgH > H * 0.045 && msgFontSize > W * 0.012) {
+          msgFontSize -= 0.5;
+          doc.fontSize(msgFontSize);
+          msgH = doc.heightOfString(msg, { width: msgW });
+        }
+        doc.font(msgFont).fontSize(msgFontSize).fillColor("#CFAE5D", 0.92)
+          .text(msg, CX - msgW / 2, H * 0.475, { width: msgW, align: "center", lineGap: 2, height: H * 0.05, ellipsis: true });
+      }
+
+      // 4. COORDINATES — INSIDE gold box (54-65%), Y=57% & 61.5%
+      if (reg.star) {
+        const coordLine = `RA  ${raToHMS(reg.star.ra)}   \u2022   DEC  ${decToDMS(reg.star.dec)}`;
+        doc.font("Courier-Bold").fontSize(W * 0.016).fillColor("#f5f5fa", 0.92)
+          .text(coordLine, 0, H * 0.573, { align: "center", width: W });
+        const parts: string[] = [];
+        parts.push(`Mag ${reg.star.mag.toFixed(2)}`);
+        if (reg.star.constellation) parts.push(constellationFullName(reg.star.constellation));
+        if (reg.star.dist) parts.push(`${(reg.star.dist * 3.26).toFixed(0)} ly`);
+        doc.font("Helvetica").fontSize(W * 0.013).fillColor("#CFAE5D", 0.9)
+          .text(parts.join("   \u2022   "), 0, H * 0.615, { align: "center", width: W });
+      }
+
+      // 5. REGISTRATION CODE — Y=90%, classy thin gold frame
+      const code = reg.registrationCode;
+      const codeFontSize = W * 0.013;
+      doc.font("Courier-Bold").fontSize(codeFontSize);
+      const codeTextW = doc.widthOfString(code);
+      const frameW = codeTextW + W * 0.07;
+      const frameH = H * 0.026;
+      const fx = CX - frameW / 2;
+      const fy = H * 0.900 - frameH / 2;
+      doc.save().roundedRect(fx, fy, frameW, frameH, 4)
+        .lineWidth(1.0).strokeColor("#CFAE5D", 0.7).stroke().restore();
+      doc.save().roundedRect(fx + 2.5, fy + 2.5, frameW - 5, frameH - 5, 3)
+        .lineWidth(0.4).strokeColor("#CFAE5D", 0.35).stroke().restore();
+      doc.font("Courier-Bold").fontSize(codeFontSize).fillColor("#CFAE5D", 0.95)
+        .text(code, 0, H * 0.900 - codeFontSize * 0.4, { align: "center", width: W });
 
       doc.end();
     } catch (err) {
@@ -1105,7 +1223,7 @@ export async function generateStarMapPDF(reg: RegistrationWithStar): Promise<Buf
       registerAmiriFonts(doc);
       registerCinzel(doc);
 
-      const starmapBgPath = getStarMapBgPath((reg as { starMapBg?: string }).starMapBg);
+      const starmapBgPath = getStarMapBgPath((reg as { starMapBg?: string }).starMapBg, (reg as { certificateBg?: string }).certificateBg);
       if (fs.existsSync(starmapBgPath)) {
         doc.image(starmapBgPath, 0, 0, { width: W, height: H });
       } else {

@@ -96,6 +96,13 @@ export default function RootLayout({
     <html lang="fr" className={`${inter.variable} ${playfair.variable} ${notoArabic.variable} ${cormorant.variable}`} suppressHydrationWarning>
       <head>
         <meta name="google-adsense-account" content="ca-pub-5708964272473819" />
+        {/* Premium serif faces for the celestial poster canvas (literal family names) */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap"
+        />
       </head>
       <body className="bg-[#020108] text-white antialiased">
         {/* Tracking Pixels: Meta, Google Ads, TikTok */}

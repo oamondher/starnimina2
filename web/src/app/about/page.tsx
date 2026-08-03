@@ -284,7 +284,7 @@ export default function AboutPage() {
             {l === "ar" ? "ابدأ رحلتك السماوية اليوم وسمِّ نجمة لشخص مميز." : l === "fr" ? "Commencez votre voyage céleste aujourd'hui et nommez une étoile pour quelqu'un de spécial." : "Start your celestial journey today and name a star for someone special."}
           </p>
           <a
-            href="/collections/stars"
+            href="/#packages"
             className="inline-flex items-center gap-2 mt-4 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3 rounded-full hover:shadow-[0_0_30px_rgba(251,191,36,0.3)] transition-all"
           >
             <Star className="w-4 h-4" />

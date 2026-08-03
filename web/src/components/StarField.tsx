@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /*
  * StarField — Stellarium-quality night sky background (optimized)
@@ -9,8 +9,11 @@ import { useEffect, useRef } from "react";
  *  • Static layers (sky gradient, Milky Way) pre-rendered to offscreen canvas
  *  • Faint stars drawn as simple filled circles, not radial gradients
  *  • Radial gradients only for bright stars (mag < 3)
- *  • Frame-rate capped at ~30fps
+ *  • Frame-rate capped at ~30fps (~20fps on mobile)
  *  • Pre-computed color strings
+ *  • MOBILE: reduced star count, no shooting stars, no moon, 20fps cap
+ *  • MOBILE: pauses when tab not visible (Page Visibility API)
+ *  • MOBILE: uses will-change: transform for GPU compositing
  */
 
 const SPECT_RGB: Record<string, [number, number, number]> = {
@@ -95,8 +98,12 @@ const MW_POINTS: [number, number][] = [
 /* ═══════════ COMPONENT ═══════════ */
 export default function StarField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
+    const mobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
+    setIsMobile(mobile);
+
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -147,19 +154,19 @@ export default function StarField() {
       bgCanvas.width = W * dpr; bgCanvas.height = H * dpr;
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Sky gradient
+      // Sky gradient — deep black space
       const grad = bgCtx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0.00, "#010209"); grad.addColorStop(0.05, "#020410");
-      grad.addColorStop(0.15, "#040818"); grad.addColorStop(0.40, "#030612");
-      grad.addColorStop(0.70, "#02040c"); grad.addColorStop(0.90, "#040810");
-      grad.addColorStop(1.00, "#060a14");
+      grad.addColorStop(0.00, "#010103"); grad.addColorStop(0.05, "#010103");
+      grad.addColorStop(0.15, "#020205"); grad.addColorStop(0.40, "#010103");
+      grad.addColorStop(0.70, "#010103"); grad.addColorStop(0.90, "#020204");
+      grad.addColorStop(1.00, "#020108");
       bgCtx.fillStyle = grad;
       bgCtx.fillRect(0, 0, W, H);
 
-      // Horizon glow
+      // Horizon glow — subtle deep purple
       const hg = bgCtx.createLinearGradient(0, H * 0.85, 0, H);
-      hg.addColorStop(0, "transparent"); hg.addColorStop(0.4, "rgba(15,12,25,0.3)");
-      hg.addColorStop(0.7, "rgba(25,18,35,0.15)"); hg.addColorStop(1, "rgba(18,14,10,0.2)");
+      hg.addColorStop(0, "transparent"); hg.addColorStop(0.4, "rgba(8,4,15,0.2)");
+      hg.addColorStop(0.7, "rgba(10,5,18,0.1)"); hg.addColorStop(1, "rgba(5,3,8,0.15)");
       bgCtx.fillStyle = hg;
       bgCtx.fillRect(0, H * 0.85, W, H * 0.15);
 
@@ -245,13 +252,22 @@ export default function StarField() {
     let t = 0;
     const startTime = Date.now();
     let lastFrameTime = 0;
+    const isMobileDevice = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
+    const FRAME_BUDGET = isMobileDevice ? 50 : 30; // ~20fps mobile, ~30fps desktop
+    let isPageVisible = true;
+
+    // Page Visibility — pause rendering when hidden
+    const handleVisibility = () => { isPageVisible = !document.hidden; };
+    document.addEventListener("visibilitychange", handleVisibility);
 
     /* ══ DRAW LOOP ══ */
     const draw = (now: number) => {
       animId = requestAnimationFrame(draw);
 
-      // Cap at ~30fps
-      if (now - lastFrameTime < 30) return;
+      if (!isPageVisible) return;
+
+      // Cap frame rate
+      if (now - lastFrameTime < FRAME_BUDGET) return;
       lastFrameTime = now;
       t++;
 
@@ -270,7 +286,10 @@ export default function StarField() {
       ctx.drawImage(bgCanvas, 0, 0, bgCanvas.width, bgCanvas.height, 0, 0, W, H);
 
       /* ═══ STARS ═══ */
-      for (const s of stars) {
+      for (let si = 0; si < stars.length; si++) {
+        const s = stars[si];
+        // Mobile: skip faint stars (mag > 4.0) to reduce draw calls by ~60%
+        if (isMobileDevice && s.mag > 4.0) continue;
         const raRad = s.ra * (Math.PI / 12) + siderealOffset;
         let sx = ((raRad / (2 * Math.PI)) % 1);
         if (sx < 0) sx += 1;
@@ -334,10 +353,11 @@ export default function StarField() {
         }
       }
 
-      /* ═══ MOON ═══ */
-      drawMoon(ctx, W);
+      /* Moon removed — deep space theme */
 
       /* ═══ SHOOTING STARS ═══ */
+      // Skip on mobile to save GPU
+      if (!isMobileDevice) {
       nextShoot--;
       if (nextShoot <= 0) {
         shooters.push({
@@ -376,13 +396,14 @@ export default function StarField() {
         ctx.fillStyle = hg;
         ctx.beginPath(); ctx.arc(sh.x, sh.y, 5, 0, Math.PI * 2); ctx.fill();
       }
+      } // end if (!isMobileDevice) — shooting stars
 
-      /* ═══ SUBTLE AIRGLOW ═══ */
+      /* ═══ SUBTLE AIRGLOW — deep space glow ═══ */
       ctx.save();
-      ctx.globalAlpha = 0.012 + 0.003 * Math.sin(t * 0.004);
+      ctx.globalAlpha = 0.008 + 0.002 * Math.sin(t * 0.004);
       const ag = ctx.createRadialGradient(W * 0.5, H * 0.15, 0, W * 0.5, H * 0.15, W * 0.5);
-      ag.addColorStop(0, "rgba(40,60,100,1)");
-      ag.addColorStop(0.5, "rgba(30,40,70,0.5)");
+      ag.addColorStop(0, "rgba(20,10,40,1)");
+      ag.addColorStop(0.5, "rgba(10,5,25,0.4)");
       ag.addColorStop(1, "transparent");
       ctx.fillStyle = ag;
       ctx.fillRect(0, 0, W, H * 0.5);
@@ -391,6 +412,8 @@ export default function StarField() {
 
     /* ── Moon ── */
     function drawMoon(ctx: CanvasRenderingContext2D, W: number) {
+      // Skip on mobile — expensive radial gradients
+      if (isMobileDevice) return;
       const mx = MOON.xFrac * W, my = MOON.yAbs, mr = MOON.radius;
 
       for (let layer = 4; layer >= 0; layer--) {
@@ -467,10 +490,11 @@ export default function StarField() {
 
     return () => {
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", handleVisibility);
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0" />;
+  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0" style={{ willChange: "transform" }} />;
 }

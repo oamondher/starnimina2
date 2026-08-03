@@ -23,6 +23,7 @@ services:
       - ./public:/app/public:ro
     networks:
       - starnomina-net
+      - deploy_starnomina-net
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/"]
       interval: 30s
@@ -77,3 +78,5 @@ volumes:
 networks:
   starnomina-net:
     driver: bridge
+  deploy_starnomina-net:
+    external: true

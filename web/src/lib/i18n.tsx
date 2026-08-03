@@ -569,13 +569,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "trust.supportDesc": "A real person calls within 24h to confirm your order.",
 
     /* ─── Emotional Section ─── */
-    "emotion.label": "More Than a Gift",
-    "emotion.title": "The Gift That Makes Them Cry Happy Tears",
-    "emotion.subtitle": "Imagine the moment they open a luxury box, see a star named after them, then look up at the sky and actually find it. This isn't a gift you forget — this is a memory that shines forever.",
-    "emotion.point1": "✨ Their name, written in the stars — forever",
-    "emotion.point2": "📜 A breathtaking 4K certificate they'll frame instantly",
-    "emotion.point3": "📱 They point their phone at the sky and see THEIR star",
-    "emotion.point4": "🎁 Luxury gift box, delivered to your door — pay on delivery",
+    "emotion.label": "An Unforgettable Gift",
+    "emotion.title": "They look up. Their star shines.",
+    "emotion.subtitle": "A gift they'll never forget. A star in their name, visible in the real sky.",
+    "emotion.point1": "✨ A name engraved in the sky — forever",
+    "emotion.point2": "📜 4K certificate, ready to frame",
+    "emotion.point3": "📱 Augmented reality — find your star in the sky",
+    "emotion.point4": "🎁 Delivered to your door — pay on delivery",
     "emotion.cta": "Give This Gift Now ★",
 
     /* ─── Social Proof Section ─── */
@@ -1380,13 +1380,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "trust.supportDesc": "شخص حقيقي يتصل بيك في 24 ساعة باش يأكد طلبيتك.",
 
     /* ─── Emotional Section ─── */
-    "emotion.label": "أكثر من هدية",
-    "emotion.title": "الهدية اللي تخليهم يبكيو فرحة",
-    "emotion.subtitle": "تخيّل اللحظة — يفتحو صندوق فاخر، يشوفو نجمة باسمهم، ويطلّعو للسما ويلقاوها بالحق. هذي موش هدية تتنسا — هذي ذكرى تضوّي للأبد.",
-    "emotion.point1": "✨ اسمهم، مكتوب في النجوم — للأبد",
-    "emotion.point2": "📜 شهادة 4K خيالية باش يعلقوها فورا",
-    "emotion.point3": "📱 يصوّبو تليفونهم للسما ويشوفو نجمتهم",
-    "emotion.point4": "🎁 صندوق هدية فاخر، يوصلك لبيتك — الخلاص عند التوصيل",
+    "emotion.label": "هدية ما تتنساش",
+    "emotion.title": "يطلّعو للسما. نجمتهم تضوّي.",
+    "emotion.subtitle": "هدية ما تتنسا أبدًا. نجمة باسمهم، تتشاف في السما الحقيقية.",
+    "emotion.point1": "✨ اسم محفور في السما — للأبد",
+    "emotion.point2": "📜 شهادة 4K جاهزة للتعليق",
+    "emotion.point3": "📱 واقع معزز — لقّا نجمتك في السما",
+    "emotion.point4": "🎁 توصيل لبيتك — خلاص عند التوصيل",
     "emotion.cta": "اهدي هالهدية توّا ★",
 
     /* ─── Social Proof Section ─── */
@@ -1811,9 +1811,9 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.googlePlay": "Google Play",
 
     /* ─── Reviews ─── */
-    "reviews.label": "Histoires Vraies, Larmes de Joie",
-    "reviews.title": "Ce que Disent Nos Clients",
-    "reviews.subtitle": "De vrais clients tunisiens, de vraies réactions — des histoires qui touchent",
+    "reviews.label": "Avis Clients",
+    "reviews.title": "Ils l'ont Offert. Ils Racontent.",
+    "reviews.subtitle": "De vraies réactions, de vraies émotions — Tunisie et monde entier.",
 
     /* ─── CTA ─── */
     "cta.title": "Quelqu'un que Vous Aimez Mérite une Étoile",
@@ -2189,13 +2189,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "trust.supportDesc": "Une vraie personne vous appelle sous 24h pour confirmer votre commande.",
 
     /* ─── Emotional Section ─── */
-    "emotion.label": "Plus qu'un Cadeau",
-    "emotion.title": "Le Cadeau qui Fait Pleurer de Joie",
-    "emotion.subtitle": "Imaginez le moment où ils ouvrent un coffret luxueux, découvrent une étoile à leur nom, puis lèvent les yeux au ciel et la trouvent vraiment. Ce n'est pas un cadeau qu'on oublie — c'est un souvenir qui brille pour toujours.",
-    "emotion.point1": "✨ Leur nom, écrit dans les étoiles — pour toujours",
-    "emotion.point2": "📜 Un certificat 4K époustouflant qu'ils encadreront immédiatement",
-    "emotion.point3": "📱 Ils pointent leur téléphone vers le ciel et voient LEUR étoile",
-    "emotion.point4": "🎁 Coffret cadeau luxueux, livré à votre porte — paiement à la livraison",
+    "emotion.label": "Un Cadeau Inoubliable",
+    "emotion.title": "Ils lèvent les yeux. Leur étoile brille.",
+    "emotion.subtitle": "Un coffret qu'ils n'oublieront jamais. Une étoile à leur nom, visible dans le vrai ciel.",
+    "emotion.point1": "✨ Un nom gravé dans le ciel — pour l'éternité",
+    "emotion.point2": "📜 Certificat 4K prêt à encadrer",
+    "emotion.point3": "📱 Réalité augmentée — trouvez votre étoile dans le ciel",
+    "emotion.point4": "🎁 Livré chez vous — paiement à la livraison",
     "emotion.cta": "Offrir ce Cadeau ★",
 
     /* ─── Social Proof Section ─── */
@@ -2208,8 +2208,8 @@ const translations: Record<Lang, Record<string, string>> = {
 
     /* ─── Star Map Gallery ─── */
     "gallery.label": "Commandes Réelles",
-    "gallery.title": "Cartes du Ciel que Nos Clients Adorent",
-    "gallery.subtitle": "Chaque carte du ciel est unique — personnalisée avec un nom, une date et des coordonnées.",
+    "gallery.title": "Créations Uniques de Nos Clients",
+    "gallery.subtitle": "Chaque carte est personnalisée — un nom, une date, des coordonnées uniques.",
     "gallery.client1": "Amira B.",
     "gallery.occasion1": "Cadeau Anniversaire",
     "gallery.client2": "Yassine M.",

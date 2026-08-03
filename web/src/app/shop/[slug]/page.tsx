@@ -1,11 +1,13 @@
 "use client";
 import { useState, use } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, ShoppingBag, Star, Sparkles, Check, Truck, Zap,
   Shield, Heart, Package, CreditCard, ChevronRight,
+  Compass, MousePointerClick, ArrowRight,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -13,6 +15,16 @@ import StarField from "@/components/StarField";
 import { getProductBySlug, getEffectivePrice, SHOP_PRODUCTS, type DeliveryType } from "@/lib/shop-products";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+// Live 3D sky — client-side only (WebGL). Shows the universe behind every package.
+const SkyViewer = dynamic(() => import("@/components/SkyViewer"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center bg-[#060612]">
+      <div className="w-10 h-10 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin" />
+    </div>
+  ),
+});
 
 export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -55,7 +67,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
       delivery: deliveryType,
       ...personalization,
     });
-    router.push(`/collections/stars?${params.toString()}`);
+    router.push(`/order?${params.toString()}`);
   };
 
   return (
@@ -304,6 +316,40 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
               <p className="text-center text-[10px] text-gray-600">{t("shop.secureNote")}</p>
             </div>
           </motion.div>
+        </div>
+
+        {/* ——— Explore the living sky ——— */}
+        <div className="mt-20">
+          <div className="text-center mb-6">
+            <p className="text-[var(--gold-mid)] text-xs font-semibold tracking-[0.3em] uppercase mb-2">
+              {isAr ? "شاهدها في السماء" : lang === "fr" ? "Voyez-la dans le ciel" : "See It In The Sky"}
+            </p>
+            <h2 className={cn("text-2xl md:text-3xl font-bold", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+              {isAr ? "استكشف الكون الذي تنتمي إليه نجمتك" : lang === "fr" ? "Explorez l’univers auquel appartient votre étoile" : "Explore the universe your star belongs to"}
+            </h2>
+          </div>
+          <div className="relative rounded-3xl overflow-hidden border border-[var(--gold-start)]/20 shadow-[0_30px_120px_-30px_rgba(120,80,220,0.5)]">
+            <div className="relative h-[50vh] min-h-[340px] md:h-[58vh] md:min-h-[440px] bg-[#060612]">
+              <SkyViewer className="w-full h-full" showControls={false} defaultPanelOpen={false} showMilkyWay={false} />
+              <div className="absolute inset-0 pointer-events-none" style={{ boxShadow: "inset 0 0 130px 36px rgba(2,1,8,0.75)" }} />
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+                <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md border border-white/15 rounded-full px-4 py-1.5">
+                  <MousePointerClick className="w-3.5 h-3.5 text-[var(--gold-mid)]" />
+                  <span className="text-white/80 text-[11px] font-medium tracking-wide">
+                    {isAr ? "اسحب لاستكشاف السماء" : lang === "fr" ? "Glissez pour explorer le ciel" : "Drag to explore the sky"}
+                  </span>
+                </div>
+              </div>
+              <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20">
+                <Link href="/sky-view"
+                  className="group inline-flex items-center gap-2 bg-gradient-to-r from-[var(--gold-start)] to-[var(--gold-end)] text-black font-bold text-xs md:text-sm px-6 py-3 rounded-full shadow-[0_10px_40px_-8px_rgba(251,191,36,0.6)] hover:scale-[1.04] transition-transform">
+                  <Compass className="w-4 h-4" />
+                  {isAr ? "ادخل السماء الكاملة" : lang === "fr" ? "Entrer dans le ciel complet" : "Enter the full sky"}
+                  <ArrowRight className={cn("w-4 h-4 group-hover:translate-x-1 transition-transform", isAr && "rotate-180")} />
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* ——— Related Products ——— */}

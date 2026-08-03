@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
 
   if (event.type === "payment_intent.succeeded") {
     const pi = event.data.object as Stripe.PaymentIntent;
+
+    // Check if this is a star order
     const registration = await prisma.registration.findFirst({
       where: { paymentIntentId: pi.id },
       include: { star: true },
@@ -50,6 +52,18 @@ export async function POST(req: NextRequest) {
         console.error("Failed to send admin notification:", err);
       }
       // Certificate + star map PDFs will be sent later by the cron job
+    }
+
+    // Check if this is a capsule order
+    const capsule = await prisma.capsule.findFirst({
+      where: { paymentIntentId: pi.id },
+    });
+
+    if (capsule) {
+      await prisma.capsule.update({
+        where: { id: capsule.id },
+        data: { paymentStatus: "paid" },
+      });
     }
   }
 

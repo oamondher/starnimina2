@@ -50,6 +50,8 @@ export interface SkyEngineOptions {
   limitingMagnitude?: number;
   location?: ObserverLocation;
   time?: Date;
+  /** Force high quality rendering even on mobile (bypass DPR/AA/bloom reduction) */
+  forceHighQuality?: boolean;
   /** Enable star picking (raycasting + click-to-select) */
   enablePicking?: boolean;
   /** Callback when a star is clicked */

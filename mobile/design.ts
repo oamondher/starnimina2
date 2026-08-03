@@ -1,11 +1,9 @@
 /**
- * Star4you — 2026 Luxury Cinematic Design System
+ * StarNomina — 2026 Luxury Premium Design System
  *
- * A cohesive dark-space design language that evokes wonder,
- * prestige and the emotional weight of owning a star.
- *
- * Inspired by Apple spatial computing, Tesla UI, and
- * cinematic space VFX.
+ * Black & Gold luxury palette matching the web experience.
+ * Inspired by Rolex advertising, Apple keynote, and
+ * premium gifting aesthetics.
  */
 
 /* ════════════════════════════════════════════════════════════
@@ -14,32 +12,32 @@
 
 export const DS = {
   /* ── Core Backgrounds ── */
-  bg:             "#030714",     // near-black deep space
-  bgDeep:         "#010409",     // OLED true deep
-  bgElevated:     "#0C1221",     // cards / elevated surfaces
-  bgGlass:        "rgba(255,255,255,0.05)",
-  bgGlassHover:   "rgba(255,255,255,0.08)",
-  bgGlassBorder:  "rgba(255,255,255,0.10)",
+  bg:             "#020108",     // ultra-deep black (web match)
+  bgDeep:         "#010104",     // OLED true black
+  bgElevated:     "#0A0816",     // cards / elevated surfaces
+  bgGlass:        "rgba(255,255,255,0.04)",
+  bgGlassHover:   "rgba(255,255,255,0.07)",
+  bgGlassBorder:  "rgba(255,255,255,0.08)",
 
-  /* ── Accent: Celestial Violet/Blue (primary CTA, star glow) ── */
-  gold:           "#8F9BFF",
-  goldBright:     "#A8B4FF",
-  goldDim:        "rgba(143,155,255,0.35)",
-  goldVeryDim:    "rgba(143,155,255,0.10)",
-  goldGlow:       "rgba(143,155,255,0.20)",
-  goldSurface:    "rgba(143,155,255,0.05)",
-  goldBorder:     "rgba(143,155,255,0.15)",
+  /* ── Accent: Premium Gold (primary CTA, star glow) ── */
+  gold:           "#CFAE5D",
+  goldBright:     "#F5E6A8",
+  goldDim:        "rgba(207,174,93,0.35)",
+  goldVeryDim:    "rgba(207,174,93,0.10)",
+  goldGlow:       "rgba(207,174,93,0.25)",
+  goldSurface:    "rgba(207,174,93,0.06)",
+  goldBorder:     "rgba(207,174,93,0.20)",
 
-  /* ── Accent: Celestial Blue (info, coordinates) ── */
-  blue:           "#60A5FA",
-  blueDim:        "rgba(96,165,250,0.25)",
-  blueSurface:    "rgba(96,165,250,0.06)",
-  blueBorder:     "rgba(96,165,250,0.15)",
+  /* ── Accent: Champagne (info, coordinates) ── */
+  blue:           "#E2C97E",
+  blueDim:        "rgba(226,201,126,0.25)",
+  blueSurface:    "rgba(226,201,126,0.06)",
+  blueBorder:     "rgba(226,201,126,0.15)",
 
-  /* ── Accent: Nebula Violet (secondary) ── */
-  violet:         "#A78BFA",
-  violetDim:      "rgba(167,139,250,0.25)",
-  violetSurface:  "rgba(167,139,250,0.06)",
+  /* ── Accent: Warm Gold (secondary) ── */
+  violet:         "#D4A853",
+  violetDim:      "rgba(212,168,83,0.25)",
+  violetSurface:  "rgba(212,168,83,0.06)",
 
   /* ── Accent: Emerald (positive / visible) ── */
   emerald:        "#34D399",
@@ -50,13 +48,13 @@ export const DS = {
   rose:           "#FB7185",
 
   /* ── Typography Colors ── */
-  textPrimary:    "#F0F1F3",
-  textSecondary:  "#8B95A5",
-  textMuted:      "#4A5568",
+  textPrimary:    "#E8E6E3",
+  textSecondary:  "#9B9488",
+  textMuted:      "#5C554B",
   textDim:        "rgba(255,255,255,0.20)",
 
   /* ── Structural ── */
-  divider:        "rgba(255,255,255,0.05)",
+  divider:        "rgba(207,174,93,0.08)",
   dividerLight:   "rgba(255,255,255,0.03)",
 } as const;
 
@@ -65,17 +63,17 @@ export const DS = {
    ════════════════════════════════════════════════════════════ */
 
 export const GRAD = {
-  space:          [DS.bgDeep, "#050A14", DS.bg]                     as const,
-  radialGlow:     ["rgba(143,155,255,0.08)", "transparent"]          as const,
-  goldBtn:        ["#8F9BFF", "#6C7CFF"]                            as const,
-  goldBtnSoft:    ["rgba(143,155,255,0.12)", "rgba(143,155,255,0.04)"] as const,
-  glass:          ["rgba(255,255,255,0.06)", "rgba(255,255,255,0.02)"] as const,
-  glassGold:      ["rgba(143,155,255,0.06)", "rgba(143,155,255,0.02)"] as const,
-  hudFade:        ["transparent", "rgba(3,7,20,0.92)"]              as const,
-  hudFadeTop:     ["rgba(3,7,20,0.92)", "transparent"]              as const,
-  docCert:        ["rgba(143,155,255,0.08)", "rgba(143,155,255,0.02)"] as const,
-  docMap:         ["rgba(96,165,250,0.08)", "rgba(96,165,250,0.02)"] as const,
-  docCard:        ["rgba(167,139,250,0.08)", "rgba(167,139,250,0.02)"] as const,
+  space:          [DS.bgDeep, "#050308", DS.bg]                     as const,
+  radialGlow:     ["rgba(207,174,93,0.08)", "transparent"]           as const,
+  goldBtn:        ["#CFAE5D", "#E2C97E", "#CFAE5D"]                 as const,
+  goldBtnSoft:    ["rgba(207,174,93,0.12)", "rgba(207,174,93,0.04)"] as const,
+  glass:          ["rgba(255,255,255,0.04)", "rgba(255,255,255,0.01)"] as const,
+  glassGold:      ["rgba(207,174,93,0.06)", "rgba(207,174,93,0.02)"] as const,
+  hudFade:        ["transparent", "rgba(2,1,8,0.92)"]               as const,
+  hudFadeTop:     ["rgba(2,1,8,0.92)", "transparent"]               as const,
+  docCert:        ["rgba(207,174,93,0.08)", "rgba(207,174,93,0.02)"] as const,
+  docMap:         ["rgba(226,201,126,0.08)", "rgba(226,201,126,0.02)"] as const,
+  docCard:        ["rgba(212,168,83,0.08)", "rgba(212,168,83,0.02)"] as const,
 } as const;
 
 /* ════════════════════════════════════════════════════════════

@@ -1,12 +1,27 @@
 "use client";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef, useState, useEffect, useCallback } from "react";
-import { Star, Package, Telescope, ShieldCheck, Sparkles,
-  ArrowRight, ChevronDown, Eye, Smartphone,
-  Truck, Phone, Timer, Wallet,
+import { Star, Package, ShieldCheck, Sparkles,
+  ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
+  Truck, Phone, Timer, Wallet, Gift,
+  MousePointerClick, Telescope, Orbit,
 } from "lucide-react";
 import Image from "next/image";
+
+// Live 3D sky — loaded client-side only (WebGL). Reused as the marketing centerpiece.
+const SkyViewer = dynamic(() => import("@/components/SkyViewer"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center bg-[#060612]">
+      <div className="text-center">
+        <div className="w-10 h-10 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-white/60 text-xs font-light tracking-wider">Ouverture de l’univers…</p>
+      </div>
+    </div>
+  ),
+});
 import { PACKAGES } from "@/lib/packages";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -26,93 +41,414 @@ const REVIEW_KEYS = [
   { key: "sarra", name: "Sarra T.", rating: 5 },
 ];
 
-/* ─── Product Showcase: Continuous Scrolling Photo Gallery ─── */
-function ProductShowcase({ t, isAr, lang }: { t: (k: string) => string; isAr: boolean; lang: string }) {
-  const photos = [
-    { src: "/media/starmap-client-1.jpeg", name: t("gallery.client1"), occasion: t("gallery.occasion1") },
-    { src: "/media/starmap-client-2.jpeg", name: t("gallery.client2"), occasion: t("gallery.occasion2") },
-    { src: "/media/starmap-client-3.jpeg", name: t("gallery.client3"), occasion: t("gallery.occasion3") },
-    { src: "/media/starmap-client-4.jpeg", name: t("gallery.client4"), occasion: t("gallery.occasion4") },
-    { src: "/media/starmap-client-5.jpeg", name: t("gallery.client5"), occasion: t("gallery.occasion5") },
-    { src: "/media/starmap-client-6.jpeg", name: t("gallery.client6"), occasion: t("gallery.occasion6") },
-    { src: "/media/pic1.jpeg", name: isAr ? "عائلة سعيدة" : lang === "fr" ? "Famille heureuse" : "Happy Family", occasion: isAr ? "هدية عائلية" : lang === "fr" ? "Cadeau Famille" : "Family Gift" },
-    { src: "/media/pic3.jpeg", name: isAr ? "اكتشاف النجمة" : lang === "fr" ? "Découverte" : "Discovery", occasion: isAr ? "لحظة سحرية" : lang === "fr" ? "Moment Magique" : "Magic Moment" },
-    { src: "/media/prodacut.jpeg", name: isAr ? "الهدية المتكاملة" : lang === "fr" ? "Le Coffret" : "The Gift Set", occasion: isAr ? "هدية فاخرة" : lang === "fr" ? "Cadeau Premium" : "Premium Gift" },
-  ];
+/* ─── LazyVideo — only loads and plays when visible ─── */
+function LazyVideo({ src, poster }: { src: string; poster: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
 
-  // Triple photos for seamless infinite loop
-  const allPhotos = [...photos, ...photos, ...photos];
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <section className="py-16 md:py-20 px-4 relative z-10 overflow-hidden">
-      {/* Background glow */}
-      <div className="absolute inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(251,191,36,0.04) 0%, transparent 60%)" }} />
+    <video
+      ref={ref}
+      className="w-full h-auto"
+      autoPlay={isVisible}
+      muted
+      loop
+      playsInline
+      preload="none"
+      poster={poster}
+      src={isVisible ? src : undefined}
+    />
+  );
+}
 
-      <div className="max-w-6xl mx-auto relative z-10">
-        <div className="text-center mb-10">
-          <p className="text-[var(--gold-mid)] text-xs font-semibold tracking-widest uppercase mb-2">{t("gallery.label")}</p>
-          <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-3`}>{t("gallery.title")}</h2>
-          <p className="text-gray-400 text-sm max-w-lg mx-auto">{t("gallery.subtitle")}</p>
+/* ─── DJI-Style Premium Hero Carousel ─── */
+interface CarouselSlide {
+  tag: string; title: string; titleAccent: string; subtitle: string;
+  image: string; cta1: { label: string; href: string }; cta2: { label: string; href: string };
+}
+
+function CapsuleHeroCarousel({ slides }: { slides: CarouselSlide[] }) {
+  const [current, setCurrent] = useState(0);
+  const [direction, setDirection] = useState(0); // -1 left, 1 right
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const goTo = useCallback((idx: number, dir?: number) => {
+    setDirection(dir ?? (idx > current ? 1 : -1));
+    setCurrent(idx);
+  }, [current]);
+
+  const next = useCallback(() => goTo((current + 1) % slides.length, 1), [current, slides.length, goTo]);
+  const prev = useCallback(() => goTo((current - 1 + slides.length) % slides.length, -1), [current, slides.length, goTo]);
+
+  // Auto-advance every 6s
+  useEffect(() => {
+    timerRef.current = setInterval(next, 6000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [next]);
+
+  const resetTimer = useCallback(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(next, 6000);
+  }, [next]);
+
+  const slide = slides[current];
+
+  return (
+    <section className="relative z-10 w-full overflow-hidden" style={{ background: "#020108" }}>
+      {/* ── Mobile: Text ABOVE image, not overlaid ── */}
+      <div className="md:hidden flex flex-col">
+        {/* Text + CTAs block */}
+        <div className="flex flex-col items-center text-center pt-10 pb-6 px-5">
+          <motion.div
+            key={`text-mob-${current}`}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+          >
+            <p className="text-[#c9a84c]/80 text-[11px] font-medium tracking-[0.35em] uppercase mb-3">
+              {slide.tag}
+            </p>
+            <h2 className="font-playfair text-[28px] sm:text-4xl font-bold text-white leading-[1.08] mb-2">
+              {slide.title}{" "}
+              <span style={{ background: "linear-gradient(135deg, #c9a84c, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                {slide.titleAccent}
+              </span>
+            </h2>
+            <p className="text-white/50 text-[13px] mt-1 tracking-wide max-w-xs mx-auto">
+              {slide.subtitle}
+            </p>
+          </motion.div>
+
+          {/* Golden CTAs — stacked, matching site style */}
+          <motion.div
+            key={`cta-mob-${current}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="flex flex-col items-center gap-3 mt-6 w-full px-2"
+          >
+            <Link href={slide.cta1.href}
+              className="group flex items-center justify-center gap-2 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold w-full min-h-[56px] py-3.5 rounded-full shadow-[0_4px_30px_rgba(201,168,76,0.4)] hover:shadow-[0_4px_50px_rgba(201,168,76,0.6)] transition-all text-sm">
+              {slide.cta1.label} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+            <Link href={slide.cta2.href}
+              className="group flex items-center justify-center gap-2 border border-white/20 text-white font-semibold w-full min-h-[52px] py-3 rounded-full hover:border-[#c9a84c]/40 hover:bg-white/[0.04] transition-all text-sm">
+              {slide.cta2.label} <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+          </motion.div>
         </div>
 
-        {/* Infinite marquee carousel */}
-        <div className="relative overflow-hidden rounded-2xl">
-          <style>{`
-            @keyframes marquee-scroll {
-              0% { transform: translateX(0); }
-              100% { transform: translateX(-33.333%); }
-            }
-            .marquee-track {
-              display: flex;
-              animation: marquee-scroll 18s linear infinite;
-              width: fit-content;
-            }
-            .marquee-track:hover {
-              animation-play-state: paused;
-            }
-          `}</style>
-          <div className="marquee-track">
-            {allPhotos.map((item, i) => (
-              <div
+        {/* Image block — full width, no text overlay */}
+        <div className="relative w-full" style={{ aspectRatio: "4/3" }}>
+          <motion.div
+            key={`img-mob-${current}`}
+            initial={{ opacity: 0, x: direction > 0 ? 60 : -60 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.7, ease: [0.25, 0.1, 0.25, 1] }}
+            className="absolute inset-0"
+          >
+            <Image
+              src={slide.image}
+              alt={`${slide.title} ${slide.titleAccent}`}
+              fill
+              className="object-cover object-center"
+              sizes="100vw"
+              priority={current === 0}
+            />
+          </motion.div>
+          {/* Subtle bottom fade */}
+          <div className="absolute bottom-0 left-0 right-0 h-20 z-10 pointer-events-none"
+            style={{ background: "linear-gradient(0deg, #020108 0%, transparent 100%)" }} />
+
+          {/* Side arrows on image */}
+          <button
+            onClick={() => { prev(); resetTimer(); }}
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full flex items-center justify-center text-white/50 bg-black/50"
+            aria-label="Précédent"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => { next(); resetTimer(); }}
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full flex items-center justify-center text-white/50 bg-black/50"
+            aria-label="Suivant"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Progress bar */}
+        <div className="px-6 pt-4 pb-6">
+          <div className="flex items-end gap-0">
+            {slides.map((s, i) => (
+              <button
                 key={i}
-                className="px-2 md:px-3 flex-shrink-0"
-                style={{ width: "min(80vw, 340px)" }}
+                onClick={() => { goTo(i); resetTimer(); }}
+                className={`flex-1 group cursor-pointer transition-all ${i > 0 ? "border-l border-white/[0.08]" : ""}`}
               >
-                <div className="relative bg-gradient-to-b from-white/[0.06] to-white/[0.02] rounded-2xl p-2 border border-white/[0.08] overflow-hidden group">
-                  <div className="relative rounded-xl overflow-hidden bg-black/40">
-                    <img
-                      src={item.src}
-                      alt={`Star Map - ${item.name}`}
-                      className="w-full aspect-[3/4] object-cover group-hover:scale-[1.03] transition-transform duration-700"
+                <div className="relative h-[2px] w-full bg-white/[0.08] mb-2 overflow-hidden rounded-full">
+                  {i === current && (
+                    <motion.div
+                      className="absolute inset-y-0 left-0 bg-[#c9a84c]"
+                      initial={{ width: "0%" }}
+                      animate={{ width: "100%" }}
+                      transition={{ duration: 6, ease: "linear" }}
+                      key={`bar-mob-${current}-${Date.now()}`}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-3">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <div className="w-1.5 h-1.5 rounded-full bg-[var(--gold-mid)]" />
-                        <span className="text-[var(--gold-mid)] text-[10px] font-semibold uppercase tracking-wider">{item.occasion}</span>
-                      </div>
-                      <p className="text-white font-semibold text-xs">{item.occasion}</p>
-                    </div>
-                  </div>
-                  {/* Frame corner accents */}
-                  <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-[var(--gold-start)]/20 rounded-tl-lg" />
-                  <div className="absolute top-1 right-1 w-3 h-3 border-t border-r border-[var(--gold-start)]/20 rounded-tr-lg" />
-                  <div className="absolute bottom-1 left-1 w-3 h-3 border-b border-l border-[var(--gold-start)]/20 rounded-bl-lg" />
-                  <div className="absolute bottom-1 right-1 w-3 h-3 border-b border-r border-[var(--gold-start)]/20 rounded-br-lg" />
+                  )}
+                  {i !== current && (
+                    <div className="absolute inset-y-0 left-0 bg-white/[0.15]" style={{ width: i < current ? "100%" : "0%" }} />
+                  )}
                 </div>
-              </div>
+                <p className={`text-[10px] text-left pl-2 transition-colors ${i === current ? "text-white/80" : "text-white/25"}`}>
+                  {s.title} {s.titleAccent}
+                </p>
+              </button>
             ))}
           </div>
         </div>
+      </div>
 
-        <div className="text-center mt-6">
-          <Link href="/collections/stars"
-            className="group inline-flex items-center gap-2 text-[var(--gold-mid)] hover:text-[var(--gold-end)] font-semibold text-xs transition-colors">
-            {t("gallery.cta")}
-            <ArrowRight className={`w-3 h-3 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
+      {/* ── Desktop: Original full-screen immersive layout ── */}
+      <div className="relative w-full h-[100svh] hidden md:flex flex-col">
+
+        {/* ── TOP: Text content (overlaid on image) ── */}
+        <div className="absolute top-0 left-0 right-0 z-20 flex flex-col items-center text-center pt-24 pb-10 px-5">
+          <motion.div
+            key={`text-${current}`}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+          >
+            <p className="text-[#c9a84c]/80 text-xs font-medium tracking-[0.35em] uppercase mb-3">
+              {slide.tag}
+            </p>
+            <h2 className="font-playfair text-6xl lg:text-7xl font-bold text-white leading-[1.08] mb-2">
+              {slide.title}{" "}
+              <span style={{ background: "linear-gradient(135deg, #c9a84c, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                {slide.titleAccent}
+              </span>
+            </h2>
+            <p className="text-white/50 text-lg mt-1 tracking-wide">
+              {slide.subtitle}
+            </p>
+          </motion.div>
+
+          {/* CTAs — golden primary */}
+          <motion.div
+            key={`cta-${current}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="flex items-center gap-3 mt-6"
+          >
+            <Link href={slide.cta1.href}
+              className="group flex items-center gap-2 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold px-8 py-3.5 rounded-full shadow-[0_4px_30px_rgba(201,168,76,0.4)] hover:shadow-[0_4px_50px_rgba(201,168,76,0.6)] transition-all text-sm">
+              {slide.cta1.label} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+            <Link href={slide.cta2.href}
+              className="group flex items-center gap-2 border border-white/20 text-white font-semibold px-8 py-3.5 rounded-full hover:border-[#c9a84c]/40 hover:bg-white/[0.04] transition-all text-sm">
+              {slide.cta2.label} <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+          </motion.div>
+        </div>
+
+        {/* ── FULL-BLEED product image (desktop) ── */}
+        <div className="absolute inset-0 w-full h-full overflow-hidden">
+          <motion.div
+            key={`img-${current}`}
+            initial={{ opacity: 0, x: direction > 0 ? 80 : -80 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.7, ease: [0.25, 0.1, 0.25, 1] }}
+            className="absolute inset-0"
+          >
+            <Image
+              src={slide.image}
+              alt={`${slide.title} ${slide.titleAccent}`}
+              fill
+              className="object-cover object-center"
+              sizes="100vw"
+              priority={current === 0}
+            />
+          </motion.div>
+
+          {/* Top gradient fade */}
+          <div className="absolute top-0 left-0 right-0 h-64 z-10 pointer-events-none"
+            style={{ background: "linear-gradient(180deg, #020108 0%, rgba(2,1,8,0.7) 40%, transparent 100%)" }} />
+          {/* Bottom gradient fade */}
+          <div className="absolute bottom-0 left-0 right-0 h-56 z-10 pointer-events-none"
+            style={{ background: "linear-gradient(0deg, #020108 0%, rgba(2,1,8,0.6) 30%, transparent 100%)" }} />
+        </div>
+
+        {/* ── SIDE ARROWS (desktop) ── */}
+        <button
+          onClick={() => { prev(); resetTimer(); }}
+          className="absolute left-6 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.08] transition-all"
+          aria-label="Précédent"
+        >
+          <ChevronLeft className="w-7 h-7" />
+        </button>
+        <button
+          onClick={() => { next(); resetTimer(); }}
+          className="absolute right-6 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.08] transition-all"
+          aria-label="Suivant"
+        >
+          <ChevronRight className="w-7 h-7" />
+        </button>
+
+        {/* ── BOTTOM: Progress bar + slide labels (desktop) ── */}
+        <div className="absolute bottom-8 left-0 right-0 z-30 px-16">
+          <div className="flex items-end gap-0">
+            {slides.map((s, i) => (
+              <button
+                key={i}
+                onClick={() => { goTo(i); resetTimer(); }}
+                className={`flex-1 group cursor-pointer transition-all ${i > 0 ? "border-l border-white/[0.08]" : ""}`}
+              >
+                <div className="relative h-[2px] w-full bg-white/[0.08] mb-2 overflow-hidden rounded-full">
+                  {i === current && (
+                    <motion.div
+                      className="absolute inset-y-0 left-0 bg-[#c9a84c]"
+                      initial={{ width: "0%" }}
+                      animate={{ width: "100%" }}
+                      transition={{ duration: 6, ease: "linear" }}
+                      key={`bar-${current}-${Date.now()}`}
+                    />
+                  )}
+                  {i !== current && (
+                    <div className="absolute inset-y-0 left-0 bg-white/[0.15]" style={{ width: i < current ? "100%" : "0%" }} />
+                  )}
+                </div>
+                <p className={`text-xs text-left pl-2 transition-colors ${i === current ? "text-white/80" : "text-white/25 group-hover:text-white/40"}`}>
+                  {s.title} {s.titleAccent}
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Immersive Sky: the living universe becomes the story ─── */
+function ImmersiveSky({ isAr, lang }: { isAr: boolean; lang: string }) {
+  const fr = lang === "fr";
+  const tr = (ar: string, en: string, f: string) => (isAr ? ar : fr ? f : en);
+
+  return (
+    <section className="relative z-10 overflow-hidden py-14 md:py-20">
+      {/* Ambient cosmic glow */}
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(ellipse at 50% 20%, rgba(120,80,220,0.10) 0%, transparent 55%), radial-gradient(ellipse at 50% 80%, rgba(251,191,36,0.05) 0%, transparent 60%)" }} />
+
+      <div className="max-w-6xl mx-auto px-4 relative z-10">
+        {/* Section intro */}
+        <div className="text-center mb-8 md:mb-10">
+          <p className="text-[var(--gold-mid)] text-xs font-semibold tracking-[0.3em] uppercase mb-3">
+            {tr("عالم حي", "A Living Universe", "Un Univers Vivant")}
+          </p>
+          <h2 className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-2xl md:text-4xl font-bold mb-4 leading-tight`}>
+            {tr(
+              "استكشف الكون أولاً. اكتشف القصة بعدها.",
+              "First, explore the universe. Then discover the story.",
+              "Explorez l’univers. Puis découvrez l’histoire."
+            )}
+          </h2>
+          <p className="text-gray-400 text-sm md:text-base max-w-2xl mx-auto">
+            {tr(
+              "سماء ليلية حقيقية بأبراجها ونجومها. تنقّل، قرّب، واختر نجمة تصبح لك.",
+              "A real night sky — true constellations, real stars. Drift, zoom, and choose the star that becomes yours.",
+              "Un vrai ciel nocturne — constellations réelles, étoiles réelles. Naviguez, zoomez, et choisissez l’étoile qui deviendra la vôtre."
+            )}
+          </p>
+        </div>
+
+        {/* ── Live Sky Viewer — premium observatory instrument ── */}
+        <div className="relative">
+          {/* Ambient blue/violet halo radiating from the instrument — simplified for mobile */}
+          <div className="absolute -inset-6 md:-inset-10 pointer-events-none -z-0"
+            style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(120,90,230,0.20) 0%, rgba(80,120,240,0.08) 40%, transparent 70%)" }} />
+
+          <div className="relative z-10 rounded-[1.75rem] overflow-hidden border border-[var(--gold-start)]/30 bg-[rgba(10,8,20,0.85)] shadow-[0_40px_100px_-30px_rgba(120,80,220,0.4)] group">
+            {/* Museum-style gold frame corners */}
+            <div className="absolute top-3 left-3 w-8 h-8 border-t-2 border-l-2 border-[var(--gold-start)]/50 rounded-tl-xl z-30 pointer-events-none" />
+            <div className="absolute top-3 right-3 w-8 h-8 border-t-2 border-r-2 border-[var(--gold-start)]/50 rounded-tr-xl z-30 pointer-events-none" />
+            <div className="absolute bottom-3 left-3 w-8 h-8 border-b-2 border-l-2 border-[var(--gold-start)]/50 rounded-bl-xl z-30 pointer-events-none" />
+            <div className="absolute bottom-3 right-3 w-8 h-8 border-b-2 border-r-2 border-[var(--gold-start)]/50 rounded-br-xl z-30 pointer-events-none" />
+
+            {/* Observatory header bar — glass */}
+            <div className="relative z-20 flex items-center justify-center gap-3 px-5 py-3.5 border-b border-[var(--gold-start)]/20 bg-gradient-to-b from-white/[0.06] to-transparent">
+              <span className="text-[var(--gold-mid)] text-sm">✦</span>
+              <span className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-white/90 text-sm md:text-base font-semibold tracking-wide`}>
+                {tr("استكشف السماء", "Explore the sky", "Explorez le ciel")}
+              </span>
+              <span className="text-[var(--gold-mid)] text-sm">✦</span>
+            </div>
+
+            {/* The living sky */}
+            <div className="relative h-[58vh] min-h-[400px] md:h-[66vh] md:min-h-[540px] bg-[#060612]">
+              <SkyViewer className="w-full h-full" showControls={false} defaultPanelOpen={false} showMilkyWay={false} />
+
+              {/* Edge vignette — CSS gradient instead of box-shadow for GPU efficiency */}
+              <div className="absolute inset-0 pointer-events-none"
+                style={{ background: "radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(2,1,8,0.75) 100%)" }} />
+
+              {/* Explore hint (top) */}
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+                <div className="flex items-center gap-2 bg-black/60 border border-white/15 rounded-full px-4 py-1.5">
+                  <MousePointerClick className="w-3.5 h-3.5 text-[var(--gold-mid)]" />
+                  <span className="text-white/80 text-[11px] font-medium tracking-wide">
+                    {tr("اسحب لاستكشاف السماء", "Drag to explore the sky", "Glissez pour explorer le ciel")}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Observatory info bar — 3 instrument specs */}
+            <div className="relative z-20 grid grid-cols-3 divide-x divide-white/[0.08] border-t border-[var(--gold-start)]/20 bg-[rgba(10,8,20,0.8)]">
+              {[
+                { icon: Star, label: tr("2.4 مليون نجم حقيقي", "2.4M real stars", "2,4M étoiles réelles") },
+                { icon: Sparkles, label: tr("أبراج بالذكاء الاصطناعي", "AI constellations", "Constellations IA") },
+                { icon: Orbit, label: tr("تنقّل غامر", "Immersive navigation", "Navigation immersive") },
+              ].map((s, i) => (
+                <div key={i} className="flex items-center justify-center gap-2 px-2 py-3.5 text-center">
+                  <s.icon className="w-4 h-4 text-[var(--gold-mid)] flex-shrink-0" />
+                  <span className="text-white/75 text-[10px] md:text-xs font-medium leading-tight">{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* CTA doré — under the instrument */}
+        <div className="text-center mt-8 md:mt-10">
+          <Link
+            href="/sky-view"
+            className="group/btn inline-flex items-center gap-2.5 bg-gradient-to-r from-[var(--gold-start)] to-[var(--gold-end)] text-black font-bold text-sm md:text-base px-8 py-4 rounded-full shadow-[0_10px_50px_-10px_rgba(251,191,36,0.7)] hover:scale-[1.04] transition-transform"
+          >
+            <Telescope className="w-4.5 h-4.5" />
+            {tr("ادخل السماء الكاملة", "Enter the full sky", "Entrer dans le ciel complet")}
+            <ArrowRight className={`w-4 h-4 group-hover/btn:translate-x-1 transition-transform ${isAr ? "rotate-180" : ""}`} />
           </Link>
         </div>
+
       </div>
     </section>
   );
@@ -121,9 +457,11 @@ function ProductShowcase({ t, isAr, lang }: { t: (k: string) => string; isAr: bo
 export default function Home() {
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0.15]);
-  const heroScale = useTransform(scrollYProgress, [0, 0.7], [1, 0.92]);
-  const heroY = useTransform(scrollYProgress, [0, 0.7], [0, 80]);
+  // Disable parallax transforms on mobile — saves scroll-linked layout recalculations
+  const isMobileRef = useRef(typeof window !== 'undefined' && window.innerWidth < 768);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.7], [1, isMobileRef.current ? 1 : 0.15]);
+  const heroScale = useTransform(scrollYProgress, [0, 0.7], [1, isMobileRef.current ? 1 : 0.92]);
+  const heroY = useTransform(scrollYProgress, [0, 0.7], [0, isMobileRef.current ? 0 : 80]);
   const { t, lang, formatPrice, dir } = useI18n();
   const isAr = lang === "ar";
 
@@ -140,7 +478,7 @@ export default function Home() {
         {/* ── Full-screen background image — no blur, no heavy overlay ── */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/media/hero-cover-new.jpg"
+            src="/media/hero-cover-2026.png"
             alt=""
             aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover"
@@ -148,24 +486,24 @@ export default function Home() {
             fetchPriority="high"
           />
           {/* Minimal gradient only at bottom for text readability */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#060B18]/90 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#020108] via-[#020108]/60 to-transparent" />
         </div>
 
-        {/* Star particles */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          {[...Array(30)].map((_, i) => (
-            <motion.div
+        {/* Star particles — lightweight CSS animation, hidden on mobile for perf */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden hidden md:block">
+          {[...Array(12)].map((_, i) => (
+            <div
               key={i}
-              className="absolute rounded-full bg-white"
+              className="absolute rounded-full bg-white animate-pulse"
               style={{
                 width: i % 5 === 0 ? 2 : 1,
                 height: i % 5 === 0 ? 2 : 1,
                 left: `${(i * 37 + 11) % 100}%`,
                 top: `${(i * 53 + 7) % 100}%`,
                 opacity: 0.2 + (i % 5) * 0.1,
+                animationDuration: `${4 + (i % 5)}s`,
+                animationDelay: `${(i * 0.3) % 5}s`,
               }}
-              animate={{ opacity: [0.2, 0.7, 0.2] }}
-              transition={{ duration: 4 + (i % 5), repeat: Infinity, ease: "easeInOut", delay: (i * 0.3) % 5 }}
             />
           ))}
         </div>
@@ -244,8 +582,8 @@ export default function Home() {
             transition={{ delay: 1.2, duration: 0.8 }}
             className="flex flex-col items-start gap-3"
           >
-            <Link href="/collections/stars"
-              className="group relative overflow-hidden inline-flex items-center gap-2 px-8 sm:px-10 py-3 sm:py-3.5 rounded-full font-bold text-[#060B18] text-sm sm:text-base shadow-lg transition-all duration-300 hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-[#EFBF04]/70"
+            <Link href="/#packages"
+              className="group relative overflow-hidden inline-flex items-center gap-2 px-8 sm:px-10 min-h-[56px] py-3.5 sm:py-4 rounded-full font-bold text-[#060B18] text-[15px] sm:text-base shadow-lg transition-all duration-300 hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-[#EFBF04]/70"
               style={{ background: "linear-gradient(135deg, #EFBF04 0%, #FCD740 50%, #EFBF04 100%)", backgroundSize: "200% 200%" }}
               aria-label={isAr ? "أهدِ نجمة" : lang === "en" ? "Gift a Star" : "Offrir une étoile"}
             >
@@ -256,7 +594,7 @@ export default function Home() {
               </span>
             </Link>
             <Link href="/sky-view"
-              className="group inline-flex items-center gap-2 text-[12px] sm:text-[13px] text-white/70 hover:text-[var(--gold-mid)] transition-colors px-3 py-1.5 rounded-full border border-white/10 hover:border-[var(--gold-mid)]/40 backdrop-blur-sm bg-white/[0.02]"
+              className="group inline-flex items-center gap-2 text-[12px] sm:text-[13px] text-white/70 hover:text-[var(--gold-mid)] transition-colors px-3 py-1.5 rounded-full border border-white/10 hover:border-[var(--gold-mid)]/40 bg-white/[0.04]"
             >
               <span className="relative flex w-2 h-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--gold-mid)] opacity-70"></span>
@@ -281,20 +619,20 @@ export default function Home() {
       </section>
 
 {/* ═══════════ TRUST BAR ═══════════ */}
-      <section className="relative z-10 py-4 sm:py-5 border-y border-white/[0.06]">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <section className="relative z-10 py-5 sm:py-5 border-y border-white/[0.06]">
+        <div className="max-w-6xl mx-auto px-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { icon: Truck, title: t("trust.codTitle"), desc: t("trust.codDesc"), color: "text-emerald-400" },
               { icon: Timer, title: t("trust.deliveryTitle"), desc: t("trust.deliveryDesc"), color: "text-blue-400" },
               { icon: ShieldCheck, title: t("trust.guaranteeTitle"), desc: t("trust.guaranteeDesc"), color: "text-[var(--gold-mid)]" },
               { icon: Phone, title: t("trust.supportTitle"), desc: t("trust.supportDesc"), color: "text-purple-400" },
             ].map((item) => (
-              <div key={item.title} className="flex gap-2.5 items-start p-2">
-                <item.icon className={`w-6 h-6 sm:w-7 sm:h-7 ${item.color} flex-shrink-0 mt-0.5`} />
+              <div key={item.title} className="flex gap-3 items-start p-2">
+                <item.icon className={`w-7 h-7 sm:w-7 sm:h-7 ${item.color} flex-shrink-0 mt-0.5`} />
                 <div className="min-w-0">
-                  <div className="font-semibold text-white text-[12px] sm:text-sm leading-tight">{item.title}</div>
-                  <div className="text-gray-500 text-[10px] sm:text-[11px] leading-snug mt-0.5 line-clamp-2">{item.desc}</div>
+                  <div className="font-semibold text-white text-[13px] sm:text-sm leading-tight">{item.title}</div>
+                  <div className="text-gray-400 text-[11px] sm:text-[11px] leading-snug mt-0.5 line-clamp-2">{item.desc}</div>
                 </div>
               </div>
             ))}
@@ -302,99 +640,109 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══════════ PRODUCT SHOWCASE — Photos + Videos ═══════════ */}
-      <ProductShowcase t={t} isAr={isAr} lang={lang} />
+      {/* ═══════════ IMMERSIVE SKY — the universe is the story ═══════════ */}
+      <ImmersiveSky isAr={isAr} lang={lang} />
 
 
 
-      {/* ═══════════ EMOTIONAL SECTION (moved after catalog) ═══════════ */}
-      <section className="py-16 md:py-24 px-4 relative z-10 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: "radial-gradient(ellipse at 30% 50%, rgba(251,191,36,0.06) 0%, transparent 60%)" }} />
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            {/* Left — Emotional Copy */}
+      {/* ═══════════ HERO IMAGE — Designer Showcase ═══════════ */}
+      <section className="relative z-10 w-full overflow-hidden" style={{ background: "#020108" }}>
+        {/* Full-width clickable hero image */}
+        <Link href="/#packages" className="relative block w-full">
+          <Image
+            src="/images/designer-hero.png"
+            alt="Bien plus qu'une étoile — StarNomina, une expérience qui traverse le temps"
+            width={1920}
+            height={1080}
+            className="w-full h-auto object-cover"
+            sizes="100vw"
+            loading="lazy"
+          />
+          {/* Clickable button overlay — positioned over the "Créer mon expérience" button in the image */}
+          <span className="absolute bottom-[8%] left-[4%] md:bottom-[10%] md:left-[5%] bg-transparent w-[240px] h-[52px] md:w-[280px] md:h-[58px] rounded-lg cursor-pointer" aria-label="Créer mon expérience" />
+        </Link>
+      </section>
+
+      {/* ═══════════ PACKAGE VIDEOS — Premium Cinematic Showcase ═══════════ */}
+      <section className="relative z-10 py-14 md:py-20 overflow-hidden" style={{ background: "#020108" }}>
+        <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(201,168,76,0.05) 0%, transparent 60%)" }} />
+        <div className="max-w-6xl mx-auto px-4 relative z-10">
+          {/* Section header */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7 }}
+            className="text-center mb-10 md:mb-14"
+          >
+            <p className="text-[#c9a84c] text-[10px] md:text-xs font-bold tracking-[0.4em] uppercase mb-3">NOS PACKAGES</p>
+            <h2 className="font-playfair text-2xl md:text-4xl lg:text-5xl font-bold text-white mb-3 leading-[1.1]">
+              Découvrez nos{" "}
+              <span style={{ background: "linear-gradient(135deg, #c9a84c, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                expériences
+              </span>
+            </h2>
+            <p className="text-gray-400 text-sm md:text-base max-w-lg mx-auto">
+              Chaque package est conçu pour créer un souvenir éternel.
+            </p>
+          </motion.div>
+
+          {/* Videos grid — cinematic 2-col layout */}
+          <div className="grid md:grid-cols-2 gap-6 md:gap-8">
+            {/* Video 1 — Premium Package */}
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.7 }}
+              className="relative group"
             >
-              <p className="text-[var(--gold-mid)] text-sm font-semibold tracking-widest uppercase mb-3">{t("emotion.label")}</p>
-              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-4xl font-bold mb-5 leading-tight`}>
-                {t("emotion.title")}
-              </h2>
-              <p className="text-gray-400 text-base leading-relaxed mb-7">
-                {t("emotion.subtitle")}
-              </p>
-              <div className="space-y-4 mb-10">
-                {[
-                  t("emotion.point1"),
-                  t("emotion.point2"),
-                  t("emotion.point3"),
-                  t("emotion.point4"),
-                ].map((point, i) => {
-                  // Split on first space so the emoji (which is multi-codepoint) stays intact
-                  const firstSpace = point.indexOf(" ");
-                  const emoji = firstSpace > 0 ? point.slice(0, firstSpace) : "✨";
-                  const text = firstSpace > 0 ? point.slice(firstSpace + 1) : point;
-                  return (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.1, duration: 0.5 }}
-                    className="flex items-start gap-3 text-white/90 text-base"
-                  >
-                    <span className="text-lg leading-none mt-0.5">{emoji}</span>
-                    <span>{text}</span>
-                  </motion.div>
-                  );
-                })}
+              <div className="absolute -inset-1 bg-gradient-to-b from-[#c9a84c]/20 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <div className="relative rounded-2xl overflow-hidden border border-white/[0.08] group-hover:border-[#c9a84c]/30 transition-colors">
+                <LazyVideo src="/videos/package-premium.mp4" poster="/images/designer-hero.png" />
+                {/* Gold accent bar */}
+                <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b]" />
               </div>
-              <Link href="/collections/stars"
-                className="btn-luxury text-base px-8 py-3.5">
-                {t("emotion.cta")}
-                <ArrowRight className={`w-5 h-5 group-hover:translate-x-1 transition-transform ${isAr ? 'rotate-180' : ''}`} />
-              </Link>
+              <div className="mt-4 text-center">
+                <h3 className="text-white font-semibold text-base md:text-lg">Package Premium</h3>
+                <p className="text-gray-500 text-xs mt-1">L&apos;expérience ultime, pour les moments qui comptent.</p>
+              </div>
             </motion.div>
 
-            {/* Right — Gift Experience Photo */}
+            {/* Video 2 — Standard Package */}
             <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="relative"
+              transition={{ duration: 0.7, delay: 0.15 }}
+              className="relative group"
             >
-              <div className="absolute -inset-4 bg-gradient-to-b from-[var(--gold-start)]/5 to-purple-400/5 rounded-3xl blur-2xl" />
-              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black/30">
-                <img
-                  src="/media/gift-experience-full.jpeg"
-                  alt="Star4you Complete Gift Experience"
-                  className="w-full rounded-2xl"
-                />
-                {/* Overlay badge */}
-                <div className="absolute bottom-3 left-3 right-3 bg-black/80 backdrop-blur-md rounded-lg p-3 border border-white/10">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[var(--gold-mid)] font-bold text-xs">⭐ {lang === 'ar' ? 'تجربة الهدية الكاملة' : lang === 'fr' ? 'Expérience Cadeau Complète' : 'Complete Gift Experience'}</div>
-                      <div className="text-gray-400 text-[10px] mt-0.5 truncate">{t("trust.codTitle")} · {t("trust.deliveryTitle")}</div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-gray-500 text-[10px] line-through">99 TND</div>
-                      <div className="text-white font-bold text-sm">68 TND</div>
-                    </div>
-                  </div>
-                </div>
+              <div className="absolute -inset-1 bg-gradient-to-b from-[#c9a84c]/20 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <div className="relative rounded-2xl overflow-hidden border border-white/[0.08] group-hover:border-[#c9a84c]/30 transition-colors">
+                <LazyVideo src="/videos/package-standard.mp4" poster="/images/designer-hero.png" />
+                {/* Gold accent bar */}
+                <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b]" />
               </div>
-              {/* Floating trust badges around the image */}
-              <div className="absolute -top-3 -right-3 bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
-                ✓ {t("social.deliveredBadge").replace("✓ ", "")}
+              <div className="mt-4 text-center">
+                <h3 className="text-white font-semibold text-base md:text-lg">Package Classique</h3>
+                <p className="text-gray-500 text-xs mt-1">Un cadeau inoubliable, accessible et élégant.</p>
               </div>
             </motion.div>
           </div>
+
+          {/* CTA */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="text-center mt-10"
+          >
+            <Link href="/#packages"
+              className="group inline-flex items-center gap-2.5 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold px-8 min-h-[56px] py-4 rounded-full hover:shadow-[0_0_50px_rgba(201,168,76,0.4)] transition-all text-sm">
+              Choisir mon package <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </motion.div>
         </div>
       </section>
 
@@ -402,177 +750,183 @@ export default function Home() {
 
       
       {/* ═══════════ PACKAGES — Image Showcase ═══════════ */}
-      <section id="packages" className="py-10 md:py-14 px-4 relative z-10">
+      <section id="packages" className="py-10 md:py-14 px-4 relative z-10 bg-[#020108]">
         <div className="max-w-6xl mx-auto">
           <p className="text-center text-[var(--gold-mid)] text-xs font-semibold tracking-widest uppercase mb-2">{t("pkg.label")}</p>
           <h2 className={`text-center ${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-6`}>{t("pkg.title")}</h2>
 
           {/* Clickable image showcase — hidden on mobile */}
-          <div className="relative w-full hidden md:block cursor-pointer" style={{ aspectRatio: "1520 / 770" }}>
+          <div className="relative w-full hidden md:block" style={{ aspectRatio: "1528 / 773" }}>
             <Image
               src="/images/packages-showcase.png"
               alt="Nos forfaits — Étoile Unique, Constellation, Binaire et Star Capsule"
               fill
-              className="object-contain rounded-2xl"
+              className="object-cover"
               sizes="(max-width: 768px) 100vw, 1200px"
-              priority
+              loading="lazy"
             />
 
-            {/* Clickable overlay zones — top row cards */}
+            {/* Clickable overlay zones — precisely mapped to card borders */}
             {/* Étoile Unique */}
             <Link
               href="/order?package=standard"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[inset_0_0_30px_rgba(201,168,76,0.15)] focus:outline-none focus:ring-2 focus:ring-yellow-400/50"
-              style={{ left: "1.5%", top: "1%", width: "23.5%", height: "63%" }}
+              className="absolute rounded-lg transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_0_25px_rgba(201,168,76,0.2)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "2.5%", top: "2.8%", width: "21.3%", height: "61.5%" }}
               aria-label="Étoile Unique — À partir de 68 TND"
             />
             {/* Étoile Constellation */}
             <Link
               href="/order?package=constellation"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[inset_0_0_30px_rgba(201,168,76,0.15)] focus:outline-none focus:ring-2 focus:ring-yellow-400/50"
-              style={{ left: "26%", top: "1%", width: "23.5%", height: "63%" }}
+              className="absolute rounded-lg transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_0_25px_rgba(201,168,76,0.2)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "25.2%", top: "2.8%", width: "22%", height: "61.5%" }}
               aria-label="Étoile Constellation — À partir de 79 TND"
             />
             {/* Étoile Binaire */}
             <Link
               href="/order?package=binary"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[inset_0_0_30px_rgba(201,168,76,0.15)] focus:outline-none focus:ring-2 focus:ring-yellow-400/50"
-              style={{ left: "50.5%", top: "1%", width: "23.5%", height: "63%" }}
+              className="absolute rounded-lg transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_0_25px_rgba(201,168,76,0.2)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "48.3%", top: "2.8%", width: "21.6%", height: "61.5%" }}
               aria-label="Étoile Binaire — À partir de 89 TND"
             />
             {/* Star Capsule */}
             <Link
               href="/capsule/create"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[inset_0_0_30px_rgba(201,168,76,0.15)] focus:outline-none focus:ring-2 focus:ring-yellow-400/50"
-              style={{ left: "75%", top: "1%", width: "23.5%", height: "63%" }}
+              className="absolute rounded-lg transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_0_25px_rgba(201,168,76,0.2)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "71%", top: "1.5%", width: "26.8%", height: "63%" }}
               aria-label="Star Capsule — À partir de 19 TND"
             />
             {/* Combo banner — Étoile + Capsule Temporelle */}
             <Link
               href="/order?package=constellation&capsule=true"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[inset_0_0_30px_rgba(201,168,76,0.15)] focus:outline-none focus:ring-2 focus:ring-yellow-400/50"
-              style={{ left: "1.5%", top: "68%", width: "97%", height: "27%" }}
+              className="absolute rounded-lg transition-all duration-300 hover:bg-white/[0.05] hover:shadow-[0_0_25px_rgba(201,168,76,0.2)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "2.5%", top: "67%", width: "95.5%", height: "27.5%" }}
               aria-label="Étoile + Capsule Temporelle — À partir de 109 TND"
             />
           </div>
 
-          {/* Mobile fallback: show individual clickable cards on small screens */}
-          <div className="grid grid-cols-2 gap-3 mt-4 md:hidden">
-            <Link href="/order?package=standard" className="flex flex-col items-center gap-1 p-4 rounded-xl border border-white/10 bg-white/5 hover:border-yellow-400/40 transition-all">
-              <Star className="w-5 h-5 text-yellow-400" />
-              <span className="text-sm font-bold">Étoile Unique</span>
-              <span className="text-yellow-400 text-lg font-bold">68 TND</span>
-            </Link>
-            <Link href="/order?package=constellation" className="flex flex-col items-center gap-1 p-4 rounded-xl border border-yellow-400/50 bg-yellow-400/10 hover:border-yellow-400/60 transition-all">
-              <Sparkles className="w-5 h-5 text-yellow-400" />
-              <span className="text-sm font-bold">Constellation</span>
-              <span className="text-yellow-400 text-lg font-bold">79 TND</span>
-            </Link>
-            <Link href="/order?package=binary" className="flex flex-col items-center gap-1 p-4 rounded-xl border border-white/10 bg-white/5 hover:border-yellow-400/40 transition-all">
-              <Star className="w-5 h-5 text-purple-400" />
-              <span className="text-sm font-bold">Étoile Binaire</span>
-              <span className="text-yellow-400 text-lg font-bold">89 TND</span>
-            </Link>
-            <Link href="/capsule/create" className="flex flex-col items-center gap-1 p-4 rounded-xl border border-white/10 bg-white/5 hover:border-yellow-400/40 transition-all">
-              <Package className="w-5 h-5 text-yellow-400" />
-              <span className="text-sm font-bold">Star Capsule</span>
-              <span className="text-yellow-400 text-lg font-bold">19 TND</span>
-            </Link>
-            <Link href="/order?package=constellation&capsule=true" className="col-span-2 flex items-center justify-between p-4 rounded-xl border border-yellow-400/40 bg-gradient-to-r from-yellow-400/10 to-transparent hover:border-yellow-400/60 transition-all">
-              <div>
-                <span className="text-sm font-bold">Étoile + Capsule Temporelle</span>
-                <span className="ml-2 text-[10px] bg-yellow-400 text-black px-2 py-0.5 rounded-full font-bold">RECOMMANDÉ</span>
-              </div>
-              <span className="text-yellow-400 text-lg font-bold">109 TND</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+          {/* Mobile fallback: premium cards matching the design */}
+          <div className="flex flex-col gap-3 mt-0 md:hidden">
+            {/* Top 3 star packages */}
+            {([
+              { id: "standard", name: "Étoile Unique", desc: "Nommez une étoile unique et immortalisez une personne qui compte pour vous.", price: "68", href: "/order?package=standard", badge: null },
+              { id: "constellation", name: "Étoile Constellation", desc: "Une constellation pour représenter un lien unique, une famille, ou un moment inoubliable.", price: "79", href: "/order?package=constellation", badge: "LE PLUS OFFERT" },
+              { id: "binary", name: "Étoile Binaire", desc: "Deux étoiles liées pour symboliser un amour éternel, un duo inséparable.", price: "89", href: "/order?package=binary", badge: null },
+            ] as const).map((pkg) => (
+              <Link key={pkg.id} href={pkg.href}
+                className="relative flex items-center gap-4 p-4 rounded-2xl border border-white/[0.08] hover:border-[#c9a84c]/40 transition-all group"
+                style={{ background: "rgba(255,255,255,0.03)" }}>
+                {pkg.badge && (
+                  <span className="absolute -top-2.5 left-4 px-2.5 py-0.5 bg-[#c9a84c] text-black text-[9px] font-bold rounded-full tracking-wide">
+                    {pkg.badge}
+                  </span>
+                )}
+                <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border border-white/[0.06]">
+                  <Image src={`/images/packages/${pkg.id}.png`} alt={pkg.name} fill className="object-cover" sizes="80px" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-white font-bold text-sm">{pkg.name}</h3>
+                  <p className="text-gray-500 text-[11px] leading-tight mt-0.5 line-clamp-2">{pkg.desc}</p>
+                  <div className="flex items-center justify-between mt-2">
+                    <div>
+                      <span className="text-[10px] text-gray-600">À partir de</span>
+                      <span className="ml-1.5 text-[#c9a84c] font-bold text-base">{pkg.price} <span className="text-xs">TND</span></span>
+                    </div>
+                    <span className="text-[#c9a84c] text-xs font-semibold group-hover:translate-x-0.5 transition-transform">
+                      Choisir →
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
 
-      {/* ═══════════ STAR CAPSULE — CINEMATIC REVEAL (DJI-style) ═══════════ */}
-      <section className="relative z-10 w-full overflow-hidden" style={{ background: "#020108" }}>
-        {/* Top intro text block */}
-        <div className="relative z-10 text-center pt-20 pb-10 px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <p className="text-[#c9a84c] text-[10px] font-bold tracking-[0.4em] uppercase mb-4">✦ Nouveau</p>
-            <h2 className="font-playfair text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-4 leading-[1.05]">
-              La Capsule{" "}
-              <span style={{ background: "linear-gradient(135deg, #c9a84c, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-                Temporelle
+            {/* Star Capsule card */}
+            <Link href="/capsule/create"
+              className="relative flex items-center gap-4 p-4 rounded-2xl border border-[#c9a84c]/30 hover:border-[#c9a84c]/50 transition-all group"
+              style={{ background: "linear-gradient(135deg, rgba(201,168,76,0.06) 0%, rgba(120,40,200,0.04) 100%)" }}>
+              <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 bg-[#c9a84c] text-black text-[9px] font-bold rounded-full tracking-wide">
+                NOUVEAU
               </span>
-            </h2>
-            <p className="text-gray-400 text-base md:text-lg max-w-xl mx-auto leading-relaxed">
-              Même concept. Une nouvelle ère.
-            </p>
-          </motion.div>
-        </div>
+              <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border border-[#c9a84c]/20">
+                <Image src="/images/packages/capsule.png" alt="Star Capsule" fill className="object-cover" sizes="80px"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#1a0a30] to-[#060210]">
+                  <Package className="w-8 h-8 text-[#c9a84c]" />
+                </div>
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-white font-bold text-sm">Star Capsule</h3>
+                <p className="text-gray-500 text-[11px] leading-tight mt-0.5 line-clamp-2">Conservez vos photos, vidéos, messages vocaux et lettres. Ouverture programmée dans le futur.</p>
+                <div className="flex items-center justify-between mt-2">
+                  <div>
+                    <span className="text-[10px] text-gray-600">À partir de</span>
+                    <span className="ml-1.5 text-[#c9a84c] font-bold text-base">19 <span className="text-xs">TND</span></span>
+                  </div>
+                  <span className="text-[#c9a84c] text-xs font-semibold group-hover:translate-x-0.5 transition-transform">
+                    Ajouter →
+                  </span>
+                </div>
+              </div>
+            </Link>
 
-        {/* Full-bleed comparison image — the artwork IS the section */}
-        <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-          <Image
-            src="/capsule-comparison.png"
-            alt="Time Capsule d'hier vs Star Capsule d'aujourd'hui"
-            fill
-            className="object-cover object-center"
-            sizes="100vw"
-          />
-          {/* Top fade into bg */}
-          <div className="absolute top-0 left-0 right-0 h-32" style={{ background: "linear-gradient(180deg, #020108 0%, transparent 100%)" }} />
-          {/* Bottom fade into bg */}
-          <div className="absolute bottom-0 left-0 right-0 h-40" style={{ background: "linear-gradient(0deg, #020108 0%, transparent 100%)" }} />
-          {/* Subtle side vignettes */}
-          <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(2,1,8,0.3) 0%, transparent 15%, transparent 85%, rgba(2,1,8,0.3) 100%)" }} />
-        </div>
+            {/* Combo banner */}
+            <Link href="/order?package=constellation&capsule=true"
+              className="relative rounded-2xl border border-[#c9a84c]/40 p-4 transition-all hover:border-[#c9a84c]/60 group overflow-hidden"
+              style={{ background: "linear-gradient(135deg, rgba(201,168,76,0.08) 0%, rgba(10,5,20,0.9) 100%)" }}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[#c9a84c] text-[9px] font-bold tracking-[0.15em] uppercase">L&apos;EXPÉRIENCE COMPLÈTE</span>
+                  <h3 className="text-white font-bold text-base mt-1">Étoile + Capsule Temporelle</h3>
+                  <p className="text-gray-500 text-[11px] mt-1">Le cadeau le plus mémorable. Immortalisez aujourd&apos;hui, revivez demain.</p>
+                </div>
+                <div className="text-right flex-shrink-0 ml-4">
+                  <span className="text-[10px] text-gray-600">À partir de</span>
+                  <div className="text-[#c9a84c] font-bold text-xl">109 <span className="text-xs">TND</span></div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 mt-3 flex-wrap">
+                {["Étoile nommée", "Certificat 4K", "Carte du ciel", "Capsule"].map(f => (
+                  <span key={f} className="text-gray-500 text-[10px] flex items-center gap-1">
+                    <span className="w-1 h-1 rounded-full bg-[#c9a84c]" />{f}
+                  </span>
+                ))}
+              </div>
+              <span className="absolute top-3 right-3 px-2 py-0.5 bg-[#c9a84c] text-black text-[8px] font-bold rounded-full">RECOMMANDÉ</span>
+            </Link>
 
-        {/* Bottom feature bar + CTA */}
-        <div className="relative z-10 pb-16 pt-6 px-4">
-          <div className="max-w-4xl mx-auto">
-            {/* Feature pills */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="flex flex-wrap items-center justify-center gap-3 md:gap-5 mb-8"
-            >
-              {[
-                "Photos · Vidéos · Messages vocaux",
-                "Scellée jusqu'à la date choisie",
-                "Révélation cinématique le jour J",
-                "Liée à votre étoile",
-              ].map(feature => (
-                <span key={feature} className="text-gray-400 text-xs md:text-sm flex items-center gap-2">
-                  <span className="w-1 h-1 rounded-full bg-[#c9a84c]" />
-                  {feature}
-                </span>
-              ))}
-            </motion.div>
-
-            {/* CTAs */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="flex items-center justify-center gap-4"
-            >
-              <Link href="/capsule"
-                className="group flex items-center gap-2.5 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold px-8 py-4 rounded-full hover:shadow-[0_0_50px_rgba(201,168,76,0.4)] transition-all text-sm">
-                Découvrir <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link href="/capsule/create"
-                className="flex items-center gap-2 border border-white/15 text-white font-semibold px-8 py-4 rounded-full hover:border-[#c9a84c]/40 hover:bg-white/[0.03] transition-all text-sm">
-                Créer ma capsule
-              </Link>
-            </motion.div>
+            {/* Trust badges */}
+            <div className="flex items-center justify-center gap-4 mt-2 flex-wrap">
+              <span className="text-gray-600 text-[10px] flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-emerald-500" /> Satisfait ou Remboursé</span>
+              <span className="text-gray-600 text-[10px] flex items-center gap-1"><Truck className="w-3 h-3 text-gray-500" /> Livraison mondiale</span>
+              <span className="text-gray-600 text-[10px] flex items-center gap-1"><Wallet className="w-3 h-3 text-gray-500" /> Paiement sécurisé</span>
+            </div>
           </div>
         </div>
       </section>
+
+      {/* ═══════════ STAR CAPSULE — DJI-STYLE PREMIUM HERO CAROUSEL ═══════════ */}
+      {(() => {
+        const slides = [
+          {
+            tag: "✦ Nouveau",
+            title: "La Capsule",
+            titleAccent: "Temporelle",
+            subtitle: "Même concept. Une nouvelle ère.",
+            image: "/images/capsule-catalog.png",
+            cta1: { label: "Découvrir", href: "/capsule" },
+            cta2: { label: "Créer ma capsule", href: "/capsule/create" },
+          },
+          {
+            tag: "Hier vs Aujourd'hui",
+            title: "Star Capsule",
+            titleAccent: "Réinventée",
+            subtitle: "Plus qu'un souvenir. Une expérience.",
+            image: "/capsule-comparison.png",
+            cta1: { label: "Découvrir", href: "/capsule" },
+            cta2: { label: "Créer ma capsule", href: "/capsule/create" },
+          },
+        ];
+        return <CapsuleHeroCarousel slides={slides} />;
+      })()}
 
       {/* ═══════════ VOTRE EXPÉRIENCE — Premium Coffret Showcase ═══════════ */}
       <section className="relative z-10 w-full overflow-hidden" style={{ background: "#020108" }}>
@@ -597,8 +951,8 @@ export default function Home() {
           </motion.div>
         </div>
 
-        {/* Full-bleed image */}
-        <div className="relative w-full mx-auto max-w-[1400px] px-4">
+        {/* Full-bleed image — desktop */}
+        <div className="relative w-full mx-auto max-w-[1400px] px-4 hidden md:block">
           <div className="relative w-full" style={{ aspectRatio: "16/10" }}>
             <Image
               src="/coffret-experience.jpg"
@@ -610,45 +964,43 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Bottom trust bar + CTA */}
-        <div className="relative z-10 pb-16 pt-8 px-4">
-          <div className="max-w-5xl mx-auto">
-            {/* Trust badges */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10"
-            >
-              {[
-                { icon: "🛡️", title: "Sécurisé à vie", desc: "Vos souvenirs sont protégés à vie" },
-                { icon: "🔐", title: "Accès privé", desc: "Seules les personnes autorisées peuvent y accéder" },
-                { icon: "📅", title: "Ouverture programmée", desc: "Choisissez une date pour l'ouverture" },
-                { icon: "⭐", title: "Lié à votre étoile", desc: "Chaque capsule est liée à votre étoile unique" },
-              ].map(item => (
-                <div key={item.title} className="text-center p-3">
-                  <span className="text-xl mb-1 block">{item.icon}</span>
-                  <p className="text-white text-xs font-semibold">{item.title}</p>
-                  <p className="text-gray-500 text-[10px] mt-0.5">{item.desc}</p>
-                </div>
-              ))}
-            </motion.div>
+        {/* Mobile: two stacked slices — fully visible, no horizontal scroll */}
+        <div className="md:hidden px-4 space-y-4">
+          <Image
+            src="/coffret-mobile-1.jpg"
+            alt="L'expérience StarNomina — Coffret, capsule, certificat et carte du ciel"
+            width={916}
+            height={699}
+            className="w-full h-auto rounded-2xl"
+            sizes="100vw"
+          />
+          <Image
+            src="/coffret-mobile-2.jpg"
+            alt="Contenu du coffret StarNomina — Certificat 4K, Carte du ciel, Application, Coffret premium, Capsule temporelle"
+            width={598}
+            height={727}
+            className="w-full h-auto rounded-2xl"
+            sizes="100vw"
+          />
+        </div>
 
-            {/* CTAs */}
+        {/* Bottom CTA */}
+        <div className="relative z-10 pb-16 pt-8 px-5">
+          <div className="max-w-5xl mx-auto">
+            {/* CTAs — full-width on mobile for 56px touch targets */}
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.3 }}
-              className="flex items-center justify-center gap-4"
+              className="flex flex-col sm:flex-row items-center justify-center gap-3"
             >
-              <Link href="/collections/stars"
-                className="group flex items-center gap-2.5 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold px-8 py-4 rounded-full hover:shadow-[0_0_50px_rgba(201,168,76,0.4)] transition-all text-sm">
+              <Link href="/#packages"
+                className="group flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold w-full sm:w-auto px-8 min-h-[56px] py-4 rounded-full hover:shadow-[0_0_50px_rgba(201,168,76,0.4)] transition-all text-sm">
                 Nommer une Étoile <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link href="/capsule"
-                className="flex items-center gap-2 border border-white/15 text-white font-semibold px-8 py-4 rounded-full hover:border-[#c9a84c]/40 hover:bg-white/[0.03] transition-all text-sm">
+                className="flex items-center justify-center gap-2 border border-white/15 text-white font-semibold w-full sm:w-auto px-8 min-h-[56px] py-4 rounded-full hover:border-[#c9a84c]/40 hover:bg-white/[0.03] transition-all text-sm">
                 Découvrir le coffret
               </Link>
             </motion.div>
@@ -656,100 +1008,84 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══════════ APP SECTION — Real Badges + iPhone Mockup ═══════════ */}
-      <section className="py-16 md:py-20 px-4 relative z-10 overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: "radial-gradient(ellipse at 70% 50%, rgba(99,102,241,0.06) 0%, transparent 60%)" }} />
+      {/* ═══════════ APP SECTION — Mobile App Showcase Visual ═══════════ */}
+      <section className="py-10 md:py-14 px-4 relative z-10 overflow-hidden" style={{ background: "#020108" }}>
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="grid md:grid-cols-2 gap-10 items-center">
-            <div>
-              <p className="text-[var(--gold-mid)]/80 text-xs font-semibold tracking-[0.25em] uppercase mb-3">{t("app.label")}</p>
-              <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-5`}>
-                {t("app.title1")} <br />
-                <span className="text-gold">{t("app.title2")}</span>
-              </h2>
-              <div className="space-y-4">
-                {[
-                  { icon: Telescope, title: t("app.locate.title"), desc: t("app.locate.desc") },
-                  { icon: Smartphone, title: t("app.ar.title"), desc: t("app.ar.desc") },
-                  { icon: Eye, title: t("app.explore.title"), desc: t("app.explore.desc") },
-                ].map((f) => (
-                  <div key={f.title} className="flex gap-4 p-4 rounded-2xl glass-panel group">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-[var(--gold-mid)]/10 border border-[var(--gold-start)]/20 flex items-center justify-center">
-                      <f.icon className="w-5 h-5 text-[var(--gold-mid)]" />
-                    </div>
-                    <div>
-                      <div className="font-semibold text-white mb-0.5">{f.title}</div>
-                      <div className="text-gray-400 text-sm">{f.desc}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {/* Official store badges — mobile app is in progress, surface the live Sky View as the real CTA */}
-              <div className="mt-8">
-                <Link
-                  href="/sky-view"
-                  className="group inline-flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[var(--gold-mid)]/15 via-[var(--gold-mid)]/8 to-transparent border border-[var(--gold-mid)]/30 hover:border-[var(--gold-mid)]/60 px-4 py-3 transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-[var(--gold-mid)]/15 border border-[var(--gold-mid)]/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <Telescope className="w-5 h-5 text-[var(--gold-mid)]" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[var(--gold-mid)] text-[11px] font-bold tracking-widest uppercase">{t("app.tryWeb")}</div>
-                    <div className="text-white text-sm font-semibold leading-tight mt-0.5">{t("app.tryWebAction")} →</div>
-                    <div className="text-gray-400 text-[11px] mt-0.5">{t("app.tryWebDesc")}</div>
-                  </div>
-                </Link>
-                <div className="flex items-center gap-3 mt-4 opacity-60">
-                  <div className="relative inline-block">
-                    <img
-                      src={
-                        lang === "ar"
-                          ? "/media/appstore-ar.svg"
-                          : lang === "fr"
-                            ? "/media/appstore-fr.svg"
-                            : "/media/appstore-en.svg"
-                      }
-                      alt="App Store — coming soon"
-                      className="h-[44px] w-auto grayscale"
-                    />
-                  </div>
-                  <div className="relative inline-block">
-                    <img
-                      src="/media/googleplay-badge.png"
-                      alt="Google Play — coming soon"
-                      className="h-[44px] w-auto grayscale"
-                    />
-                  </div>
-                  <span className="text-[11px] text-white/50 uppercase tracking-widest font-semibold">{t("app.soon")}</span>
-                </div>
-              </div>
-            </div>
+          {/* Text header — desktop only (mobile part-1 image carries its own header) */}
+          <div className="text-center mb-8 hidden md:block">
+            <p className="text-[#c9a84c] text-[10px] md:text-xs font-bold tracking-[0.4em] uppercase mb-3">{t("app.label")}</p>
+            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-4xl lg:text-5xl font-bold text-white mb-3 leading-[1.1]`}>
+              {t("app.title1")}{" "}
+              <span className="text-gold">{t("app.title2")}</span>
+            </h2>
+          </div>
 
-            {/* iPhone mockup with real app screenshot */}
-            <div className="flex justify-center">
-              <div className="relative">
-                {/* Phone glow */}
-                <div className="absolute -inset-8 bg-gradient-to-b from-indigo-500/10 to-purple-500/10 rounded-[60px] blur-2xl" />
-                {/* iPhone frame */}
-                <div className="relative w-[280px] h-[570px] bg-black rounded-[50px] border-[3px] border-gray-700 shadow-[0_0_60px_rgba(0,0,0,0.5)] overflow-hidden">
-                  {/* Dynamic Island */}
-                  <div className="absolute top-3 left-1/2 -translate-x-1/2 w-[90px] h-[28px] bg-black rounded-full z-20" />
-                  {/* Screen content */}
-                  <div className="absolute inset-0 rounded-[47px] overflow-hidden">
-                    <Image
-                      src="/media/app-screenshot.jpeg"
-                      alt="Star4you App"
-                      fill
-                      className="object-cover"
-                      sizes="280px"
-                    />
-                  </div>
-                  {/* Bottom bar indicator */}
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[120px] h-[4px] bg-white/30 rounded-full z-20" />
-                </div>
-              </div>
-            </div>
+          {/* Desktop: Clickable image with precisely mapped overlay zones */}
+          <div className="relative w-full hidden md:block" style={{ aspectRatio: "1528 / 880" }}>
+            <Image
+              src="/images/app-mobile-showcase.png"
+              alt="Application StarNomina — Voyez votre étoile dans le vrai ciel avec la réalité augmentée"
+              fill
+              className="object-contain object-center"
+              sizes="(max-width: 768px) 100vw, 1200px"
+            />
+
+            {/* Clickable overlay zones — precisely mapped to image elements */}
+            {/* Phone / App — center smartphone */}
+            <Link
+              href="/sky-view"
+              className="absolute rounded-2xl transition-all duration-300 hover:bg-white/[0.04] hover:shadow-[0_0_40px_rgba(201,168,76,0.2)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "36%", top: "2%", width: "30%", height: "88%" }}
+              aria-label="Application Sky View — Retrouvez votre étoile en réalité augmentée"
+            />
+            {/* Star Capsule — glass dome right */}
+            <Link
+              href="/capsule"
+              className="absolute rounded-2xl transition-all duration-300 hover:bg-white/[0.04] hover:shadow-[0_0_40px_rgba(201,168,76,0.2)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "69%", top: "15%", width: "29%", height: "70%" }}
+              aria-label="Star Capsule — Préservez vos souvenirs dans le temps"
+            />
+            {/* CTA — Être prévenu du lancement */}
+            <Link
+              href="/mobile"
+              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.35)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "3%", top: "72%", width: "22%", height: "8%" }}
+              aria-label="Être prévenu du lancement de l'application"
+            />
+            {/* Feature icons row — Réalité Augmentée, Position, Repérage, Ciel 3D */}
+            <Link
+              href="/sky-view"
+              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.04] hover:shadow-[0_0_30px_rgba(201,168,76,0.15)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "3%", top: "49%", width: "33%", height: "22%" }}
+              aria-label="Fonctionnalités — Réalité augmentée, position précise, repérage instantané, ciel 3D interactif"
+            />
+            {/* Stats bar — bottom */}
+            <div
+              className="absolute rounded-lg"
+              style={{ left: "25%", top: "91%", width: "73%", height: "8%" }}
+            />
+          </div>
+
+          {/* Mobile: two stacked slices adapted to the mobile experience */}
+          <div className="md:hidden space-y-4">
+            <Image
+              src="/images/app-mobile-part1.png"
+              alt="Application StarNomina — Voyez votre étoile dans le vrai ciel avec la réalité augmentée"
+              width={557}
+              height={827}
+              className="w-full h-auto rounded-2xl"
+              sizes="100vw"
+            />
+            <Link href="/mobile" aria-label="Découvrir l'application StarNomina" className="block group">
+              <Image
+                src="/images/app-mobile-part2.png"
+                alt="Smartphone StarNomina — retrouvez votre étoile en réalité augmentée et votre Star Capsule"
+                width={940}
+                height={878}
+                className="w-full h-auto rounded-2xl transition-transform group-active:scale-[0.99]"
+                sizes="100vw"
+              />
+            </Link>
           </div>
         </div>
       </section>
@@ -766,62 +1102,138 @@ export default function Home() {
               {t("social.title")}
             </h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {[
-              { icon: Truck, color: "text-emerald-300", bg: "bg-emerald-400/10", border: "border-emerald-400/20", title: t("social.tunisia"), desc: t("social.tunisiaDesc") },
-              { icon: Wallet, color: "text-[var(--gold-mid)]", bg: "bg-[var(--gold-mid)]/10", border: "border-[var(--gold-mid)]/25", title: t("social.cod"), desc: t("social.codDesc") },
-              { icon: ShieldCheck, color: "text-blue-300", bg: "bg-blue-400/10", border: "border-blue-400/20", title: t("social.refund"), desc: t("social.refundDesc") },
-            ].map((item, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08, duration: 0.5 }}
-                className={`group relative overflow-hidden rounded-2xl border ${item.border} bg-white/[0.025] backdrop-blur-xl p-5 hover:bg-white/[0.045] transition-colors`}
-              >
-                <div className={`absolute -right-6 -top-6 w-24 h-24 ${item.bg} rounded-full blur-2xl opacity-50 group-hover:opacity-80 transition-opacity`} />
-                <div className="relative flex items-start gap-3">
-                  <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${item.bg} ${item.border} border flex items-center justify-center`}>
-                    <item.icon className={`w-5 h-5 ${item.color}`} />
-                  </div>
-                  <div>
-                    <div className="text-white text-sm font-semibold leading-tight">{item.title}</div>
-                    <div className="text-gray-400 text-xs mt-1 leading-snug">{item.desc}</div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+
+          {/* Experience showcase image — clickable zones (desktop) */}
+          <div className="relative w-full hidden md:block" style={{ aspectRatio: "1400 / 280" }}>
+            <Image
+              src="/images/experience-showcase.png"
+              alt="Votre Expérience Complète — Étoile nommée, Carte du ciel, Capsule temporelle, Coffret premium, Application mobile"
+              fill
+              className="object-cover rounded-2xl"
+              sizes="(max-width: 768px) 100vw, 1100px"
+            />
+
+            {/* Clickable overlay zones — mapped to each card */}
+            {/* Étoile Nommée */}
+            <Link
+              href="/order?package=standard"
+              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "1%", top: "8%", width: "18.5%", height: "88%" }}
+              aria-label="Étoile Nommée — Un enregistrement officiel de votre étoile"
+            />
+            {/* Carte du Ciel */}
+            <Link
+              href="/order?package=constellation"
+              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "20.5%", top: "8%", width: "18.5%", height: "88%" }}
+              aria-label="Carte du Ciel — La reproduction du ciel à votre date"
+            />
+            {/* Capsule Temporelle */}
+            <Link
+              href="/capsule/create"
+              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "40%", top: "8%", width: "20%", height: "88%" }}
+              aria-label="Capsule Temporelle — Conservez vos souvenirs pour le futur"
+            />
+            {/* Coffret Premium */}
+            <Link
+              href="/order?package=binary"
+              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "61%", top: "8%", width: "18.5%", height: "88%" }}
+              aria-label="Coffret Premium — Un coffret élégant, prêt à offrir"
+            />
+            {/* Application Mobile */}
+            <Link
+              href="/mobile"
+              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
+              style={{ left: "80.5%", top: "8%", width: "18.5%", height: "88%" }}
+              aria-label="Application Mobile — Retrouvez votre étoile et votre capsule partout"
+            />
           </div>
+
+          {/* Mobile: Same visual, horizontally scrollable for immersive experience */}
+          <div className="md:hidden overflow-x-auto overflow-y-hidden -mx-4 px-0 scrollbar-hide">
+            <div className="relative min-w-[800px] w-[800px] h-auto">
+              <Image
+                src="/images/experience-showcase.png"
+                alt="Votre Expérience Complète — Étoile nommée, Carte du ciel, Capsule temporelle, Coffret premium, Application mobile"
+                width={1400}
+                height={280}
+                className="w-full h-auto"
+                sizes="800px"
+              />
+            </div>
+          </div>
+          <p className="text-center text-gray-600 text-[10px] mt-2 md:hidden">← Glissez pour explorer →</p>
+
           <p className="text-center text-gray-500 text-[11px] mt-5 tracking-wide">{t("social.local")}</p>
         </div>
       </section>
 
-      {/* ═══════════ REVIEWS ═══════════ */}
-      <section className="py-16 md:py-20 px-4 relative z-10">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <p className="text-[var(--gold-mid)] text-sm font-semibold tracking-widest uppercase mb-3">{t("reviews.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-3xl md:text-4xl font-bold mb-4`}>
+      {/* ═══════════ REVIEWS — Marquee catalog style ═══════════ */}
+      <section className="py-14 md:py-16 relative z-10 overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="text-center mb-8">
+            <p className="text-[var(--gold-mid)] text-xs font-semibold tracking-widest uppercase mb-2">{t("reviews.label")}</p>
+            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-2`}>
               {t("reviews.title")}
             </h2>
-            <p className="text-gray-400 text-base">{t("reviews.subtitle")}</p>
+            <p className="text-gray-500 text-sm max-w-lg mx-auto">{t("reviews.subtitle")}</p>
           </div>
+        </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {REVIEW_KEYS.map((r, i) => (
-              <ReviewCard
-                key={r.key}
-                review={{
-                  name: r.name,
-                  rating: r.rating,
-                  content: t(`rev.${r.key}.content`),
-                  occasion: t(`rev.${r.key}.occasion`),
-                  verified: true,
-                  verifiedLabel: t("rev.verified"),
-                }}
-                index={i}
-              />
+        {/* Infinite marquee — same style as ProductShowcase gallery */}
+        <div className="relative overflow-hidden">
+          <style>{`
+            @keyframes reviews-scroll {
+              0% { transform: translateX(0); }
+              100% { transform: translateX(-33.333%); }
+            }
+            .reviews-track {
+              display: flex;
+              animation: reviews-scroll 25s linear infinite;
+              width: fit-content;
+              will-change: transform;
+            }
+            .reviews-track:hover {
+              animation-play-state: paused;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .reviews-track { animation: none; }
+            }
+          `}</style>
+          <div className="reviews-track">
+            {[...REVIEW_KEYS, ...REVIEW_KEYS, ...REVIEW_KEYS].map((r, i) => (
+              <div key={i} className="px-2 md:px-3 flex-shrink-0" style={{ width: "min(85vw, 340px)" }}>
+                <div className="relative bg-gradient-to-b from-white/[0.06] to-white/[0.02] rounded-2xl p-4 border border-white/[0.08] group h-full">
+                  {/* Stars */}
+                  <div className="flex gap-0.5 mb-3">
+                    {[...Array(r.rating)].map((_, s) => (
+                      <Star key={s} className="w-3.5 h-3.5 text-[#c9a84c] fill-[#c9a84c]" />
+                    ))}
+                  </div>
+                  {/* Quote */}
+                  <p className="text-white/90 text-sm leading-relaxed mb-4 line-clamp-4">&ldquo;{t(`rev.${r.key}.content`)}&rdquo;</p>
+                  {/* Author */}
+                  <div className="flex items-center gap-3 mt-auto">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#c9a84c]/30 to-purple-500/20 border border-white/10 flex items-center justify-center">
+                      <span className="text-white text-xs font-bold">{r.name.charAt(0)}</span>
+                    </div>
+                    <div>
+                      <div className="text-white font-semibold text-xs">{r.name}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[#c9a84c] text-[10px]">{t(`rev.${r.key}.occasion`)}</span>
+                        <span className="text-emerald-400 text-[9px]">✓ {t("rev.verified")}</span>
+                      </div>
+                    </div>
+                  </div>
+                  {/* Frame corner accents */}
+                  <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-[var(--gold-start)]/20 rounded-tl-lg" />
+                  <div className="absolute top-1 right-1 w-3 h-3 border-t border-r border-[var(--gold-start)]/20 rounded-tr-lg" />
+                  <div className="absolute bottom-1 left-1 w-3 h-3 border-b border-l border-[var(--gold-start)]/20 rounded-bl-lg" />
+                  <div className="absolute bottom-1 right-1 w-3 h-3 border-b border-r border-[var(--gold-start)]/20 rounded-br-lg" />
+                </div>
+              </div>
             ))}
           </div>
         </div>

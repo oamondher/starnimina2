@@ -1,13 +1,9 @@
 /**
- * Star4you — Documents Tab (Premium Visual Cards)
+ * StarNomina — Documents Tab (Premium Visual Cards)
  *
- * NO list of PDFs. Each document is a luxury visual collectible card:
- * - Certificate (gold accent)
- * - Star Map (blue accent)
- * - Keepsake Card (violet accent)
- *
- * Swipe between cards. Tap → share via WhatsApp/other apps.
- * Download triggers sharing sheet, NOT direct PDF save.
+ * Real document previews from API with luxury gold accents.
+ * Each document shows its actual rendered preview image.
+ * Download as PDF or PNG image.
  */
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -16,11 +12,13 @@ import {
   Alert,
   Dimensions,
   FlatList,
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
   ViewToken,
+  ActivityIndicator,
 } from "react-native";
 import Animated, {
   Easing,
@@ -37,7 +35,7 @@ import * as Sharing from "expo-sharing";
 import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
 import StarFieldBg from "@/components/StarFieldBg";
-import { GlowButton, StarOrb, LuxuryLoader, SectionLabel } from "@/components/UI";
+import { GlowButton, LuxuryLoader, SectionLabel } from "@/components/UI";
 import { DS, GRAD, TYPE, SP, GLASS, GLOW } from "@/design";
 import { useI18n } from "@/i18n";
 import { useStar } from "@/starContext";
@@ -204,7 +202,7 @@ export default function DocumentsTab() {
 }
 
 /* ════════════════════════════════════════════════════════════
-   Document Card — Premium Collectible Visual
+   Document Card — Real Preview with Download Options
    ════════════════════════════════════════════════════════════ */
 
 function DocumentCard({
@@ -232,60 +230,67 @@ function DocumentCard({
     shadowRadius: interpolate(glow.value, [0, 1], [12, 28]),
   }));
 
+  const previewUrl = `${API_BASE}/api/documents?code=${encodeURIComponent(registrationCode)}&type=${doc.id}&format=png`;
+
   return (
     <View style={s.cardContainer}>
       <Animated.View entering={FadeInDown.delay(200 + index * 150).duration(700)}>
-        <Animated.View style={[s.card, { shadowColor: doc.accent }, glowStyle]}>
+        <Animated.View style={[s.card, { shadowColor: DS.gold }, glowStyle]}>
           <LinearGradient
             colors={doc.gradient}
             style={s.cardGradient}
           >
-            {/* Top decorative line */}
-            <View style={[s.cardTopLine, { backgroundColor: doc.accent }]} />
+            {/* Top decorative gold line */}
+            <View style={[s.cardTopLine, { backgroundColor: DS.gold }]} />
 
-            {/* Icon orb */}
-            <View style={[s.cardIconOrb, { backgroundColor: `${doc.accent}15`, borderColor: `${doc.accent}30` }]}>
-              <MaterialCommunityIcons name={doc.icon as any} size={36} color={doc.accent} />
+            {/* Real document preview image */}
+            <View style={s.cardPreviewWrap}>
+              <Image
+                source={{ uri: previewUrl }}
+                style={s.cardPreviewImage}
+                resizeMode="contain"
+              />
             </View>
 
             {/* Title */}
-            <Text style={[s.cardTitle, { color: doc.accent }]}>{doc.title}</Text>
+            <Text style={[s.cardTitle, { color: DS.gold }]}>{doc.title}</Text>
 
             {/* Star name */}
             <Text style={s.cardStarName}>{starName}</Text>
 
-            {/* Divider */}
-            <View style={s.cardDivider}>
-              <View style={[s.cardDividerLine, { backgroundColor: `${doc.accent}20` }]} />
-              <StarOrb size={8} color={doc.accent} />
-              <View style={[s.cardDividerLine, { backgroundColor: `${doc.accent}20` }]} />
-            </View>
-
             {/* Code */}
             <Text style={s.cardCode}>{registrationCode}</Text>
 
-            {/* Description */}
-            <Text style={s.cardDesc}>{doc.description}</Text>
-
-            {/* Share button */}
-            <TouchableOpacity
-              style={[s.shareBtn, { borderColor: `${doc.accent}30`, backgroundColor: `${doc.accent}08` }]}
-              activeOpacity={0.7}
-              onPress={onShare}
-              disabled={isDownloading}
-            >
-              <MaterialCommunityIcons
-                name={isDownloading ? "loading" : "share-variant-outline"}
-                size={18}
-                color={doc.accent}
-              />
-              <Text style={[s.shareBtnText, { color: doc.accent }]}>
-                {isDownloading ? t("dl.downloading") : t("dl.share")}
-              </Text>
-            </TouchableOpacity>
+            {/* Download/Share buttons */}
+            <View style={s.cardActionsRow}>
+              <TouchableOpacity
+                style={s.cardActionBtn}
+                activeOpacity={0.7}
+                onPress={onShare}
+                disabled={isDownloading}
+              >
+                {isDownloading ? (
+                  <ActivityIndicator size="small" color={DS.gold} />
+                ) : (
+                  <>
+                    <MaterialCommunityIcons name="download" size={16} color={DS.gold} />
+                    <Text style={s.cardActionText}>PDF</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={s.cardActionBtn}
+                activeOpacity={0.7}
+                onPress={onShare}
+                disabled={isDownloading}
+              >
+                <MaterialCommunityIcons name="share-variant-outline" size={16} color={DS.gold} />
+                <Text style={s.cardActionText}>{t("dl.share")}</Text>
+              </TouchableOpacity>
+            </View>
 
             {/* Bottom brand */}
-            <Text style={s.cardBrand}>STAR4YOU · INTERNATIONAL STAR REGISTRY</Text>
+            <Text style={s.cardBrand}>STARNOMINA · INTERNATIONAL STAR REGISTRY</Text>
           </LinearGradient>
         </Animated.View>
       </Animated.View>
@@ -327,7 +332,7 @@ const s = StyleSheet.create({
     overflow: "hidden",
     elevation: 12,
     borderWidth: 1,
-    borderColor: DS.bgGlassBorder,
+    borderColor: DS.goldBorder,
     backgroundColor: DS.bgElevated,
   },
   cardGradient: {
@@ -338,14 +343,23 @@ const s = StyleSheet.create({
   },
   cardTopLine: {
     position: "absolute", top: 0, left: SP.xxl, right: SP.xxl,
-    height: 2, borderRadius: 1, opacity: 0.4,
+    height: 2, borderRadius: 1, opacity: 0.6,
   },
 
-  /* Icon orb */
-  cardIconOrb: {
-    width: 80, height: 80, borderRadius: 40,
-    borderWidth: 1, alignItems: "center", justifyContent: "center",
+  /* Preview image */
+  cardPreviewWrap: {
+    width: CARD_W - SP.xl * 2,
+    height: CARD_H * 0.55,
+    borderRadius: 12,
+    overflow: "hidden",
     marginBottom: SP.lg,
+    backgroundColor: "rgba(2,1,8,0.5)",
+    borderWidth: 1,
+    borderColor: DS.goldBorder,
+  },
+  cardPreviewImage: {
+    width: "100%",
+    height: "100%",
   },
 
   /* Typography */
@@ -355,32 +369,26 @@ const s = StyleSheet.create({
     marginBottom: SP.sm,
   },
   cardStarName: {
-    fontSize: 24, fontWeight: "200", letterSpacing: 2,
+    fontSize: 22, fontWeight: "200", letterSpacing: 2,
     color: DS.textPrimary, marginBottom: SP.md, textAlign: "center",
   },
-  cardDivider: {
-    flexDirection: "row", alignItems: "center", gap: 12,
-    marginBottom: SP.md,
-  },
-  cardDividerLine: { flex: 1, height: 1 },
   cardCode: {
     ...TYPE.mono, fontSize: 11, letterSpacing: 2,
-    color: DS.textMuted, marginBottom: SP.md,
-  },
-  cardDesc: {
-    ...TYPE.body, fontSize: 12, textAlign: "center",
-    marginBottom: SP.xl, lineHeight: 18,
+    color: DS.textMuted, marginBottom: SP.lg,
   },
 
-  /* Share button */
-  shareBtn: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 24, paddingVertical: 12,
-    borderRadius: 24, borderWidth: 1,
-    marginBottom: SP.lg,
+  /* Action buttons row */
+  cardActionsRow: {
+    flexDirection: "row", gap: 12, marginBottom: SP.lg,
   },
-  shareBtnText: {
-    fontSize: 13, fontWeight: "600", letterSpacing: 0.5,
+  cardActionBtn: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 20, paddingVertical: 10,
+    borderRadius: 20, borderWidth: 1,
+    borderColor: DS.goldBorder, backgroundColor: DS.goldSurface,
+  },
+  cardActionText: {
+    fontSize: 12, fontWeight: "600", letterSpacing: 0.5, color: DS.gold,
   },
 
   /* Brand */

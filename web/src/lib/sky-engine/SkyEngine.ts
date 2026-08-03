@@ -235,7 +235,9 @@ export class SkyEngine {
     this.targetFov = this.fov;
     this.minFov = options.minFov ?? 1;        // Deep zoom down to 1°
     this.maxFov = options.maxFov ?? 120;
-    this.limitingMagnitude = options.limitingMagnitude ?? 7.0;
+    // Mobile: reduce star count significantly for GPU savings
+    const isMobileInit = !options.forceHighQuality && typeof window !== 'undefined' && (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent));
+    this.limitingMagnitude = options.limitingMagnitude ?? (isMobileInit ? 5.5 : 7.0);
     this.location = options.location ?? { lat: 24.77, lon: 46.74 };
     this.observationTime = options.time ?? new Date();
     this.showAtmosphere = options.showAtmosphere ?? true;
@@ -256,13 +258,14 @@ export class SkyEngine {
   private init(options: SkyEngineOptions): void {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio, 2);
+    const isMobile = !options.forceHighQuality && (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent));
+    const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio, 2);
 
     // ── Renderer ──
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isMobile, // Disable AA on mobile for performance
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: isMobile ? 'default' : 'high-performance',
     });
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(dpr);
@@ -395,8 +398,8 @@ export class SkyEngine {
           fragmentShader: milkyWayFragmentShader,
           uniforms: {
             uTexture: { value: texture },
-            uBrightness: { value: 1.6 },
-            uContrast: { value: 1.4 },
+            uBrightness: { value: 0.6 },
+            uContrast: { value: 1.8 },
           },
           side: THREE.FrontSide,
           transparent: true,
@@ -1052,6 +1055,8 @@ export class SkyEngine {
     w: number, h: number, dpr: number,
     options: SkyEngineOptions
   ): void {
+    const isMobile = !options.forceHighQuality && (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent));
+
     const renderTarget = new THREE.WebGLRenderTarget(w * dpr, h * dpr, {
       type: THREE.HalfFloatType,
       format: THREE.RGBAFormat,
@@ -1069,18 +1074,20 @@ export class SkyEngine {
     const renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(renderPass);
 
-    // Bloom pass (HDR glow)
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(w, h),
-      options.bloomStrength ?? 1.4,    // strength (cinematic but controlled)
-      options.bloomRadius ?? 0.65,     // radius (tighter = less bleed)
-      options.bloomThreshold ?? 0.2    // threshold (prevents bright-star washout)
-    );
-    this.composer.addPass(this.bloomPass);
+    // Bloom pass — DISABLED on mobile (most expensive pass, saves ~40% GPU)
+    if (!isMobile) {
+      this.bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(w, h),
+        options.bloomStrength ?? 1.4,
+        options.bloomRadius ?? 0.65,
+        options.bloomThreshold ?? 0.2
+      );
+      this.composer.addPass(this.bloomPass);
+    }
 
-    // Tone mapping pass (ACES Filmic)
+    // Tone mapping pass (ACES Filmic) — lightweight, keep on all devices
     this.toneMapPass = new ShaderPass(toneMappingShader);
-    this.toneMapPass.uniforms.exposure.value = 1.2;
+    this.toneMapPass.uniforms.exposure.value = isMobile ? 1.4 : 1.2; // Slightly brighter to compensate no bloom
     this.toneMapPass.uniforms.gamma.value = 2.2;
     this.composer.addPass(this.toneMapPass);
   }

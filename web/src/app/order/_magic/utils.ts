@@ -45,7 +45,37 @@ export type GiftContext = {
   premiumBg: boolean;
   /** Add-on bundle (gift wrap, rush, greeting card, reminder opt-in) */
   addons: AddonState;
+  /** Star-map poster location */
+  mapCity: string;
+  mapLat: number;
+  mapLng: number;
+  /** Star-map moment (local time HH:MM) */
+  mapTime: string;
+  /** Optional custom caption printed on the star-map poster */
+  mapNote: string;
 };
+
+/* ─── Star-map cities (premium preset locations) ──────────
+ * lat/lng used to compute the real sky at the chosen moment.
+ * Tunisia first, then a few iconic world cities. */
+export const STARMAP_CITIES: { label: string; lat: number; lng: number }[] = [
+  { label: "Tunis, Tunisie", lat: 36.8065, lng: 10.1815 },
+  { label: "Ariana, Tunisie", lat: 36.8625, lng: 10.1956 },
+  { label: "Sfax, Tunisie", lat: 34.7406, lng: 10.7603 },
+  { label: "Sousse, Tunisie", lat: 35.8256, lng: 10.6084 },
+  { label: "Kairouan, Tunisie", lat: 35.6781, lng: 10.0963 },
+  { label: "Bizerte, Tunisie", lat: 37.2744, lng: 9.8739 },
+  { label: "Gabès, Tunisie", lat: 33.8815, lng: 10.0982 },
+  { label: "Djerba, Tunisie", lat: 33.8076, lng: 10.8451 },
+  { label: "Nabeul, Tunisie", lat: 36.4513, lng: 10.7357 },
+  { label: "Monastir, Tunisie", lat: 35.7780, lng: 10.8262 },
+  { label: "Paris, France", lat: 48.8566, lng: 2.3522 },
+  { label: "Londres, Royaume-Uni", lat: 51.5074, lng: -0.1278 },
+  { label: "New York, États-Unis", lat: 40.7128, lng: -74.0060 },
+  { label: "Dubaï, Émirats", lat: 25.2048, lng: 55.2708 },
+  { label: "Istanbul, Turquie", lat: 41.0082, lng: 28.9784 },
+  { label: "Rome, Italie", lat: 41.9028, lng: 12.4964 },
+];
 
 /* ─── Add-on bundle ─────────────────────────────────────── */
 export type AddonKey = "giftWrap" | "rush24h" | "greetingCard" | "reminder";
@@ -97,7 +127,7 @@ export function addonsTotal(addons: AddonState): number {
 }
 
 /* ─── Visual themes (cohesive cert + map presets) ────────── */
-export type ThemeKey = "midnight" | "navy" | "warm";
+export type ThemeKey = "royal" | "midnight" | "navy" | "warm";
 
 export const THEMES: Record<ThemeKey, {
   label: string;
@@ -108,7 +138,18 @@ export const THEMES: Record<ThemeKey, {
   certFrame: CertFrame;
   mapDesign: MapDesign;
   swatch: [string, string];
+  comingSoon?: boolean;
 }> = {
+  royal: {
+    label: "Registre Royal",
+    emoji: "👑",
+    description: "Or & noir · cadre gravé · signature d'observatoire · édition signature",
+    certDesign: "classic",
+    certBg: "royal",
+    certFrame: "none",
+    mapDesign: "midnight",
+    swatch: ["#0a0a14", "#dbc782"],
+  },
   midnight: {
     label: "Minuit Étoilé",
     emoji: "🌌",
@@ -118,6 +159,7 @@ export const THEMES: Record<ThemeKey, {
     certFrame: "celestial",
     mapDesign: "midnight",
     swatch: ["#0c0c1e", "#dbb961"],
+    comingSoon: true,
   },
   navy: {
     label: "Océan Cosmique",
@@ -128,6 +170,7 @@ export const THEMES: Record<ThemeKey, {
     certFrame: "nebula",
     mapDesign: "navy",
     swatch: ["#081428", "#60bbff"],
+    comingSoon: true,
   },
   warm: {
     label: "Aurore Dorée",
@@ -138,6 +181,7 @@ export const THEMES: Record<ThemeKey, {
     certFrame: "aurora",
     mapDesign: "warm",
     swatch: ["#12100e", "#c8a870"],
+    comingSoon: true,
   },
 };
 

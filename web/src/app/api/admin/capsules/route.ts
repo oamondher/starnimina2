@@ -39,10 +39,18 @@ export async function GET(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   if (!(await isAdminAuthenticated())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { id, isDisabled, disableReason } = await req.json();
+  const { id, isDisabled, disableReason, paymentStatus } = await req.json();
+
+  const updateData: Record<string, unknown> = {};
+  if (typeof isDisabled === "boolean") updateData.isDisabled = isDisabled;
+  if (disableReason !== undefined) updateData.disableReason = disableReason ?? null;
+  if (paymentStatus && ["pending_payment", "paid", "unpaid"].includes(paymentStatus)) {
+    updateData.paymentStatus = paymentStatus;
+  }
+
   const capsule = await prisma.capsule.update({
     where: { id },
-    data: { isDisabled, disableReason: disableReason ?? null },
+    data: updateData,
   });
   return NextResponse.json({ capsule });
 }

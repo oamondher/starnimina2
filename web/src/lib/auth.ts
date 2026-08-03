@@ -32,7 +32,6 @@ providers.push(
       if (!user || !user.password) return null;
       const valid = await bcrypt.compare(credentials.password, user.password);
       if (!valid) return null;
-      if (!user.emailVerified) return null;
       return { id: user.id, name: user.name, email: user.email, image: user.image };
     },
   })

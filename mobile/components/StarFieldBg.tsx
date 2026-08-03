@@ -1,8 +1,8 @@
 /**
- * Star4you — Galaxy Image Background
+ * StarNomina — Immersive Sky Background
  *
- * Fullscreen ImageBackground using the photorealistic galaxy image,
- * with dark overlay and vignette for readability.
+ * Fullscreen galaxy ImageBackground with premium dark overlay
+ * and warm gold vignette matching the luxury web experience.
  */
 import React, { memo } from "react";
 import { ImageBackground, StyleSheet, View } from "react-native";
@@ -26,23 +26,23 @@ function StarFieldBackground({ children, showGlow = true }: Props) {
       style={StyleSheet.absoluteFill}
       resizeMode="cover"
     >
-      {/* Dark overlay for readability */}
+      {/* Lighter overlay to let sky shine through */}
       <View style={[StyleSheet.absoluteFill, s.overlay]} />
 
-      {/* Vignette: darker at edges, lighter at center */}
+      {/* Subtle vignette: dark edges, visible sky center */}
       <LinearGradient
         colors={[
-          "rgba(3,7,20,0.7)",
-          "rgba(3,7,20,0.2)",
-          "rgba(3,7,20,0.2)",
-          "rgba(3,7,20,0.8)",
+          "rgba(2,1,8,0.4)",
+          "rgba(2,1,8,0.0)",
+          "rgba(2,1,8,0.0)",
+          "rgba(2,1,8,0.6)",
         ]}
-        locations={[0, 0.3, 0.6, 1]}
+        locations={[0, 0.2, 0.65, 1]}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
 
-      {/* Optional center glow for accent */}
+      {/* Premium warm gold center glow */}
       {showGlow && (
         <View style={s.glowWrap}>
           <View style={s.glowOrb} />
@@ -56,7 +56,7 @@ function StarFieldBackground({ children, showGlow = true }: Props) {
 
 const s = StyleSheet.create({
   overlay: {
-    backgroundColor: "rgba(3,7,20,0.45)",
+    backgroundColor: "rgba(2,1,8,0.15)",
   },
   glowWrap: {
     ...StyleSheet.absoluteFillObject,
@@ -64,10 +64,10 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
   glowOrb: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: "rgba(143,155,255,0.04)",
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    backgroundColor: "rgba(207,174,93,0.03)",
   },
 });
 

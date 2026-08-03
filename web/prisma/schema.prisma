@@ -184,6 +184,14 @@ model Capsule {
   openedAt       DateTime?
   // Status: draft | locked | scheduled | opened | expired | disabled
   status         String    @default("draft")
+  // Payment: pending_payment | paid | unpaid
+  paymentStatus  String    @default("pending_payment")
+  paymentMethod  String?   // stripe, flouci, cod, virement
+  paymentIntentId String?  @unique
+  // Package/pricing
+  packageType    String    @default("essentielle") // essentielle, premium, etoile_premium
+  price          Float     @default(19)
+  currency       String    @default("TND")
   // Visibility: private | shareable | password_protected
   visibility     String    @default("private")
   passwordHash   String?
@@ -205,6 +213,7 @@ model Capsule {
   @@index([recipientEmail])
   @@index([userId])
   @@index([registrationId])
+  @@index([paymentStatus])
 }
 
 model CapsuleItem {

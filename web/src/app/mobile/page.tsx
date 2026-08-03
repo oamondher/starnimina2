@@ -5,9 +5,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Star, Search, Loader2, AlertCircle, Telescope, Compass,
+  Star, Loader2, AlertCircle, Compass,
   MapPin, Sparkles, ArrowRight, ArrowLeft, Heart, Calendar,
-  Share2, Eye, Zap, ChevronDown,
+  Share2, Eye, Zap, ChevronDown, Lock,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -149,7 +149,8 @@ export default function MobileExperiencePage() {
       binaryDesc: "Votre dédicace inclut deux étoiles compagnes.",
       tipTitle: "Le saviez-vous ?",
       tip: "La lumière de votre étoile a quitté sa surface il y a parfois des centaines d'années. Vous voyez son passé.",
-      codeLabel: "Code",
+      codeLabel: "Entrez votre code",
+      secure: "Vos données sont sécurisées et confidentielles",
       linkCopied: "Lien copié !",
     };
     const en = {
@@ -193,7 +194,8 @@ export default function MobileExperiencePage() {
       binaryDesc: "Your dedication includes two companion stars.",
       tipTitle: "Did you know?",
       tip: "The light from your star left its surface sometimes centuries ago. You are seeing its past.",
-      codeLabel: "Code",
+      codeLabel: "Enter your code",
+      secure: "Your data is secure and confidential",
       linkCopied: "Link copied!",
     };
     const ar = {
@@ -238,6 +240,7 @@ export default function MobileExperiencePage() {
       tipTitle: "هل تعلم؟",
       tip: "ضوء نجمتك غادر سطحها أحياناً منذ قرون. أنت ترى ماضيها.",
       codeLabel: "الرمز",
+      secure: "بياناتك آمنة وسرية",
       linkCopied: "تم نسخ الرابط!",
     };
     return isAr ? ar : lang === "en" ? en : fr;
@@ -366,108 +369,98 @@ function EntryScreen({
     <motion.section
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       transition={{ duration: 0.4 }}
-      className="relative z-10 min-h-screen flex flex-col items-center justify-center px-5 sm:px-8 py-24"
+      className="relative z-10 min-h-screen w-full overflow-hidden"
     >
-      <div className="absolute inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse at 50% 35%, rgba(239,191,4,0.10) 0%, transparent 55%)" }} />
+      {/* ── Full-page cover image ── */}
+      <div className="absolute inset-0 pointer-events-none bg-[#040712]">
+        <img
+          src="/media/starfinder-cover.png"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-contain object-center"
+          loading="eager"
+          fetchPriority="high"
+        />
+        {/* Left scrim so the form stays legible on top of the art */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#040712]/95 via-[#040712]/45 to-transparent md:from-[#040712]/88 md:via-[#040712]/20 md:to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#040712] via-[#040712]/20 to-transparent" />
+      </div>
 
-      <div className="relative max-w-xl w-full text-center">
-        <motion.div
-          initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#EFBF04]/40 bg-[#EFBF04]/[0.08] mb-7"
-        >
-          <Telescope className="w-3.5 h-3.5 text-[#EFBF04]" />
-          <span className="text-[10px] font-bold tracking-[0.22em] uppercase text-[#EFBF04]">{L.label}</span>
-        </motion.div>
+      {/* ── Overlaid form — placed in the empty lower-left band so it never
+             overlaps the artwork's baked-in title / subtitle text ── */}
+      <div className="relative z-10 min-h-screen flex items-center md:items-start">
+        <div className="w-full max-w-7xl mx-auto px-5 sm:px-8 lg:px-14">
+          <motion.div
+            initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25, duration: 0.7 }}
+            className="w-full max-w-[400px] md:mt-[44vh]"
+          >
+            <div className="relative rounded-[26px] p-[1.5px] bg-gradient-to-b from-[#EFBF04]/45 via-white/10 to-[#EFBF04]/15 shadow-[0_40px_100px_-35px_rgba(0,0,0,0.85)]">
+              <div className="rounded-[25px] bg-[#050A16]/85 backdrop-blur-2xl p-4 sm:p-5">
+                <label className="block text-left rtl:text-right text-[10px] font-bold tracking-[0.28em] uppercase text-[#EFBF04]/90 mb-2.5">
+                  {L.codeLabel}
+                </label>
+                <div className="relative">
+                  <Star className="absolute top-1/2 -translate-y-1/2 left-4 rtl:left-auto rtl:right-4 w-4 h-4 text-[#EFBF04] fill-[#EFBF04] pointer-events-none" />
+                  <input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => e.key === "Enter" && submit()}
+                    placeholder={L.placeholder}
+                    className="w-full bg-black/45 border border-white/12 rounded-2xl pl-11 rtl:pl-4 rtl:pr-11 pr-4 py-3.5 text-base font-mono tracking-[0.22em] text-white placeholder:text-white/25 focus:outline-none focus:border-[#EFBF04]/60 focus:ring-2 focus:ring-[#EFBF04]/20 transition"
+                    autoComplete="off"
+                    spellCheck={false}
+                    dir="ltr"
+                  />
+                </div>
+                <p className="text-[11px] text-white/45 mt-2 leading-snug text-left rtl:text-right">{L.help}</p>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.18, duration: 0.8 }}
-          className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.08] mb-5 tracking-tight`}
-        >
-          <span className="block text-white">{L.title1}</span>
-          <span className="block mt-1.5 italic bg-gradient-to-r from-[#CFAE5D] via-[#F5E6A8] to-[#CFAE5D] bg-clip-text text-transparent">
-            {L.title2}
-          </span>
-        </motion.h1>
+                <button
+                  onClick={submit}
+                  disabled={loading || !code.trim()}
+                  className="group relative overflow-hidden mt-4 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-[#060B18] text-[15px] shadow-lg transition-all duration-300 hover:scale-[1.015] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  style={{ background: "linear-gradient(135deg, #EFBF04 0%, #FCD740 50%, #EFBF04 100%)" }}
+                >
+                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                  {loading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {L.ctaLoading}</>
+                  ) : (
+                    <><Star className="w-4 h-4 fill-[#060B18]/60" /> {L.cta}</>
+                  )}
+                </button>
 
-        <motion.p
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          transition={{ delay: 0.3, duration: 0.7 }}
-          className="text-white/65 text-sm sm:text-base leading-relaxed max-w-md mx-auto mb-9 font-light"
-        >
-          {L.subtitle}
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.42, duration: 0.7 }}
-          className="relative"
-        >
-          <div className="relative rounded-3xl p-[1.5px] bg-gradient-to-b from-[#EFBF04]/40 via-white/10 to-[#EFBF04]/15 shadow-[0_30px_80px_-30px_rgba(239,191,4,0.35)]">
-            <div className="rounded-3xl bg-[#070C1A]/95 backdrop-blur-xl p-5 sm:p-6">
-              <label className="block text-left rtl:text-right text-[10px] font-bold tracking-[0.22em] uppercase text-[#EFBF04]/85 mb-2.5">
-                {L.codeLabel}
-              </label>
-              <div className="relative">
-                <Search className="absolute top-1/2 -translate-y-1/2 left-4 rtl:left-auto rtl:right-4 w-4 h-4 text-[#EFBF04]/60 pointer-events-none" />
-                <input
-                  type="text"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => e.key === "Enter" && submit()}
-                  placeholder={L.placeholder}
-                  className="w-full bg-black/40 border border-white/10 rounded-2xl pl-11 rtl:pl-4 rtl:pr-11 pr-4 py-4 text-base font-mono tracking-[0.18em] text-white placeholder:text-white/25 focus:outline-none focus:border-[#EFBF04]/60 focus:ring-2 focus:ring-[#EFBF04]/20 transition"
-                  autoFocus
-                  autoComplete="off"
-                  spellCheck={false}
-                  dir="ltr"
-                />
+                <AnimatePresence>
+                  {error && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, height: 0 }}
+                      animate={{ opacity: 1, y: 0, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mt-3.5 flex items-start gap-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs text-left rtl:text-right"
+                    >
+                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>{error}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-              <p className="text-[11px] text-white/45 mt-2.5 leading-snug text-left rtl:text-right">{L.help}</p>
-
-              <button
-                onClick={submit}
-                disabled={loading || !code.trim()}
-                className="group relative overflow-hidden mt-5 w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl font-bold text-[#060B18] text-[15px] shadow-lg transition-all duration-300 hover:scale-[1.015] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
-                style={{ background: "linear-gradient(135deg, #EFBF04 0%, #FCD740 50%, #EFBF04 100%)" }}
-              >
-                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                {loading ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> {L.ctaLoading}</>
-                ) : (
-                  <><Star className="w-4 h-4 fill-[#060B18]/60" /> {L.cta}</>
-                )}
-              </button>
-
-              <AnimatePresence>
-                {error && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -6, height: 0 }}
-                    animate={{ opacity: 1, y: 0, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="mt-4 flex items-start gap-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs text-left rtl:text-right"
-                  >
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>{error}</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
-          </div>
-        </motion.div>
 
-        <motion.p
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-          className="mt-8 text-sm text-white/55"
-        >
-          {L.noCodeYet}{" "}
-          <Link href="/collections/stars" className="text-[#EFBF04] hover:text-[#FCD740] font-semibold transition-colors">
-            {L.orderStar}
-          </Link>
-        </motion.p>
+            {/* Security note */}
+            <div className="mt-3 flex items-center gap-2 text-white/55 text-[12px] pl-1">
+              <Lock className="w-3.5 h-3.5 text-[#EFBF04]/80 flex-shrink-0" />
+              <span>{L.secure}</span>
+            </div>
+
+            {/* No code yet */}
+            <p className="mt-2 text-[13px] text-white/55 pl-1">
+              {L.noCodeYet}{" "}
+              <Link href="/#packages" className="text-[#EFBF04] hover:text-[#FCD740] font-semibold transition-colors">
+                {L.orderStar}
+              </Link>
+            </p>
+          </motion.div>
+        </div>
       </div>
     </motion.section>
   );

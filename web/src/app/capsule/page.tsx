@@ -22,7 +22,7 @@ const fadeUp = {
 function Navbar() {
   const links = [
     { label: "Accueil", href: "/" },
-    { label: "Étoiles", href: "/collections/stars" },
+    { label: "Étoiles", href: "/#packages" },
     { label: "Capsules", href: "/capsule", active: true },
     { label: "Ciel 3D", href: "/sky-view" },
     { label: "Gift Box", href: "/gift" },
@@ -172,53 +172,115 @@ function HowItWorks() {
   );
 }
 
-/* ─── Feature Cards ───────────────────────────────────── */
-function FeatureCards() {
+/* ─── Immersive Memories Section ─────────────────────── */
+function MemoriesSection() {
   return (
-    <section className="relative py-6 bg-[#020108]">
-      <div className="max-w-[1200px] mx-auto px-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+    <section className="relative py-0 bg-[#020108] overflow-hidden">
+      {/* Full-width immersive hero image */}
+      <div className="relative w-full min-h-[70vh] md:min-h-[80vh] flex items-center justify-center">
+        {/* The centerpiece image — full bleed */}
+        <Image
+          src="/capsule-memories-hero.png"
+          alt="Préservez vos souvenirs les plus précieux"
+          fill
+          priority
+          className="object-cover object-center"
+        />
+        {/* Cinematic overlays */}
+        <div className="absolute inset-0" style={{
+          background: "linear-gradient(180deg, rgba(2,1,8,0.6) 0%, transparent 25%, transparent 65%, rgba(2,1,8,0.85) 100%)",
+        }} />
+        <div className="absolute inset-0" style={{
+          background: "radial-gradient(ellipse at center, transparent 40%, rgba(2,1,8,0.7) 100%)",
+        }} />
 
-        {/* Card 1 — Remplissez votre Capsule */}
-        <motion.div {...fadeUp} transition={{ duration: 0.5 }}
-          className="rounded-2xl border border-white/[0.06] p-4 flex flex-col justify-between h-[320px]"
-          style={{ background: "rgba(8,4,20,0.8)" }}>
-          <div className="space-y-2">
-            <h3 className="text-white font-bold text-sm">Remplissez votre Capsule</h3>
-            <p className="text-gray-500 text-[10px] leading-relaxed">
-              Chaque souvenir que vous ajoutez sera conservé précieusement jusqu&apos;au jour choisi.
-            </p>
-          </div>
-          <div className="grid grid-cols-4 gap-2 mt-auto">
+        {/* Floating golden particles — CSS animation for 60fps */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden hidden md:block">
+          {[...Array(8)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute w-1 h-1 rounded-full bg-[#c9a84c] animate-pulse"
+              style={{
+                left: `${10 + (i * 11) % 80}%`,
+                top: `${10 + (i * 13) % 80}%`,
+                animationDuration: `${4 + (i % 3)}s`,
+                animationDelay: `${i * 0.5}s`,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Content overlay — storytelling text */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1, ease: "easeOut" }}
+          className="relative z-10 text-center px-6 max-w-3xl mx-auto"
+        >
+          <p className="text-[#c9a84c] text-[10px] md:text-xs font-bold uppercase tracking-[0.4em] mb-4">
+            Remplissez votre Capsule
+          </p>
+          <h2 className="text-white text-2xl md:text-4xl lg:text-5xl font-bold leading-[1.15] mb-5">
+            Chaque souvenir que vous ajoutez{" "}
+            <span className="bg-gradient-to-r from-[#c9a84c] to-[#f0b429] bg-clip-text text-transparent">
+              sera préservé pour l&apos;éternité
+            </span>
+          </h2>
+          <p className="text-gray-300/80 text-sm md:text-base leading-relaxed max-w-xl mx-auto mb-8">
+            Photos, vidéos, lettres d&apos;amour, messages vocaux… Enfermez vos émotions les plus précieuses dans un écrin temporel. Le jour venu, chaque souvenir renaîtra.
+          </p>
+
+          {/* Memory types — elegant floating badges */}
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
             {[
-              { icon: Camera, label: "Photos", count: "12 souvenirs", color: "text-blue-400" },
-              { icon: Mic, label: "Messages vocaux", count: "2 messages", color: "text-pink-400" },
-              { icon: FileText, label: "Lettres & textes", count: "1 lettre", color: "text-green-400" },
-              { icon: Video, label: "Vidéos", count: "3 souvenirs", color: "text-red-400" },
+              { icon: Camera, label: "Photos", color: "from-blue-400/20 to-blue-600/10" },
+              { icon: Video, label: "Vidéos", color: "from-rose-400/20 to-rose-600/10" },
+              { icon: Mic, label: "Vocaux", color: "from-purple-400/20 to-purple-600/10" },
+              { icon: FileText, label: "Lettres", color: "from-emerald-400/20 to-emerald-600/10" },
             ].map(item => {
               const ItemIcon = item.icon;
               return (
-                <div key={item.label} className="flex flex-col items-center text-center">
-                  <div className="w-10 h-10 rounded-lg border border-white/[0.08] flex items-center justify-center mb-1"
-                    style={{ background: "rgba(201,168,76,0.05)" }}>
-                    <ItemIcon className={`w-4 h-4 ${item.color}`} />
-                  </div>
-                  <p className="text-white text-[7px] font-medium leading-tight">{item.label}</p>
-                  <p className="text-gray-600 text-[6px] mt-0.5">{item.count}</p>
-                </div>
+                <motion.div
+                  key={item.label}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/10 backdrop-blur-md bg-gradient-to-r ${item.color}`}
+                >
+                  <ItemIcon className="w-4 h-4 text-white/80" />
+                  <span className="text-white/90 text-xs font-medium">{item.label}</span>
+                </motion.div>
               );
             })}
           </div>
-        </motion.div>
 
-        {/* Card 2 — Vos souvenirs, en sécurité */}
-        <motion.div {...fadeUp} transition={{ duration: 0.5, delay: 0.1 }}
-          className="rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col h-[320px]"
+          <Link href="/capsule/create"
+            className="group inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full text-sm font-bold text-black shadow-[0_0_30px_rgba(201,168,76,0.3)] hover:shadow-[0_0_50px_rgba(201,168,76,0.5)] transition-all duration-300"
+            style={{ background: "linear-gradient(135deg, #c9a84c, #f0b429)" }}>
+            Commencer à remplir
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </Link>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Feature Cards (Secondary) ───────────────────────── */
+function FeatureCards() {
+  return (
+    <section className="relative py-10 bg-[#020108]">
+      <div className="max-w-[1000px] mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+        {/* Card 1 — Vos souvenirs, en sécurité */}
+        <motion.div {...fadeUp} transition={{ duration: 0.5 }}
+          className="rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col h-[280px]"
           style={{ background: "rgba(8,4,20,0.8)" }}>
-          <div className="p-4 pb-1">
-            <h3 className="text-white font-bold text-sm">Vos souvenirs,</h3>
-            <h3 className="text-white font-bold text-sm">en sécurité</h3>
+          <div className="p-5 pb-2">
+            <Shield className="w-5 h-5 text-[#c9a84c] mb-2" />
+            <h3 className="text-white font-bold text-sm">Vos souvenirs, en sécurité</h3>
+            <p className="text-gray-500 text-[10px] mt-1 leading-relaxed">Chiffrement de bout en bout. Personne ne peut accéder à vos fichiers avant l&apos;ouverture.</p>
           </div>
-          <div className="relative flex-1 m-2">
+          <div className="relative flex-1 m-3 rounded-xl overflow-hidden">
             <Image
               src="/capsule-security.png"
               alt="Sécurité des souvenirs"
@@ -228,11 +290,14 @@ function FeatureCards() {
           </div>
         </motion.div>
 
-        {/* Card 3 — Aperçu de votre Capsule */}
-        <motion.div {...fadeUp} transition={{ duration: 0.5, delay: 0.2 }}
-          className="rounded-2xl border border-white/[0.06] p-4 flex flex-col justify-between h-[320px]"
+        {/* Card 2 — Aperçu de votre Capsule */}
+        <motion.div {...fadeUp} transition={{ duration: 0.5, delay: 0.1 }}
+          className="rounded-2xl border border-white/[0.06] p-5 flex flex-col justify-between h-[280px]"
           style={{ background: "rgba(8,4,20,0.8)" }}>
-          <h3 className="text-white font-bold text-sm">Aperçu de votre Capsule</h3>
+          <div>
+            <Sparkles className="w-5 h-5 text-[#c9a84c] mb-2" />
+            <h3 className="text-white font-bold text-sm">Aperçu de votre Capsule</h3>
+          </div>
           <div className="space-y-3 my-3">
             {[
               { icon: Sparkles, label: "Souvenirs ajoutés", value: "18" },
@@ -255,26 +320,21 @@ function FeatureCards() {
             className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-xs font-bold text-black"
             style={{ background: "linear-gradient(135deg, #c9a84c, #f0b429)" }}>
             <Lock className="w-3.5 h-3.5" />
-            Sceller ma Capsule
+            Créer ma Capsule
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </motion.div>
 
-        {/* Card 4 — Exemple d'ouverture */}
-        <motion.div {...fadeUp} transition={{ duration: 0.5, delay: 0.3 }}
-          className="rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col h-[320px]"
+        {/* Card 3 — Exemple d'ouverture */}
+        <motion.div {...fadeUp} transition={{ duration: 0.5, delay: 0.2 }}
+          className="rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col h-[280px]"
           style={{ background: "rgba(8,4,20,0.8)" }}>
-          <div className="p-4 pb-2">
+          <div className="p-5 pb-2">
+            <Play className="w-5 h-5 text-[#c9a84c] mb-2" />
             <h3 className="text-white font-bold text-sm">Exemple d&apos;ouverture</h3>
           </div>
-          <div className="relative flex-1 mx-3 rounded-xl overflow-hidden">
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full h-full object-cover rounded-xl"
-            >
+          <div className="relative flex-1 mx-3 mb-3 rounded-xl overflow-hidden">
+            <video autoPlay loop muted playsInline className="w-full h-full object-cover rounded-xl">
               <source src="/capsule-video.mp4" type="video/mp4" />
             </video>
             <div className="absolute bottom-2 left-2 right-2 flex items-center gap-2 px-2 py-1 rounded bg-black/50 backdrop-blur-sm">
@@ -282,14 +342,8 @@ function FeatureCards() {
               <div className="flex-1 h-0.5 bg-white/20 rounded-full">
                 <div className="w-1/3 h-full bg-[#c9a84c] rounded-full" />
               </div>
-              <span className="text-[8px] text-gray-300">1:24 / 2:45</span>
+              <span className="text-[8px] text-gray-300">1:24</span>
             </div>
-          </div>
-          <div className="p-3 pt-2 space-y-0.5">
-            <p className="text-gray-500 text-[9px]">Imaginez leur émotion le jour venu…</p>
-            <button className="flex items-center gap-1 text-[#c9a84c] text-[10px] font-medium hover:underline">
-              Voir une ouverture réelle <ArrowRight className="w-3 h-3" />
-            </button>
           </div>
         </motion.div>
       </div>
@@ -463,6 +517,7 @@ export default function CapsuleLanding() {
       <Navbar />
       <Hero />
       <HowItWorks />
+      <MemoriesSection />
       <FeatureCards />
       <Pricing />
       <Footer />

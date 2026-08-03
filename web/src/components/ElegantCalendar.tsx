@@ -1,41 +1,10 @@
 "use client";
 import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
-
-/* ─── Petal particle (falling flowers) ─── */
-function FallingPetals() {
-  const petals = useMemo(() =>
-    Array.from({ length: 12 }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      delay: Math.random() * 3,
-      duration: 3 + Math.random() * 3,
-      size: 8 + Math.random() * 10,
-      rotation: Math.random() * 360,
-      emoji: ["🌸", "✨", "🪷", "💫"][Math.floor(Math.random() * 4)],
-    })), []);
-
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-      {petals.map(p => (
-        <motion.span
-          key={p.id}
-          className="absolute text-opacity-60 select-none"
-          style={{ left: `${p.left}%`, fontSize: p.size, rotate: p.rotation }}
-          initial={{ top: "-10%", opacity: 0 }}
-          animate={{ top: "110%", opacity: [0, 0.7, 0.5, 0], rotate: p.rotation + 180 }}
-          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: "easeInOut" }}
-        >
-          {p.emoji}
-        </motion.span>
-      ))}
-    </div>
-  );
-}
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /* ─── Constants ─── */
-const DAYS_FR = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const DAYS_FR = ["L", "M", "M", "J", "V", "S", "D"];
 const MONTHS_FR = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
   "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
@@ -47,6 +16,11 @@ interface ElegantCalendarProps {
   className?: string;
 }
 
+/**
+ * Premium, minimalist date picker — Apple-style.
+ * Clean monochrome surface, subtle gold accent, compact footprint.
+ * No decorative particles or emoji: pure modern-luxe.
+ */
 export default function ElegantCalendar({ value, onChange, className }: ElegantCalendarProps) {
   const today = new Date();
   const selected = value ? new Date(value + "T00:00:00") : null;
@@ -54,6 +28,7 @@ export default function ElegantCalendar({ value, onChange, className }: ElegantC
   const [viewYear, setViewYear] = useState(selected?.getFullYear() ?? today.getFullYear());
   const [viewMonth, setViewMonth] = useState(selected?.getMonth() ?? today.getMonth());
   const [direction, setDirection] = useState(0); // -1 prev, 1 next
+  const [showYearPicker, setShowYearPicker] = useState(false);
 
   /* ─── Navigation ─── */
   const goNext = useCallback(() => {
@@ -100,54 +75,80 @@ export default function ElegantCalendar({ value, onChange, className }: ElegantC
   }, [viewYear, viewMonth]);
 
   const isSelected = (iso: string) => value === iso;
-  const isToday = (iso: string) => {
-    const t = today.toISOString().slice(0, 10);
-    return t === iso;
-  };
+  const isToday = (iso: string) => today.toISOString().slice(0, 10) === iso;
 
   return (
-    <div className={`relative rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-br from-[#0a0a2a] via-[#0d0d30] to-[#10102a] shadow-2xl shadow-purple-500/10 ${className ?? ""}`}>
-      {/* Ambient glow */}
-      <div className="absolute -top-20 -right-20 w-40 h-40 bg-purple-500/10 blur-3xl rounded-full pointer-events-none" />
-      <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-pink-500/8 blur-3xl rounded-full pointer-events-none" />
-
-      {/* Falling petals */}
-      <FallingPetals />
-
+    <div
+      className={`relative w-full max-w-[320px] rounded-2xl border border-white/10 bg-[#0b0b16]/90 backdrop-blur-xl shadow-[0_8px_40px_-12px_rgba(0,0,0,0.7)] ${className ?? ""}`}
+    >
       {/* Header */}
-      <div className="relative z-10 flex items-center justify-between px-5 pt-5 pb-3">
+      <div className="flex items-center justify-between px-4 pt-4 pb-3">
         <button
-          onClick={goBack}
-          className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:text-white transition-all hover:scale-110 active:scale-95"
+          type="button"
+          onClick={() => setShowYearPicker(!showYearPicker)}
+          className="text-[13px] font-semibold text-white tracking-tight hover:text-[#c9a84c] transition-colors"
         >
-          <ChevronLeft className="w-4 h-4" />
+          {MONTHS_FR[viewMonth]} <span className="text-white/40">{viewYear}</span>
+          <span className="text-white/30 text-[10px] ml-1">▼</span>
         </button>
 
-        <motion.div
-          key={`${viewYear}-${viewMonth}`}
-          initial={{ opacity: 0, y: direction * 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="flex items-center gap-2"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-yellow-400/70" />
-          <span className="text-sm font-semibold text-white tracking-wide">
-            {MONTHS_FR[viewMonth]} {viewYear}
-          </span>
-        </motion.div>
-
-        <button
-          onClick={goNext}
-          className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:text-white transition-all hover:scale-110 active:scale-95"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Mois précédent"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors active:scale-90"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Mois suivant"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors active:scale-90"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
+      {/* Year/Month Picker */}
+      {showYearPicker && (
+        <div className="px-3 pb-3">
+          {/* Year row */}
+          <div className="flex items-center justify-between mb-2">
+            <button type="button" onClick={() => setViewYear(y => y - 1)} className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06]">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-white font-bold text-lg">{viewYear}</span>
+            <button type="button" onClick={() => setViewYear(y => y + 1)} className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06]">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+          {/* Month grid */}
+          <div className="grid grid-cols-4 gap-1.5">
+            {MONTHS_FR.map((m, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => { setViewMonth(i); setShowYearPicker(false); }}
+                className={`py-2 rounded-lg text-[11px] font-medium transition-all ${
+                  i === viewMonth
+                    ? "bg-[#c9a84c]/20 text-[#c9a84c] border border-[#c9a84c]/30"
+                    : "text-white/60 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                {m.slice(0, 3)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Day headers */}
-      <div className="relative z-10 grid grid-cols-7 px-4 pb-2">
-        {DAYS_FR.map(d => (
-          <div key={d} className="text-center text-[10px] font-semibold text-gray-500 uppercase tracking-widest py-1">
+      <div className="grid grid-cols-7 px-3">
+        {DAYS_FR.map((d, i) => (
+          <div key={i} className="text-center text-[10px] font-medium text-white/30 uppercase py-1">
             {d}
           </div>
         ))}
@@ -157,66 +158,56 @@ export default function ElegantCalendar({ value, onChange, className }: ElegantC
       <AnimatePresence mode="wait">
         <motion.div
           key={`${viewYear}-${viewMonth}`}
-          initial={{ opacity: 0, x: direction * 30 }}
+          initial={{ opacity: 0, x: direction * 16 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: direction * -30 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
-          className="relative z-10 grid grid-cols-7 gap-1 px-4 pb-5"
+          exit={{ opacity: 0, x: direction * -16 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="grid grid-cols-7 gap-0.5 px-3 pb-3"
         >
           {grid.map((cell, i) => {
             const sel = isSelected(cell.iso);
             const tod = isToday(cell.iso);
             return (
-              <motion.button
+              <button
                 key={i}
                 type="button"
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
                 onClick={() => onChange(cell.iso)}
                 className={`
-                  relative w-full aspect-square rounded-xl flex items-center justify-center text-sm font-medium transition-all duration-200
-                  ${!cell.current ? "text-gray-600/50" : "text-gray-200 hover:text-white"}
-                  ${sel ? "!text-black font-bold" : ""}
-                  ${!sel && cell.current ? "hover:bg-white/8" : ""}
-                  ${tod && !sel ? "ring-1 ring-yellow-400/40" : ""}
+                  relative w-full aspect-square rounded-full flex items-center justify-center text-[13px] transition-colors duration-150
+                  ${!cell.current ? "text-white/20" : sel ? "text-black font-semibold" : "text-white/80 hover:bg-white/[0.06]"}
                 `}
               >
                 {sel && (
                   <motion.div
                     layoutId="cal-selected"
-                    className="absolute inset-0.5 rounded-xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-400 shadow-lg shadow-amber-400/30"
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    className="absolute inset-[3px] rounded-full bg-gradient-to-b from-[#f5e6a8] to-[#dbc782]"
+                    transition={{ type: "spring", stiffness: 500, damping: 34 }}
                   />
                 )}
                 <span className="relative z-10">{cell.day}</span>
-                {sel && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="absolute -top-1 -right-1 text-[10px]"
-                  >
-                    ✨
-                  </motion.span>
+                {tod && !sel && (
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#dbc782]" />
                 )}
-              </motion.button>
+              </button>
             );
           })}
         </motion.div>
       </AnimatePresence>
 
-      {/* Selected date display */}
-      <AnimatePresence>
+      {/* Selected date footer */}
+      <AnimatePresence initial={false}>
         {value && (
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="relative z-10 mx-4 mb-4 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400/10 via-amber-400/5 to-transparent border border-yellow-400/20 flex items-center gap-2"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden border-t border-white/[0.06]"
           >
-            <span className="text-base">🌟</span>
-            <span className="text-xs text-yellow-200/90 font-medium">
-              {selected?.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-            </span>
+            <div className="px-4 py-2.5 text-center">
+              <span className="text-[11px] text-white/60 capitalize">
+                {selected?.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+              </span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

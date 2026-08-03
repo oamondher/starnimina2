@@ -27,25 +27,46 @@ export async function POST(_req: NextRequest, { params }: Params) {
     }
   }
 
+  // Only draft capsules can be sealed
   if (capsule.status !== "draft") {
     return NextResponse.json({ error: "Already locked" }, { status: 400 });
   }
 
   if (capsule.items.length === 0) {
-    return NextResponse.json({ error: "Add at least one memory before locking" }, { status: 422 });
+    return NextResponse.json({ error: "Add at least one memory before sealing" }, { status: 422 });
   }
 
   if (new Date(capsule.opensAt) <= new Date()) {
     return NextResponse.json({ error: "Opening date must be in the future" }, { status: 422 });
   }
 
-  const locked = await prisma.capsule.update({
+  // NEW LIFECYCLE: If already paid (admin pre-approved), seal immediately
+  if (capsule.paymentStatus === "paid") {
+    const locked = await prisma.capsule.update({
+      where: { slug },
+      data: { status: "scheduled", lockedAt: new Date() },
+    });
+    scheduleCapsuleNotifications(locked).catch(console.error);
+    return NextResponse.json({ capsule: locked });
+  }
+
+  // Otherwise: transition to pending_payment — user must pay to seal
+  // This returns 402 with capsule details so the frontend can show the payment gate
+  const updated = await prisma.capsule.update({
     where: { slug },
-    data: { status: "scheduled", lockedAt: new Date() },
+    data: { paymentStatus: "pending_payment" },
   });
 
-  // Schedule notifications (fire-and-forget)
-  scheduleCapsuleNotifications(locked).catch(console.error);
-
-  return NextResponse.json({ capsule: locked });
+  return NextResponse.json({
+    error: "Payment required to seal your capsule",
+    capsule: {
+      slug: updated.slug,
+      title: updated.title,
+      itemCount: capsule.items.length,
+      opensAt: updated.opensAt,
+      price: updated.price ?? 59,
+      currency: updated.currency ?? "TND",
+      packageType: updated.packageType ?? "essentielle",
+    },
+  }, { status: 402 });
 }

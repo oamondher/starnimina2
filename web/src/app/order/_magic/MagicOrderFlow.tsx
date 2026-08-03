@@ -17,6 +17,7 @@ import {
   MapPin, Phone, Mail, User, ShieldCheck,
   Banknote, Wallet, CreditCard, ArrowRight,
   Eye, Zap, RefreshCw, X as XIcon,
+  Calendar as CalendarIcon,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
@@ -31,13 +32,14 @@ import {
   type SocialProofData,
   THEMES, OCCASION_CHIPS, chipLabel, ADDONS,
   getOccasionMessage, zodiacForDate, defaultOrientation, defaultAddons, addonsTotal,
-  isoToLongFr, maskTnPhone, isValidTnPhone, TN_CITIES,
+  isoToLongFr, maskTnPhone, isValidTnPhone, TN_CITIES, STARMAP_CITIES,
   saveDraft, loadDraft, clearDraft, fetchAutoStar, computeSocialProof,
 } from "./utils";
 
 import ElegantCalendar from "@/components/ElegantCalendar";
 
 const CertificatePreview = lazy(() => import("@/components/CertificatePreview"));
+const PremiumStarMap = lazy(() => import("@/components/PremiumStarMap"));
 
 /* ─────────────────────────────────────────────────────────
  * Helpers
@@ -86,10 +88,11 @@ export default function MagicOrderFlow() {
   const isRtl = dir === "rtl";
 
   const packageId = (searchParams.get("package") ?? "constellation") as PackageType;
+  const withCapsule = searchParams.get("capsule") === "true";
   const pkg = PACKAGES[packageId] ?? PACKAGES.constellation;
 
   /* ─── State ─────────────────────────────────────────── */
-  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [showRestore, setShowRestore] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
 
@@ -105,9 +108,14 @@ export default function MagicOrderFlow() {
     buyerPhone: "",
     shippingAddress: "",
     shippingCity: "",
-    theme: "midnight",
+    theme: "royal",
     premiumBg: false,
     addons: defaultAddons(),
+    mapCity: STARMAP_CITIES[0].label,
+    mapLat: STARMAP_CITIES[0].lat,
+    mapLng: STARMAP_CITIES[0].lng,
+    mapTime: "21:00",
+    mapNote: "",
   });
 
   const [phoneMasked, setPhoneMasked] = useState("");
@@ -169,7 +177,7 @@ export default function MagicOrderFlow() {
     if (draft) {
       setCtx(c => ({ ...c, ...draft.ctx }));
       if (draft.ctx.buyerPhone) setPhoneMasked(maskTnPhone(draft.ctx.buyerPhone));
-      setStep((draft.step ?? 0) as 0 | 1 | 2);
+      setStep((draft.step ?? 0) as 0 | 1 | 2 | 3);
       messageEditedRef.current = !!draft.ctx.personalMessage;
     }
     setShowRestore(false);
@@ -231,6 +239,10 @@ export default function MagicOrderFlow() {
       if (!autoStar) return "Veuillez patienter — nous sélectionnons votre étoile…";
     }
     if (s === 2) {
+      // Star-map step — location + date are already guaranteed; nothing blocking.
+      if (!ctx.mapCity) return "Choisissez un lieu pour votre carte du ciel 🗺️";
+    }
+    if (s === 3) {
       if (!ctx.buyerName.trim()) return "Votre nom est requis";
       if (!/^\S+@\S+\.\S+$/.test(ctx.buyerEmail)) return "Email invalide";
       if (!isValidTnPhone(phoneMasked)) return "Numéro de téléphone tunisien invalide (+216 XX XXX XXX)";
@@ -247,8 +259,8 @@ export default function MagicOrderFlow() {
     const err = validateStep(step);
     if (err) { setSubmitError(err); return; }
     setSubmitError(null);
-    if (step < 2) {
-      setStep(s => (s + 1) as 0 | 1 | 2);
+    if (step < 3) {
+      setStep(s => (s + 1) as 0 | 1 | 2 | 3);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       // Submit order
@@ -258,7 +270,7 @@ export default function MagicOrderFlow() {
 
   const goBack = () => {
     setSubmitError(null);
-    if (step > 0) setStep(s => (s - 1) as 0 | 1 | 2);
+    if (step > 0) setStep(s => (s - 1) as 0 | 1 | 2 | 3);
   };
 
   /* ─── Submit ────────────────────────────────────────── */
@@ -287,7 +299,7 @@ export default function MagicOrderFlow() {
           buyerPhone: phoneMasked,
           certificateDesign: theme.certDesign,
           certificateFrame: theme.certFrame,
-          certificateBg: ctx.premiumBg ? "premium" : theme.certBg,
+          certificateBg: theme.certBg === "royal" ? "royal" : (ctx.premiumBg ? "premium" : theme.certBg),
           certificateOrientation: orientation,
           shippingName: ctx.buyerName,
           shippingAddress: ctx.shippingAddress,
@@ -316,6 +328,11 @@ export default function MagicOrderFlow() {
         });
       } catch { /* noop */ }
       clearDraft();
+      // If capsule combo, redirect to capsule creation with star reference
+      if (withCapsule) {
+        router.push(`/capsule/create?starRef=${data.registrationCode}`);
+        return;
+      }
       setPaymentConfirmed(true);
     } catch {
       setSubmitError("Erreur réseau. Vérifiez votre connexion.");
@@ -340,7 +357,7 @@ export default function MagicOrderFlow() {
       <CertificatePreview
         design={theme.certDesign}
         frame={theme.certFrame}
-        certBg={ctx.premiumBg ? "premium" : theme.certBg}
+        certBg={theme.certBg === "royal" ? "royal" : (ctx.premiumBg ? "premium" : theme.certBg)}
         orientation={orientation}
         starName={ctx.starName || "Votre étoile"}
         secondStarName={ctx.secondStarName}
@@ -350,6 +367,26 @@ export default function MagicOrderFlow() {
         personalMessage={ctx.personalMessage}
         star={previewStar}
         packageType={packageId}
+      />
+    </Suspense>
+  );
+
+  const mapPreview = (
+    <Suspense fallback={
+      <div className="aspect-[3/4] flex items-center justify-center bg-black/30 rounded-xl text-gray-500 text-sm">
+        <Sparkles className="w-4 h-4 animate-spin mr-2" /> Préparation du ciel…
+      </div>
+    }>
+      <PremiumStarMap
+        lat={ctx.mapLat}
+        lng={ctx.mapLng}
+        date={ctx.dedicationDate || new Date().toISOString().slice(0, 10)}
+        time={ctx.mapTime}
+        starName={ctx.starName || "Votre étoile"}
+        personalMessage={ctx.mapNote || ctx.personalMessage}
+        locationLabel={ctx.mapCity}
+        highlight={autoStar ? { ra: autoStar.ra, dec: autoStar.dec } : null}
+        isPaid={false}
       />
     </Suspense>
   );
@@ -433,13 +470,15 @@ export default function MagicOrderFlow() {
         {/* ── Live social proof ── */}
         {socialProof && <LiveSocialProof data={socialProof} />}
 
-        {/* ── Step indicator (3 dots) ── */}
-        <div className="flex items-center justify-center gap-3 md:gap-6 mb-6">
+        {/* ── Step indicator (4 dots) ── */}
+        <div className="flex items-center justify-center gap-3 md:gap-5 mb-6">
           <StepDot index={0} current={step} label="Pour qui ?" />
-          <div className={cn("h-px w-6 md:w-12 transition-colors", step >= 1 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 1 ? "bg-yellow-400/50" : "bg-white/10")} />
           <StepDot index={1} current={step} label="Votre étoile" />
-          <div className={cn("h-px w-6 md:w-12 transition-colors", step >= 2 ? "bg-yellow-400/50" : "bg-white/10")} />
-          <StepDot index={2} current={step} label="Livraison" />
+          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 2 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <StepDot index={2} current={step} label="Carte du ciel" />
+          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 3 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <StepDot index={3} current={step} label="Livraison" />
         </div>
 
         {/* ── Progress bar ── */}
@@ -448,12 +487,12 @@ export default function MagicOrderFlow() {
             <motion.div
               className="h-full bg-gradient-to-r from-yellow-400 to-amber-400"
               initial={false}
-              animate={{ width: `${((step + 1) / 3) * 100}%` }}
+              animate={{ width: `${((step + 1) / 4) * 100}%` }}
               transition={{ duration: 0.4 }}
             />
           </div>
           <p className="text-center text-[10px] text-gray-500 mt-1.5 uppercase tracking-widest">
-            Étape {step + 1} sur 3 · Encore ~{step === 0 ? "2" : step === 1 ? "1.5" : "1"} min
+            Étape {step + 1} sur 4 · Encore ~{step === 0 ? "2.5" : step === 1 ? "2" : step === 2 ? "1" : "1"} min
           </p>
         </div>
 
@@ -496,6 +535,13 @@ export default function MagicOrderFlow() {
                   />
                 )}
                 {step === 2 && (
+                  <StepStarMap
+                    ctx={ctx}
+                    update={update}
+                    isAr={isAr}
+                  />
+                )}
+                {step === 3 && (
                   <Step3Delivery
                     ctx={ctx}
                     update={update}
@@ -542,8 +588,8 @@ export default function MagicOrderFlow() {
               >
                 {submitting ? (
                   <><Sparkles className="w-4 h-4 animate-spin" /> Envoi…</>
-                ) : step < 2 ? (
-                  <>{step === 0 ? "Voir mon étoile" : "Continuer"} <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} /></>
+                ) : step < 3 ? (
+                  <>{step === 0 ? "Voir mon étoile" : step === 1 ? "Voir ma carte du ciel" : "Continuer"} <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} /></>
                 ) : (
                   <><ShieldCheck className="w-5 h-5" /> Valider ma commande · {formatPrice(finalPrice)}</>
                 )}
@@ -557,7 +603,7 @@ export default function MagicOrderFlow() {
               className="lg:hidden fixed bottom-4 inset-x-4 z-30 bg-gradient-to-r from-[#13133a] to-[#0c0c24] border border-yellow-400/30 rounded-full px-5 py-3 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.6)]"
             >
               <span className="flex items-center gap-2 text-sm font-semibold text-yellow-300">
-                <Eye className="w-4 h-4" /> Voir mon certificat
+                <Eye className="w-4 h-4" /> {step === 2 ? "Voir ma carte du ciel" : "Voir mon certificat"}
               </span>
               <span className="text-[10px] text-gray-500">Aperçu en temps réel ✦</span>
             </button>
@@ -569,12 +615,12 @@ export default function MagicOrderFlow() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-1.5">
                   <span className="text-yellow-400/70 text-xs">✦</span>
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-gray-400 font-semibold">Aperçu en temps réel</p>
+                  <p className="text-[10px] uppercase tracking-[0.25em] text-gray-400 font-semibold">{step === 2 ? "Votre carte du ciel" : "Aperçu en temps réel"}</p>
                 </div>
                 <span className="text-[9px] text-gray-600">{theme.label}</span>
               </div>
               <div className="rounded-xl overflow-hidden ring-1 ring-white/10 bg-black/40">
-                {livePreview}
+                {step === 2 ? mapPreview : livePreview}
               </div>
               <p className="text-center text-[10px] text-gray-500 mt-3 italic">
                 Il se met à jour pendant que vous écrivez ✨
@@ -601,14 +647,14 @@ export default function MagicOrderFlow() {
                 className="w-full bg-[#0a0a1a] rounded-t-3xl border-t border-yellow-400/20 max-h-[88vh] overflow-y-auto"
               >
                 <div className="sticky top-0 bg-[#0a0a1a]/95 backdrop-blur z-10 px-5 py-3 flex items-center justify-between border-b border-white/5">
-                  <p className="text-sm font-bold text-yellow-300">Votre certificat ✦</p>
+                  <p className="text-sm font-bold text-yellow-300">{step === 2 ? "Votre carte du ciel ✦" : "Votre certificat ✦"}</p>
                   <button onClick={() => setPreviewOpen(false)} className="p-1.5 rounded-full hover:bg-white/10">
                     <XIcon className="w-5 h-5 text-gray-400" />
                   </button>
                 </div>
                 <div className="p-4">
                   <div className="rounded-xl overflow-hidden ring-1 ring-white/10 bg-black/40">
-                    {livePreview}
+                    {step === 2 ? mapPreview : livePreview}
                   </div>
                 </div>
               </motion.div>
@@ -673,19 +719,6 @@ function Step1Recipient({
           />
         </div>
       )}
-
-      {/* Recipient (optional) */}
-      <div>
-        <FieldLabel hint="Optionnel — pour personnaliser la dédicace">Pour qui ? (destinataire)</FieldLabel>
-        <input
-          type="text"
-          value={ctx.recipientName ?? ""}
-          onChange={e => update("recipientName", e.target.value)}
-          placeholder="ex: Maman, Mehdi, mon amour…"
-          maxLength={50}
-          className={inputBase}
-        />
-      </div>
 
       {/* Occasion chips */}
       <div>
@@ -901,14 +934,20 @@ function Step2StarDesign({
           {(Object.keys(THEMES) as ThemeKey[]).map(key => {
             const th = THEMES[key];
             const active = ctx.theme === key;
+            const soon = th.comingSoon;
             return (
               <button
                 key={key}
                 type="button"
-                onClick={() => update("theme", key)}
+                disabled={soon}
+                onClick={() => { if (!soon) update("theme", key); }}
                 className={cn(
                   "relative rounded-2xl border-2 overflow-hidden text-left transition-all p-4",
-                  active ? "border-yellow-400 shadow-[0_0_24px_rgba(251,191,36,0.25)]" : "border-white/10 hover:border-white/30"
+                  soon
+                    ? "border-white/10 opacity-55 cursor-not-allowed"
+                    : active
+                      ? "border-yellow-400 shadow-[0_0_24px_rgba(251,191,36,0.25)]"
+                      : "border-white/10 hover:border-white/30"
                 )}
                 style={{
                   background: `linear-gradient(135deg, ${th.swatch[0]} 0%, ${th.swatch[1]}30 120%)`,
@@ -917,18 +956,29 @@ function Step2StarDesign({
                 <div className="text-2xl mb-1.5">{th.emoji}</div>
                 <div className="text-sm font-bold text-white">{th.label}</div>
                 <div className="text-[10px] text-gray-300/70 mt-1 leading-snug">{th.description}</div>
-                {active && (
+                {active && !soon && (
                   <div className="absolute top-2 right-2 bg-yellow-400 rounded-full p-1">
                     <Check className="w-3 h-3 text-black" />
+                  </div>
+                )}
+                {soon && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/45 backdrop-blur-[1px]">
+                    <span className="text-[10px] font-bold tracking-wider text-yellow-200/90 border border-yellow-300/40 rounded-full px-3 py-1 bg-black/40">
+                      BIENTÔT DISPONIBLE
+                    </span>
                   </div>
                 )}
               </button>
             );
           })}
         </div>
+        <p className="text-[11px] text-gray-400/70 mt-2 text-center">
+          D&apos;autres modèles de certificat arrivent bientôt. ✦
+        </p>
       </div>
 
-      {/* Premium upsell */}
+      {/* Premium upsell — hidden for the Royal edition (already premium) */}
+      {THEMES[ctx.theme].certBg !== "royal" && (
       <button
         type="button"
         onClick={() => update("premiumBg", !ctx.premiumBg)}
@@ -952,6 +1002,7 @@ function Step2StarDesign({
           {ctx.premiumBg && <Check className="w-4 h-4 text-amber-300 ml-auto mt-0.5" />}
         </div>
       </button>
+      )}
 
       {/* Standard → Constellation upsell */}
       {packageId === "standard" && (
@@ -1033,6 +1084,100 @@ function Step2StarDesign({
 /* ═════════════════════════════════════════════════════════
  * STEP 3 — Livraison & paiement
  * ═════════════════════════════════════════════════════════ */
+function StepStarMap({
+  ctx, update, isAr,
+}: {
+  ctx: GiftContext;
+  update: <K extends keyof GiftContext>(k: K, v: GiftContext[K]) => void;
+  isAr: boolean;
+}) {
+  const onCity = (label: string) => {
+    const city = STARMAP_CITIES.find(c => c.label === label);
+    if (!city) return;
+    update("mapCity", city.label);
+    update("mapLat", city.lat);
+    update("mapLng", city.lng);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className={cn("text-2xl font-bold text-white mb-1", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+          La carte de votre ciel <span className="text-yellow-300">✦</span>
+        </h2>
+        <p className="text-sm text-gray-400">
+          Une carte céleste d&apos;art, gravée aux coordonnées de votre étoile. Choisissez le lieu et l&apos;instant — nous y inscrivons automatiquement le nom, les coordonnées et la date.
+        </p>
+      </div>
+
+      {/* Location */}
+      <div>
+        <FieldLabel hint="d'où regardait-on le ciel ?">Lieu</FieldLabel>
+        <div className="relative">
+          <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-yellow-400/70 pointer-events-none" />
+          <select
+            value={ctx.mapCity}
+            onChange={(e) => onCity(e.target.value)}
+            className={cn(inputBase, "pl-10 appearance-none cursor-pointer")}
+          >
+            {STARMAP_CITIES.map(c => (
+              <option key={c.label} value={c.label} className="bg-[#0d0d24] text-white">{c.label}</option>
+            ))}
+          </select>
+          <ChevronRight className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 rotate-90 pointer-events-none" />
+        </div>
+      </div>
+
+      {/* Date (read-only echo) + time */}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <FieldLabel>Date</FieldLabel>
+          <div className={cn(inputBase, "flex items-center gap-2 text-gray-300")}>
+            <CalendarIcon className="w-4 h-4 text-yellow-400/70" />
+            <span className="truncate">{ctx.dedicationDate ? isoToLongFr(ctx.dedicationDate) : "—"}</span>
+          </div>
+          <p className="text-[10px] text-gray-500 mt-1 italic">Reprise de l&apos;étape 1</p>
+        </div>
+        <div>
+          <FieldLabel hint="heure locale">Heure</FieldLabel>
+          <input
+            type="time"
+            value={ctx.mapTime}
+            onChange={(e) => update("mapTime", e.target.value || "21:00")}
+            className={cn(inputBase, "cursor-pointer")}
+          />
+          <p className="text-[10px] text-gray-500 mt-1 italic">L&apos;instant magique 🌙</p>
+        </div>
+      </div>
+
+      {/* Custom caption */}
+      <div>
+        <FieldLabel hint="optionnel · ex. « Sous ce ciel, pour toujours »">Petit texte personnalisé</FieldLabel>
+        <textarea
+          value={ctx.mapNote}
+          onChange={(e) => update("mapNote", e.target.value.slice(0, 90))}
+          rows={2}
+          maxLength={90}
+          placeholder="Ajoutez une courte dédicace à graver sous votre carte…"
+          className={cn(inputBase, "resize-none")}
+        />
+        <p className="text-[10px] text-gray-500 mt-1 italic text-right">{ctx.mapNote.length}/90</p>
+      </div>
+
+      <div className="bg-yellow-400/5 border border-yellow-400/15 rounded-xl px-4 py-3 flex items-start gap-2.5">
+        <Sparkles className="w-4 h-4 text-yellow-400/80 flex-shrink-0 mt-0.5" />
+        <p className="text-[11px] text-gray-400 leading-relaxed">
+          Le nom de votre étoile, ses coordonnées célestes et la date sont gravés automatiquement sous la carte. Ajoutez votre petit texte pour la rendre unique.
+        </p>
+      </div>
+
+      <p className="lg:hidden text-center text-[11px] text-gray-500 italic">
+        Ouvrez l&apos;aperçu ci-dessous pour admirer votre ciel ✨
+      </p>
+    </div>
+  );
+}
+
 function Step3Delivery({
   ctx, update, phoneMasked, setPhoneMasked, deliveryType, setDeliveryType,
   paymentMethod, setPaymentMethod, pkg, finalPrice, formatPrice, isAr, registrationCode,

@@ -204,8 +204,8 @@ export default function LookupScreen() {
             activeOpacity={0.85}
             onPress={() => router.push("/star-facts")}
           >
-            <View style={[s.optionIcon, { backgroundColor: "rgba(167,139,250,0.08)" }]}>
-              <MaterialIcons name="explore" size={24} color="#A78BFA" />
+            <View style={[s.optionIcon, { backgroundColor: "rgba(207,174,93,0.08)" }]}>
+              <MaterialIcons name="explore" size={24} color="#CFAE5D" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.optionTitle}>{t("find.exploreTitle")}</Text>

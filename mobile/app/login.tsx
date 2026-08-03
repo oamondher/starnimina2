@@ -1,44 +1,33 @@
 /**
- * Star4you — Login / Find Star Screen
+ * StarNomina — Premium Login Screen
  *
- * Fullscreen immersive cinematic experience:
- * - Animated starfield parallax background
- * - Central breathing star orb with concentric pulse rings
- * - Futuristic search bar with glow focus state
- * - "Find My Star" gold CTA with pulsing glow
- * - QR scan shortcut
+ * Full-screen premium background image with overlaid
+ * code entry form. Matches the luxury mockup.
  */
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Alert,
   Dimensions,
+  ImageBackground,
   Keyboard,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  interpolate,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeInUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { SafeAreaView } from "react-native-safe-area-context";
-import StarFieldBg from "@/components/StarFieldBg";
-import { GlowButton, FuturisticInput, StarOrb } from "@/components/UI";
+import { GlowButton, FuturisticInput } from "@/components/UI";
 import { DS, TYPE, SP } from "@/design";
 import { useI18n } from "@/i18n";
 import { useStar } from "@/starContext";
 
-const { width: W } = Dimensions.get("window");
+const { width: W, height: H } = Dimensions.get("window");
+const loginBg = require("@/assets/login-bg.png");
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -46,26 +35,6 @@ export default function LoginScreen() {
   const { lookup, loading } = useStar();
   const [code, setCode] = useState("");
 
-  /* ── Pulsing rings around star orb ── */
-  const ringPulse = useSharedValue(0);
-  useEffect(() => {
-    ringPulse.value = withRepeat(
-      withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.sin) }),
-      -1, true,
-    );
-  }, []);
-
-  const ringStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(ringPulse.value, [0, 1], [0.85, 1.15]) }],
-    opacity: interpolate(ringPulse.value, [0, 1], [0.15, 0.4]),
-  }));
-
-  const ring2Style = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(ringPulse.value, [0, 1], [0.9, 1.25]) }],
-    opacity: interpolate(ringPulse.value, [0, 1], [0.08, 0.2]),
-  }));
-
-  /* ── Lookup handler ── */
   const handleLookup = async () => {
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
@@ -88,113 +57,136 @@ export default function LoginScreen() {
   const langLabel = lang === "fr" ? "FR" : lang === "en" ? "EN" : "AR";
 
   return (
-    <View style={{ flex: 1 }}>
-      <StarFieldBg starCount={150} showGlow>
-        <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
+    <ImageBackground source={loginBg} style={s.bg} resizeMode="cover">
+      {/* Dark overlay for form readability */}
+      <LinearGradient
+        colors={["rgba(0,0,0,0.0)", "rgba(0,0,0,0.3)", "rgba(0,0,0,0.85)"]}
+        locations={[0, 0.4, 0.75]}
+        style={StyleSheet.absoluteFill}
+      />
 
-          {/* Language pill */}
-          <Animated.View entering={FadeIn.delay(600).duration(600)} style={s.langPill}>
-            <TouchableOpacity
-              onPress={() => { cycleLang(); Haptics.selectionAsync().catch(() => {}); }}
-              style={s.langBtn}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="language" size={16} color={DS.textSecondary} />
-              <Text style={s.langText}>{langLabel}</Text>
-            </TouchableOpacity>
-          </Animated.View>
+      <ScrollView
+        contentContainerStyle={s.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Language pill */}
+        <Animated.View entering={FadeIn.delay(600).duration(600)} style={s.langPill}>
+          <TouchableOpacity
+            onPress={() => { cycleLang(); Haptics.selectionAsync().catch(() => {}); }}
+            style={s.langBtn}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="language" size={16} color={DS.gold} />
+            <Text style={s.langText}>{langLabel}</Text>
+          </TouchableOpacity>
+        </Animated.View>
 
-          {/* Central star orb with pulse rings */}
-          <Animated.View entering={FadeIn.delay(200).duration(1000)} style={s.orbSection}>
-            <Animated.View style={[s.ring, s.ring2, ring2Style]} />
-            <Animated.View style={[s.ring, ringStyle]} />
-            <StarOrb size={64} color={DS.gold} />
-          </Animated.View>
+        {/* Spacer — let the background image breathe */}
+        <View style={{ height: H * 0.52 }} />
 
-          {/* Brand */}
-          <Animated.View entering={FadeInDown.delay(400).duration(800)} style={s.brandSection}>
-            <Text style={s.brandTitle}>
-              STAR<Text style={{ color: DS.gold }}>4YOU</Text>
-            </Text>
-            <Text style={s.brandSub}>{t("about.registry")}</Text>
-          </Animated.View>
+        {/* ═══ Form Section ═══ */}
+        <Animated.View entering={FadeInUp.delay(300).duration(800)} style={s.formSection}>
+          {/* Code input */}
+          <FuturisticInput
+            icon={<MaterialCommunityIcons name="star-four-points" size={18} color={DS.gold} />}
+            placeholder="SR-2026-XXXXXX"
+            value={code}
+            onChangeText={setCode}
+            autoCapitalize="characters"
+            returnKeyType="search"
+            onSubmitEditing={handleLookup}
+            containerStyle={s.input}
+          />
 
-          {/* Search */}
-          <Animated.View entering={FadeInDown.delay(700).duration(800)} style={s.searchSection}>
-            <FuturisticInput
-              icon={<Ionicons name="search" size={18} color={DS.textMuted} />}
-              placeholder={t("find.placeholder")}
-              value={code}
-              onChangeText={setCode}
-              autoCapitalize="characters"
-              returnKeyType="search"
-              onSubmitEditing={handleLookup}
-              containerStyle={s.searchInput}
-            />
+          {/* Main CTA — gold gradient */}
+          <GlowButton
+            label={t("find.button")}
+            onPress={handleLookup}
+            loading={loading}
+            variant="gold"
+            icon={<MaterialCommunityIcons name="star-shooting" size={18} color={DS.bgDeep} />}
+            style={{ marginTop: SP.md }}
+          />
 
-            <GlowButton
-              label={t("find.button")}
-              onPress={handleLookup}
-              loading={loading}
-              variant="gold"
-              icon={<MaterialCommunityIcons name="star-shooting" size={18} color={DS.bgDeep} />}
-              style={{ marginTop: SP.md }}
-            />
-          </Animated.View>
+          {/* QR Code button */}
+          <TouchableOpacity style={s.scanBtn} activeOpacity={0.7}>
+            <MaterialCommunityIcons name="qrcode-scan" size={20} color={DS.textPrimary} />
+            <Text style={s.scanText}>{t("find.scanTitle")}</Text>
+          </TouchableOpacity>
+        </Animated.View>
 
-          {/* Bottom */}
-          <Animated.View entering={FadeIn.delay(1100).duration(800)} style={s.bottomHint}>
-            <TouchableOpacity style={s.scanBtn} activeOpacity={0.7}>
-              <MaterialCommunityIcons name="qrcode-scan" size={20} color={DS.textSecondary} />
-              <Text style={s.scanText}>{t("find.scanTitle")}</Text>
-            </TouchableOpacity>
+        {/* ═══ Locked Feature Preview ═══ */}
+        <Animated.View entering={FadeInDown.delay(800).duration(700)} style={s.previewSection}>
+          <View style={s.previewCard}>
+            <View style={s.previewGrid}>
+              <PreviewItem icon="star-four-points" label="Mon Étoile" />
+              <PreviewItem icon="treasure-chest" label="Ma Capsule" />
+              <PreviewItem icon="file-certificate-outline" label="Mon Certificat" />
+              <PreviewItem icon="weather-night" label="Sky View" />
+            </View>
+          </View>
+          <Text style={s.unlockText}>✦ Déverrouillez votre univers.</Text>
+        </Animated.View>
+      </ScrollView>
+    </ImageBackground>
+  );
+}
 
-            <View style={s.footerDivider} />
-
-            <Text style={s.footerText}>
-              {t("find.footer")}{" "}
-              <Text style={{ color: DS.gold }}>{t("find.footerLink")}</Text>
-            </Text>
-          </Animated.View>
-
-        </SafeAreaView>
-      </StarFieldBg>
+function PreviewItem({ icon, label }: { icon: string; label: string }) {
+  return (
+    <View style={s.previewItem}>
+      <View style={s.previewIconWrap}>
+        <MaterialCommunityIcons name={icon as any} size={28} color={DS.gold} />
+      </View>
+      <Text style={s.previewLabel}>{label}</Text>
+      <MaterialCommunityIcons name="lock" size={12} color={DS.gold} style={{ marginTop: 4 }} />
     </View>
   );
 }
 
-const ORB_RING = 140;
-
 const s = StyleSheet.create({
-  safe: { flex: 1, justifyContent: "center", paddingHorizontal: SP.xl },
+  bg: { flex: 1, width: W, height: H },
+  scroll: { flexGrow: 1, paddingHorizontal: SP.xl, paddingBottom: 40 },
+
+  /* Language */
   langPill: { position: "absolute", top: 56, right: SP.xl, zIndex: 10 },
   langBtn: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: DS.bgGlass, borderWidth: 1, borderColor: DS.bgGlassBorder,
+    backgroundColor: "rgba(0,0,0,0.4)", borderWidth: 1, borderColor: DS.goldBorder,
   },
-  langText: { ...TYPE.caption, color: DS.textSecondary, fontSize: 12, letterSpacing: 2 },
-  orbSection: { alignItems: "center", justifyContent: "center", height: ORB_RING + 40, marginBottom: SP.lg },
-  ring: {
-    position: "absolute", width: ORB_RING, height: ORB_RING, borderRadius: ORB_RING / 2,
-    borderWidth: 1, borderColor: DS.gold,
-  },
-  ring2: {
-    width: ORB_RING + 40, height: ORB_RING + 40, borderRadius: (ORB_RING + 40) / 2,
-    borderColor: "rgba(143,155,255,0.15)",
-  },
-  brandSection: { alignItems: "center", marginBottom: SP.xxl },
-  brandTitle: { fontSize: 34, fontWeight: "200", letterSpacing: 8, color: DS.textPrimary },
-  brandSub: { ...TYPE.caption, marginTop: SP.sm, color: DS.textMuted },
-  searchSection: { marginBottom: SP.xxl },
-  searchInput: { borderRadius: 999, height: 60, paddingHorizontal: 24 },
-  bottomHint: { alignItems: "center", gap: 16 },
+  langText: { fontSize: 12, letterSpacing: 2, color: DS.gold, fontWeight: "600" },
+
+  /* Form */
+  formSection: { marginBottom: SP.xl },
+  input: { borderRadius: 999, height: 60, paddingHorizontal: 24 },
+
+  /* QR scan */
   scanBtn: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    paddingVertical: 10, paddingHorizontal: 20, borderRadius: 20,
-    backgroundColor: DS.bgGlass, borderWidth: 1, borderColor: DS.bgGlassBorder,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10,
+    marginTop: SP.md, paddingVertical: 16, borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.10)",
   },
-  scanText: { color: DS.textSecondary, fontSize: 13, fontWeight: "500", letterSpacing: 0.5 },
-  footerDivider: { width: 40, height: 1, backgroundColor: DS.divider },
-  footerText: { ...TYPE.body, fontSize: 12, color: DS.textMuted, textAlign: "center" },
+  scanText: { color: DS.textPrimary, fontSize: 14, fontWeight: "500", letterSpacing: 0.5 },
+
+  /* Preview grid */
+  previewSection: { alignItems: "center", marginTop: SP.lg },
+  previewCard: {
+    width: "100%", padding: 20, borderRadius: 20,
+    backgroundColor: "rgba(207,174,93,0.04)",
+    borderWidth: 1, borderColor: DS.goldBorder,
+  },
+  previewGrid: { flexDirection: "row", justifyContent: "space-around" },
+  previewItem: { alignItems: "center", width: (W - SP.xl * 2 - 40) / 4 },
+  previewIconWrap: {
+    width: 52, height: 52, borderRadius: 26,
+    backgroundColor: "rgba(207,174,93,0.08)",
+    borderWidth: 1, borderColor: DS.goldBorder,
+    alignItems: "center", justifyContent: "center",
+    marginBottom: 8,
+  },
+  previewLabel: { fontSize: 10, color: DS.gold, fontWeight: "600", letterSpacing: 0.3, textAlign: "center" },
+  unlockText: { fontSize: 12, color: DS.textMuted, marginTop: 16, letterSpacing: 1 },
 });

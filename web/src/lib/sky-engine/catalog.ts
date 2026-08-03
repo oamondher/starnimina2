@@ -25,7 +25,7 @@ type BrightStar = [number, number, number, number];
  * Bright Star Catalog — 300+ brightest stars embedded for instant load.
  * Format: [RA hours, Dec degrees, apparent magnitude, B-V color index]
  */
-const BRIGHT_STARS: BrightStar[] = [
+export const BRIGHT_STARS: BrightStar[] = [
   // ─── Mag < 0 ───
   [6.752,-16.72,-1.46,-0.01],  // Sirius
   [6.399,-52.70,-0.74,0.16],   // Canopus

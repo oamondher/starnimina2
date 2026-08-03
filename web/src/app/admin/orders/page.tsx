@@ -372,29 +372,117 @@ function OrderDetailDrawer({
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-50 bg-black/60" onClick={onClose} />
+      <div className="fixed inset-0 z-50 bg-black/70" onClick={onClose} />
 
       {/* Drawer */}
-      <div className="fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-[#060a14] border-l border-white/10 overflow-y-auto">
-        <div className="p-6 space-y-6">
+      <div className="fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-[#0d1117] border-l border-white/[0.06] overflow-y-auto shadow-2xl">
+        <div className="p-6 space-y-5">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-mono text-sm text-yellow-400">{order.registrationCode}</p>
-              <h2 className="text-xl font-bold mt-0.5">{order.starName}</h2>
+              <p className="font-mono text-xs text-[#c9a84c] font-medium">{order.registrationCode}</p>
+              <h2 className="text-xl font-bold mt-0.5 text-white">{order.starName}</h2>
             </div>
-            <button onClick={onClose} className="p-2 rounded-lg hover:bg-white/10">
+            <button onClick={onClose} className="p-2 rounded-lg hover:bg-white/[0.06] border border-white/[0.08]">
               <XCircle className="w-5 h-5 text-gray-400" />
             </button>
           </div>
 
-          {/* Badges */}
-          <div className="flex gap-2">
+          {/* Badges + Visual Timeline */}
+          <div className="flex gap-2 flex-wrap">
             <span className={cn("text-xs px-2.5 py-1 rounded-full border", pb.cls)}>{pb.label}</span>
             <span className={cn("text-xs px-2.5 py-1 rounded-full border", ob.cls)}>{ob.label}</span>
             <span className="text-xs px-2.5 py-1 rounded-full border border-white/10 bg-white/5 capitalize">
               {order.packageType}
             </span>
+          </div>
+
+          {/* ═══ VISUAL TIMELINE ═══ */}
+          <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4">
+            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-3 font-medium">Progression de la commande</p>
+            <div className="flex items-center gap-0">
+              {[
+                { key: "created", label: "Créée", done: true },
+                { key: "paid", label: "Payée", done: order.paymentStatus === "paid" },
+                { key: "processing", label: "Validée", done: ["processing", "shipped", "delivered"].includes(order.orderStatus) },
+                { key: "shipped", label: "Expédiée", done: ["shipped", "delivered"].includes(order.orderStatus) },
+                { key: "delivered", label: "Livrée", done: order.orderStatus === "delivered" },
+              ].map((step, i, arr) => (
+                <div key={step.key} className="flex items-center flex-1">
+                  <div className="flex flex-col items-center gap-1.5">
+                    <div className={cn(
+                      "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border-2 transition-all",
+                      step.done
+                        ? "bg-[#c9a84c] border-[#c9a84c] text-black"
+                        : "border-white/20 text-gray-600"
+                    )}>
+                      {step.done ? "✓" : i + 1}
+                    </div>
+                    <span className={cn("text-[10px] whitespace-nowrap", step.done ? "text-white" : "text-gray-600")}>{step.label}</span>
+                  </div>
+                  {i < arr.length - 1 && (
+                    <div className={cn("flex-1 h-[2px] mx-1 rounded-full transition-all", step.done ? "bg-[#c9a84c]" : "bg-white/10")} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ═══ LIVE DOCUMENT PREVIEW ═══ */}
+          <div className="border-t border-white/5 pt-4">
+            <h3 className="text-xs text-gray-500 uppercase tracking-wider mb-3">Aperçu des documents</h3>
+            <div className="grid grid-cols-2 gap-3">
+              {/* Certificate preview */}
+              <div className="group relative aspect-[3/4] rounded-xl overflow-hidden border border-white/[0.08] bg-[#030612]">
+                <iframe
+                  src={`/api/admin/certificate/${order.id}`}
+                  className="absolute inset-0 w-full h-full scale-[0.5] origin-top-left pointer-events-none"
+                  style={{ width: "200%", height: "200%" }}
+                  title="Certificate Preview"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
+                  <span className="text-[10px] text-white font-medium">📜 Certificat</span>
+                </div>
+              </div>
+              {/* Star Map preview */}
+              <div className="group relative aspect-[3/4] rounded-xl overflow-hidden border border-white/[0.08] bg-[#030612]">
+                <iframe
+                  src={`/api/admin/starmap/${order.id}`}
+                  className="absolute inset-0 w-full h-full scale-[0.5] origin-top-left pointer-events-none"
+                  style={{ width: "200%", height: "200%" }}
+                  title="Star Map Preview"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
+                  <span className="text-[10px] text-white font-medium">🌌 Carte du Ciel</span>
+                </div>
+              </div>
+              {/* Keepsake Card preview */}
+              <div className="group relative aspect-[3/4] rounded-xl overflow-hidden border border-white/[0.08] bg-[#030612]">
+                <iframe
+                  src={`/api/admin/keepsakecard/${order.id}`}
+                  className="absolute inset-0 w-full h-full scale-[0.5] origin-top-left pointer-events-none"
+                  style={{ width: "200%", height: "200%" }}
+                  title="Keepsake Card Preview"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
+                  <span className="text-[10px] text-white font-medium">💳 Keepsake Card</span>
+                </div>
+              </div>
+              {/* Binary Card (if applicable) */}
+              {order.secondStarId && (
+                <div className="group relative aspect-[3/4] rounded-xl overflow-hidden border border-white/[0.08] bg-[#030612]">
+                  <iframe
+                    src={`/api/admin/binarycard/${order.id}`}
+                    className="absolute inset-0 w-full h-full scale-[0.5] origin-top-left pointer-events-none"
+                    style={{ width: "200%", height: "200%" }}
+                    title="Binary Card Preview"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
+                    <span className="text-[10px] text-white font-medium">⭐ Binary Card</span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Star Info */}
