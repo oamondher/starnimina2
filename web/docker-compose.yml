@@ -19,11 +19,22 @@ services:
     volumes:
       # Persist SQLite database outside the container
       - starnomina-data:/app/data
-      # Bind-mount public assets so images are always up to date
-      - ./public:/app/public:ro
+      # Persist uploaded capsule artwork without exposing the source tree
+      - capsule-uploads:/app/public/capsules
     networks:
       - starnomina-net
-      - deploy_starnomina-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "2.0"
+          pids: 200
+    tmpfs:
+      - /tmp:size=100M,noexec,nosuid
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/"]
       interval: 30s
@@ -49,6 +60,15 @@ services:
         condition: service_healthy
     networks:
       - starnomina-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETGID
+      - SETUID
 
   # ---- Certbot (Let's Encrypt SSL) ----
   certbot:
@@ -64,9 +84,15 @@ services:
       - nginx
     networks:
       - starnomina-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
 volumes:
   starnomina-data:
+    driver: local
+  capsule-uploads:
     driver: local
   certbot-etc:
     driver: local
@@ -78,5 +104,3 @@ volumes:
 networks:
   starnomina-net:
     driver: bridge
-  deploy_starnomina-net:
-    external: true

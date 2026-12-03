@@ -15,7 +15,10 @@ const SESSION_MAX_AGE = 24 * 60 * 60; // 24 hours in seconds
 
 /** Sign data with HMAC-SHA256 */
 function sign(data: string): string {
-  const secret = process.env.ADMIN_SESSION_SECRET ?? "star4you-admin-secret-change-me";
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("ADMIN_SESSION_SECRET must contain at least 32 characters");
+  }
   return crypto.createHmac("sha256", secret).update(data).digest("hex");
 }
 
@@ -32,7 +35,11 @@ function verifyToken(token: string): boolean {
   if (lastDot === -1) return false;
   const payload = token.substring(0, lastDot);
   const sig = token.substring(lastDot + 1);
-  if (sign(payload) !== sig) return false;
+  const expected = Buffer.from(sign(payload));
+  const provided = Buffer.from(sig);
+  if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) {
+    return false;
+  }
 
   // Check expiry
   const parts = payload.split("|");
@@ -46,27 +53,34 @@ export function verifyPassword(password: string): boolean {
   const expected = process.env.ADMIN_PASSWORD;
   if (!expected) return false;
   // Constant-time comparison
-  return password.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(password), Buffer.from(expected));
+  const providedBuffer = Buffer.from(password);
+  const expectedBuffer = Buffer.from(expected);
+  return providedBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(providedBuffer, expectedBuffer);
 }
 
 /** Verify a TOTP code (RFC 6238 — compatible with Google Authenticator) */
 export function verifyTOTP(code: string): boolean {
   const secret = process.env.ADMIN_TOTP_SECRET;
-  if (!secret) {
-    // If no TOTP secret is configured, MFA is disabled (dev mode)
-    return true;
-  }
+  if (!secret || !/^[A-Z2-7]{16,}={0,6}$/i.test(secret)) return false;
 
   // Decode base32 secret
   const key = base32Decode(secret);
+  if (key.length < 10) return false;
   const now = Math.floor(Date.now() / 1000);
 
   // Check current time step ± 1 (30-second window × 3 = 90s tolerance)
   for (let i = -1; i <= 1; i++) {
     const timeStep = Math.floor(now / 30) + i;
     const expected = generateTOTPCode(key, timeStep);
-    if (code === expected) return true;
+    const providedBuffer = Buffer.from(code);
+    const expectedBuffer = Buffer.from(expected);
+    if (
+      providedBuffer.length === expectedBuffer.length &&
+      crypto.timingSafeEqual(providedBuffer, expectedBuffer)
+    ) {
+      return true;
+    }
   }
   return false;
 }

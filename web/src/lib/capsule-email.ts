@@ -9,7 +9,7 @@ const transporter = nodemailer.createTransport({
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
 });
 
-const BASE_URL = process.env.NEXTAUTH_URL ?? "https://starnomina.tn";
+const BASE_URL = process.env.NEXTAUTH_URL ?? "https://starnomina.com";
 
 function capsuleOpenUrl(slug: string) {
   return `${BASE_URL}/capsule/open/${slug}`;
@@ -36,7 +36,7 @@ export async function sendCapsuleLockConfirmationEmail(capsule: Capsule) {
           <div style="font-size:11px;letter-spacing:12px;color:rgba(245,200,66,0.5);margin-bottom:16px;">✦ ✦ ✦</div>
           <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">STARNOMINA</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;margin-bottom:28px;">CAPSULE TEMPORELLE</div>
-          <img src="https://starnomina.tn/capsule-locked.png" alt="Capsule scellée" width="160" style="display:block;margin:0 auto 24px;" onerror="this.style.display='none'" />
+          <img src="https://starnomina.com/capsule-locked.png" alt="Capsule scellée" width="160" style="display:block;margin:0 auto 24px;" onerror="this.style.display='none'" />
           <div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;">🔒 Votre capsule est scellée</div>
           <div style="font-size:15px;color:rgba(255,255,255,0.65);line-height:1.7;">
             Vos souvenirs sont maintenant préservés dans le temps.<br>
@@ -64,7 +64,7 @@ export async function sendCapsuleLockConfirmationEmail(capsule: Capsule) {
         </td></tr>
 
         <tr><td style="background:rgba(255,255,255,0.03);border-radius:0 0 16px 16px;padding:20px 32px;text-align:center;border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} StarNomina · starnomina.tn</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} StarNomina · starnomina.com</div>
         </td></tr>
 
       </table>
@@ -103,7 +103,7 @@ export async function sendCapsuleUnlockEmail(capsule: Capsule) {
           <div style="font-size:11px;letter-spacing:12px;color:rgba(245,200,66,0.5);margin-bottom:16px;">✦ ✦ ✦</div>
           <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">STARNOMINA</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;margin-bottom:28px;">CAPSULE TEMPORELLE</div>
-          <img src="https://starnomina.tn/capsule-open.png" alt="Capsule ouverte" width="160" style="display:block;margin:0 auto 24px;" onerror="this.style.display='none'" />
+          <img src="https://starnomina.com/capsule-open.png" alt="Capsule ouverte" width="160" style="display:block;margin:0 auto 24px;" onerror="this.style.display='none'" />
           <div style="font-size:26px;font-weight:700;color:#fff;margin-bottom:8px;">✨ Le moment est arrivé</div>
           <div style="font-size:16px;color:rgba(255,255,255,0.75);line-height:1.7;">
             Cher(e) <strong style="color:#fcd34d;">${capsule.recipientName}</strong>,<br>
@@ -129,7 +129,7 @@ export async function sendCapsuleUnlockEmail(capsule: Capsule) {
         </td></tr>
 
         <tr><td style="background:rgba(255,255,255,0.03);border-radius:0 0 16px 16px;padding:20px 32px;text-align:center;border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} StarNomina · starnomina.tn</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} StarNomina · starnomina.com</div>
         </td></tr>
 
       </table>
@@ -173,7 +173,7 @@ export async function sendCapsuleReminderEmail(capsule: Capsule) {
           <div style="font-size:13px;color:rgba(255,255,255,0.35);">Préparez-vous pour un moment inoubliable ✦</div>
         </td></tr>
         <tr><td style="padding:16px 32px 24px;text-align:center;border-top:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px;color:rgba(255,255,255,0.2);">© ${new Date().getFullYear()} StarNomina · starnomina.tn</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.2);">© ${new Date().getFullYear()} StarNomina · starnomina.com</div>
         </td></tr>
       </table>
     </td></tr>

@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/admin/", "/auth/", "/account/", "/embed/"],
       },
     ],
-    sitemap: "https://starnomina.tn/sitemap.xml",
+    sitemap: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://starnomina.com"}/sitemap.xml`,
   };
 }

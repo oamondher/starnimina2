@@ -4,21 +4,16 @@ import {
   sendCapsuleReminderEmail,
   sendCapsuleUnlockEmail,
 } from "@/lib/capsule-email";
+import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 
 /**
  * GET /api/cron/capsules
  * Called by an external cron (e.g. every hour).
- * Also called internally by the VPS cron via:
- *   curl -s https://starnomina.tn/api/cron/capsules \
- *        -H "Authorization: Bearer $CRON_SECRET"
+ * VPS cron requests must include a bearer token.
  */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = req.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!isAuthorizedCronRequest(req.headers.get("authorization"))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const now = new Date();

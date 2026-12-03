@@ -56,7 +56,7 @@ export async function sendOTPEmail(email: string, otp: string, name: string) {
   </td></tr>
   <!-- Footer -->
   <tr><td style="background:#080816;border-radius:0 0 16px 16px;padding:20px 32px;text-align:center;border-left:1px solid rgba(255,255,255,0.04);border-right:1px solid rgba(255,255,255,0.04);border-bottom:1px solid rgba(255,255,255,0.04);">
-    <p style="color:rgba(255,255,255,0.2);font-size:10px;margin:0;">Â© ${year} StarNomina â€” starnomina.tn</p>
+    <p style="color:rgba(255,255,255,0.2);font-size:10px;margin:0;">Â© ${year} StarNomina â€” starnomina.com</p>
   </td></tr>
 </table>
 </td></tr></table>
@@ -228,7 +228,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
         <!-- â˜… SKY VIEW BUTTON â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
         <tr>
           <td style="background:#0a0a20;padding:8px 32px 32px;text-align:center;">
-            <a href="https://starnomina.tn/sky-view" style="display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;text-decoration:none;padding:14px 40px;border-radius:50px;font-size:14px;font-weight:700;letter-spacing:0.5px;">ðŸ”­ Explorez le Ciel Ã‰toilÃ©</a>
+            <a href="https://starnomina.com/sky-view" style="display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;text-decoration:none;padding:14px 40px;border-radius:50px;font-size:14px;font-weight:700;letter-spacing:0.5px;">ðŸ”­ Explorez le Ciel Ã‰toilÃ©</a>
           </td>
         </tr>
 
@@ -251,7 +251,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
           <td style="background:linear-gradient(135deg,#0d0d2b,#111133);border-radius:0 0 16px 16px;padding:24px 32px;text-align:center;">
             <div style="font-size:11px;letter-spacing:8px;color:rgba(245,200,66,0.4);margin-bottom:8px;">âœ¦ âœ¦ âœ¦</div>
             <div style="font-size:11px;color:rgba(255,255,255,0.3);line-height:1.6;">
-              Â© ${year} StarNomina Â· starnomina.tn<br>
+              Â© ${year} StarNomina Â· starnomina.com<br>
               Votre Ã©toile est enregistrÃ©e pour toujours dans le registre StarNomina.
             </div>
           </td>
@@ -491,7 +491,7 @@ export async function sendAdminNewOrderEmail(reg: RegistrationWithStar) {
         <!-- Footer -->
         <tr>
           <td style="background:#0a0a20;border-radius:0 0 12px 12px;padding:16px;text-align:center;">
-            <span style="color:rgba(255,255,255,0.3);font-size:12px;">StarNomina Admin â€” starnomina.tn</span>
+            <span style="color:rgba(255,255,255,0.3);font-size:12px;">StarNomina Admin â€” starnomina.com</span>
           </td>
         </tr>
       </table>

@@ -2,7 +2,7 @@
 # ============================================================
 #  Star4you — One-Command VPS Deployment Script
 #  
-#  Usage (on your OxaHost VPS):
+#  Usage (on your OVH VPS):
 #    curl -fsSL https://raw.githubusercontent.com/YOUR_REPO/deploy.sh | bash
 #    — OR —
 #    chmod +x deploy.sh && ./deploy.sh
@@ -31,11 +31,16 @@ err()  { echo -e "${RED}[✗]${NC} $1" >&2; }
 step() { echo -e "\n${CYAN}━━━ $1 ━━━${NC}"; }
 
 # ── Configuration ───────────────────────────────────────────
-DOMAIN="${DOMAIN:-starnomina.tn}"
+DOMAIN="${DOMAIN:-starnomina.com}"
 EMAIL="${EMAIL:-mondherouledahmed@gmail.com}"
 APP_DIR="/opt/starnomina"
-REPO_URL="${REPO_URL:-https://github.com/oamondher/starnimina.git}"
+REPO_URL="${REPO_URL:-https://github.com/oamondher/starnimina2.git}"
 BRANCH="${BRANCH:-main}"
+
+if [[ ! "$DOMAIN" =~ ^([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$ ]]; then
+    err "DOMAIN must be a valid hostname"
+    exit 1
+fi
 
 echo ""
 echo -e "${CYAN}╔══════════════════════════════════════════════╗${NC}"
@@ -74,7 +79,7 @@ if [ -d "$APP_DIR/.git" ]; then
     log "Updating existing project..."
     cd "$APP_DIR/web"
     git fetch origin
-    git reset --hard "origin/$BRANCH"
+    git pull --ff-only origin "$BRANCH"
 else
     warn "Cloning project..."
     git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
@@ -87,58 +92,104 @@ log "Project files ready at $APP_DIR/web"
 step "3/7 — Environment Configuration"
 
 ENV_FILE="$APP_DIR/web/.env"
+umask 077
 
 if [ -f "$ENV_FILE" ]; then
     log ".env file already exists — keeping it"
 else
-    warn "Creating .env from template..."
+    warn "Creating a private .env template; configure it before deploying..."
     cp "$APP_DIR/web/.env.example" "$ENV_FILE"
-
-    # Generate secrets automatically
-    ADMIN_PASS=$(openssl rand -base64 24)
-    SESSION_SECRET=$(openssl rand -hex 32)
-    CRON_SECRET=$(openssl rand -hex 16)
-    NEXTAUTH_SECRET=$(openssl rand -hex 32)
-
-    sed -i "s|ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$ADMIN_PASS|" "$ENV_FILE"
-    sed -i "s|ADMIN_SESSION_SECRET=.*|ADMIN_SESSION_SECRET=$SESSION_SECRET|" "$ENV_FILE"
-    sed -i "s|CRON_SECRET=.*|CRON_SECRET=$CRON_SECRET|" "$ENV_FILE"
-    sed -i "s|NEXTAUTH_SECRET=.*|NEXTAUTH_SECRET=$NEXTAUTH_SECRET|" "$ENV_FILE"
     sed -i "s|NEXT_PUBLIC_APP_URL=.*|NEXT_PUBLIC_APP_URL=https://$DOMAIN|" "$ENV_FILE"
     sed -i "s|NEXTAUTH_URL=.*|NEXTAUTH_URL=https://$DOMAIN|" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+    err "Set production secrets and service credentials in $ENV_FILE, then rerun this script."
+    err "Do not deploy with placeholder values. ADMIN_TOTP_SECRET must be configured."
+    exit 1
+fi
+chmod 600 "$ENV_FILE"
 
-    echo ""
-    echo -e "${YELLOW}╔═══════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${YELLOW}║  IMPORTANT: Edit .env with your real API keys:           ║${NC}"
-    echo -e "${YELLOW}║  nano $ENV_FILE${NC}"
-    echo -e "${YELLOW}║                                                           ║${NC}"
-    echo -e "${YELLOW}║  Generated admin password: $ADMIN_PASS${NC}"
-    echo -e "${YELLOW}║  Save this password somewhere safe!                       ║${NC}"
-    echo -e "${YELLOW}╚═══════════════════════════════════════════════════════════╝${NC}"
-    echo ""
+get_env_value() {
+    local value
+    value="$(grep -m1 -E "^$1=" "$ENV_FILE" | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)"
+    printf '%s' "$value"
+}
+
+for key in NEXTAUTH_SECRET ADMIN_PASSWORD ADMIN_SESSION_SECRET ADMIN_TOTP_SECRET CRON_SECRET \
+    STRIPE_SECRET_KEY NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY STRIPE_WEBHOOK_SECRET SMTP_USER SMTP_PASS; do
+    value="$(get_env_value "$key")"
+    case "$value" in
+        ""|CHANGE_ME*|placeholder*|sk_live_XXXXXXXXXXXXXXXX*|pk_live_XXXXXXXXXXXXXXXX*|whsec_XXXXXXXXXXXXXXXX*|your-email*|your-app-password*)
+            err "$key is missing or still has a placeholder value in $ENV_FILE"
+            exit 1
+            ;;
+    esac
+done
+
+for key in NEXTAUTH_SECRET ADMIN_SESSION_SECRET CRON_SECRET; do
+    value="$(get_env_value "$key")"
+    if [ "${#value}" -lt 32 ]; then
+        err "$key must contain at least 32 characters"
+        exit 1
+    fi
+done
+
+ADMIN_PASSWORD="$(get_env_value ADMIN_PASSWORD)"
+if [ "${#ADMIN_PASSWORD}" -lt 16 ]; then
+    err "ADMIN_PASSWORD must contain at least 16 characters"
+    exit 1
+fi
+
+TOTP_SECRET="$(get_env_value ADMIN_TOTP_SECRET)"
+if [[ ! "$TOTP_SECRET" =~ ^[A-Za-z2-7]{16,}={0,6}$ ]]; then
+    err "ADMIN_TOTP_SECRET must be a valid Base32 secret of at least 16 characters"
+    exit 1
 fi
 
 # ── Step 4: Firewall ────────────────────────────────────────
 step "4/7 — Firewall Configuration"
 
 if command -v ufw &> /dev/null; then
-    ufw allow 22/tcp   >/dev/null 2>&1 || true
-    ufw allow 80/tcp   >/dev/null 2>&1 || true
-    ufw allow 443/tcp  >/dev/null 2>&1 || true
-    ufw --force enable >/dev/null 2>&1 || true
+    ufw allow 22/tcp
+    ufw allow 80/tcp
+    ufw allow 443/tcp
+    ufw --force enable
     log "Firewall configured (SSH + HTTP + HTTPS)"
 else
     warn "UFW not found — manual firewall config may be needed"
 fi
 
-# ── Step 5: SSL Certificate ────────────────────────────────
-step "5/7 — SSL Certificate (Let's Encrypt)"
+# ── Step 5: Database Initialization ─────────────────────────
+step "5/7 — Database Setup"
+
+docker compose build app
+
+DB_EXISTS="$(docker compose run --rm app sh -c 'if [ -s /app/data/starnomina.db ]; then echo yes; else echo no; fi')"
+if [ "$DB_EXISTS" = "yes" ]; then
+    err "An existing database was found. Use update.sh so the database is backed up before updating."
+    exit 1
+fi
+
+docker compose run --rm app npx prisma db push
+docker compose run --rm app npx prisma db seed
+
+docker compose up -d app
+log "Database ready"
+
+# ── Step 6: SSL Certificate ────────────────────────────────
+step "6/7 — SSL Certificate (Let's Encrypt)"
 
 # First, start nginx with a temporary HTTP-only config to get the cert
 TEMP_NGINX_CONF="$APP_DIR/web/nginx/default.conf"
+RESTORE_NGINX_CONF() {
+    if [ -f "${TEMP_NGINX_CONF}.bak" ]; then
+        docker compose stop nginx >/dev/null 2>&1 || true
+        mv "${TEMP_NGINX_CONF}.bak" "$TEMP_NGINX_CONF"
+    fi
+}
 
 # Check if cert already exists
-if [ -d "/etc/letsencrypt/live/$DOMAIN" ] || docker volume inspect starnomina-data_certbot-etc >/dev/null 2>&1; then
+if docker compose run --rm --no-deps --entrypoint /bin/sh certbot -c \
+    "test -f /etc/letsencrypt/live/$DOMAIN/fullchain.pem"; then
     log "SSL certificate already exists"
 else
     warn "Obtaining SSL certificate for $DOMAIN..."
@@ -161,40 +212,27 @@ TMPNGINX
     # Start nginx temporarily with HTTP-only config
     mv "$TEMP_NGINX_CONF" "${TEMP_NGINX_CONF}.bak"
     mv "${TEMP_NGINX_CONF}.tmp" "$TEMP_NGINX_CONF"
+    trap RESTORE_NGINX_CONF EXIT
 
-    docker compose up -d nginx 2>/dev/null || true
+    docker compose up -d nginx
     sleep 5
 
     # Request certificate
-    docker compose run --rm certbot certbot certonly \
+    docker compose run --rm --no-deps --entrypoint certbot certbot certonly \
         --webroot -w /var/www/certbot \
         --email "$EMAIL" \
         --agree-tos \
         --no-eff-email \
         -d "$DOMAIN" \
-        -d "www.$DOMAIN" \
-        --force-renewal
+        -d "www.$DOMAIN"
 
     # Restore full nginx config
-    docker compose down nginx 2>/dev/null || true
+    docker compose stop nginx
     mv "${TEMP_NGINX_CONF}.bak" "$TEMP_NGINX_CONF"
+    trap - EXIT
 
     log "SSL certificate obtained"
 fi
-
-# ── Step 6: Database Initialization ─────────────────────────
-step "6/7 — Database Setup"
-
-# Build the app image first
-docker compose build app
-
-# Initialize DB + seed stars using a one-off container
-docker compose run --rm -e DATABASE_URL="file:/app/data/starnomina.db" app \
-    sh -c "npx prisma db push --accept-data-loss && npx prisma db seed" 2>/dev/null || {
-    warn "DB already initialized or seed already run — continuing"
-}
-
-log "Database ready"
 
 # ── Step 7: Launch ──────────────────────────────────────────
 step "7/7 — Launching Star4you"

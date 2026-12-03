@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendCertificateEmail } from "@/lib/email";
 import { generateCertificatePDF, generateStarMapPDF, generateKeepsakeCardPDF } from "@/lib/pdf";
+import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 
 /**
  * GET /api/cron/certificates
@@ -12,14 +13,10 @@ import { generateCertificatePDF, generateStarMapPDF, generateKeepsakeCardPDF } f
  *  2. Sends them as email attachments
  *  3. Marks `pdfGeneratedAt` so they are not processed again
  *
- * Intended to be called periodically (Vercel Cron, external cron, etc.)
- * You can also call it manually: GET /api/cron/certificates?secret=YOUR_CRON_SECRET
+ * Intended to be called periodically by a trusted cron using a bearer token.
  */
 export async function GET(req: NextRequest) {
-  // Optional: protect with a shared secret
-  const secret = req.nextUrl.searchParams.get("secret");
-  const expected = process.env.CRON_SECRET;
-  if (expected && secret !== expected) {
+  if (!isAuthorizedCronRequest(req.headers.get("authorization"))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

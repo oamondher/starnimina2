@@ -221,7 +221,7 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
 
       // Footer
       doc.font("Helvetica").fontSize(5).fillColor(TD, 0.3);
-      doc.text("starnomina.tn", 0, H - 26, { align: "center", width: W, characterSpacing: 1 });
+      doc.text("starnomina.com", 0, H - 26, { align: "center", width: W, characterSpacing: 1 });
 
       /* ═══════════════════════════════════════════════════
          PAGE 2 — THE EXPERIENCE (tips + conditions + location)
@@ -374,7 +374,7 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
         "Your star\u2019s coordinates are real. Its light is real. The emotion is entirely real. " +
         "This is a meaningful, personal gift \u2014 connecting a cherished name to a point of light that has existed for millions of years." +
         "\n\n" +
-        "By purchasing, you acknowledge the symbolic nature of the naming. Full terms at starnomina.tn/terms. " +
+        "By purchasing, you acknowledge the symbolic nature of the naming. Full terms at starnomina.com/terms. " +
         "All sales are final. Digital certificates can be re-downloaded anytime with your registration code.",
         MX + 14, y, { width: TW - 28, align: "center", lineGap: 4 }
       );
@@ -431,7 +431,7 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
         doc.opacity(0.6).image(logo, CX - 12, H - 52, { width: 24 }).opacity(1);
       }
       doc.font("Helvetica").fontSize(4.5).fillColor(TD, 0.25);
-      doc.text(`\u00A9 ${new Date().getFullYear()} Star4you  \u2022  starnomina.tn  \u2022  All rights reserved`, 0, H - 22, { align: "center", width: W });
+      doc.text(`\u00A9 ${new Date().getFullYear()} Star4you  \u2022  starnomina.com  \u2022  All rights reserved`, 0, H - 22, { align: "center", width: W });
 
       doc.end();
     } catch (err) {
