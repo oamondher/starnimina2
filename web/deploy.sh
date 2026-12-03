@@ -75,15 +75,24 @@ fi
 # ── Step 2: Clone / Pull Project ────────────────────────────
 step "2/7 — Project Files"
 
+# Media files (images/videos) are stored with Git LFS
+if ! command -v git-lfs &> /dev/null; then
+    apt-get update -qq
+    apt-get install -y -qq git-lfs
+fi
+git lfs install --system >/dev/null
+
 if [ -d "$APP_DIR/.git" ]; then
     log "Updating existing project..."
     cd "$APP_DIR/web"
     git fetch origin
     git pull --ff-only origin "$BRANCH"
+    git lfs pull
 else
     warn "Cloning project..."
     git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
     cd "$APP_DIR/web"
+    git lfs pull
 fi
 
 log "Project files ready at $APP_DIR/web"

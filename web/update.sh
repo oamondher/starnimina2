@@ -19,6 +19,7 @@ cd /opt/starnomina/web
 # Pull latest code
 echo -e "${CYAN}[1/3]${NC} Pulling latest code..."
 git pull --ff-only origin main
+git lfs pull
 
 # Rebuild and restart (zero-downtime with --build)
 echo -e "${CYAN}[2/3]${NC} Rebuilding containers..."
