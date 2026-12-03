@@ -96,12 +96,14 @@ export const starFragmentShader = /* glsl */ `
     
     // ── Subtle diffraction spikes for brightest stars only ──
     float spikes = 0.0;
-    if (vMagnitude < 0.5 && vPointSize > 5.0) {
-      float spikeStrength = min(smoothstep(0.5, -1.0, vMagnitude), 1.0) * 0.12;
+    if (vMagnitude < 1.5 && vPointSize > 4.0) {
+      // Jewel-like 4-point cross + faint diagonal flare, slowly breathing
+      float spikeStrength = min(smoothstep(1.5, -1.0, vMagnitude), 1.0) * 0.32;
       float angle = atan(center.y, center.x);
-      float spike4 = pow(abs(cos(angle * 2.0)), 60.0);
-      float spike4b = pow(abs(sin(angle * 2.0)), 60.0) * 0.15;
-      spikes = (spike4 + spike4b) * spikeStrength * (1.0 - dist * 0.85);
+      float spike4 = pow(abs(cos(angle * 2.0)), 90.0);
+      float spike4b = pow(abs(sin(angle * 2.0)), 120.0) * 0.25;
+      float breathe = 0.85 + 0.15 * sin(uTime * 0.9 + vMagnitude * 3.0);
+      spikes = (spike4 + spike4b) * spikeStrength * breathe * pow(1.0 - dist, 1.6);
     }
     
     float brightness = (core + innerHalo + corona + spikes) * flicker;

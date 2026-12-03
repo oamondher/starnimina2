@@ -75,10 +75,11 @@ function EmbedSkyContent() {
   );
 }
 
-/** Triggers navigation to a star once the engine is loaded, then disappears */
+/**
+ * The SkyViewer reads ?ra=&dec=&name= itself and plays the cinematic
+ * "votre étoile" reveal; this only signals readiness to the WebView.
+ */
 function InitialNavigator({
-  ra,
-  dec,
   onDone,
 }: {
   ra: number;
@@ -87,15 +88,9 @@ function InitialNavigator({
   onDone: () => void;
 }) {
   useEffect(() => {
-    // Wait for engine to be ready, then navigate
-    const timer = setTimeout(() => {
-      window.dispatchEvent(
-        new CustomEvent("sky-navigate", { detail: { ra, dec, fov: 15 } })
-      );
-      onDone();
-    }, 2000);
+    const timer = setTimeout(onDone, 2000);
     return () => clearTimeout(timer);
-  }, [ra, dec, onDone]);
+  }, [onDone]);
 
   return null;
 }

@@ -111,9 +111,13 @@ const ART_SCALE = 0.55;
  * Creates a subdivided quad for smooth curvature on large constellations.
  * The quad is scaled down around its center to avoid overlapping.
  */
+/** Champagne-gold tint for the mythological figures (luxury black & gold palette) */
+const ART_GOLD = new THREE.Color(1.0, 0.8, 0.48);
+
 function buildArtMesh(
   entry: ConstellationArtEntry,
-  sphereRadius: number
+  sphereRadius: number,
+  anisotropy: number
 ): THREE.Mesh | null {
   if (entry.anchors.length < 3) return null;
 
@@ -174,9 +178,11 @@ function buildArtMesh(
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
   texture.generateMipmaps = true;
+  texture.anisotropy = anisotropy; // crisper lines at grazing angles near the horizon
 
   const material = new THREE.MeshBasicMaterial({
     map: texture,
+    color: ART_GOLD,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -203,12 +209,12 @@ function buildArtMesh(
 /**
  * Build all 85 constellation art meshes as a THREE.Group.
  */
-export function buildConstellationArtGroup(sphereRadius: number = 494): THREE.Group {
+export function buildConstellationArtGroup(sphereRadius: number = 494, anisotropy: number = 1): THREE.Group {
   const group = new THREE.Group();
   const entries = artData as ConstellationArtEntry[];
 
   for (const entry of entries) {
-    const mesh = buildArtMesh(entry, sphereRadius);
+    const mesh = buildArtMesh(entry, sphereRadius, anisotropy);
     if (mesh) {
       group.add(mesh);
     }

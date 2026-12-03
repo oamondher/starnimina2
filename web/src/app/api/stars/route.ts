@@ -38,16 +38,24 @@ export async function GET(req: NextRequest) {
       };
       if (constellation) where.constellation = constellation;
 
+      // limit: 1800 by default (legacy callers), up to 9000 for the immersive sky view
+      const requested = parseInt(searchParams.get("limit") ?? "1800", 10);
+      const take = Number.isFinite(requested) ? Math.min(9000, Math.max(100, requested)) : 1800;
+
       const stars = await prisma.star.findMany({
         where,
-        take: 1800,
+        take,
         orderBy: { mag: "asc" },
         select: {
           ...SELECT,
           isAvailable: true,
         },
       });
-      return NextResponse.json({ stars, count: stars.length, lat, lng });
+      return NextResponse.json(
+        { stars, count: stars.length, lat, lng },
+        // Catalog changes rarely (only availability) — let browsers reuse it for 5 min
+        { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=3600" } }
+      );
     }
 
     // Default "pick" mode — available stars only

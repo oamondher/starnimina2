@@ -38,6 +38,34 @@ const PRESET_LOCATIONS: { name: string; lat: number; lon: number }[] = [
   { name: "Tokyo, Japan", lat: 35.68, lon: 139.69 },
 ];
 
+/** A star to reveal cinematically ("votre étoile") */
+interface RevealDetail {
+  ra: number;
+  dec: number;
+  name?: string;
+  constellation?: string | null;
+  dedicatedTo?: string | null;
+  fly?: boolean;
+}
+
+/** Closest catalog star to an RA/Dec (used to find a star's constellation) */
+function findNearestStar(stars: StarPickData[], ra: number, dec: number): StarPickData | null {
+  const toVec = (r: number, d: number) => {
+    const a = (r * 15 * Math.PI) / 180;
+    const b = (d * Math.PI) / 180;
+    return [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)];
+  };
+  const [x, y, z] = toVec(ra, dec);
+  let best: StarPickData | null = null;
+  let bestDot = Math.cos((0.5 * Math.PI) / 180); // within 0.5°
+  for (const s of stars) {
+    const [sx, sy, sz] = toVec(s.ra, s.dec);
+    const dot = x * sx + y * sy + z * sz;
+    if (dot > bestDot) { bestDot = dot; best = s; }
+  }
+  return best;
+}
+
 /** Convert RA hours to h m s string */
 function raToHMS(ra: number): string {
   const h = Math.floor(ra);
@@ -120,6 +148,38 @@ export default function SkyViewer({
   const onStarSelectRef = useRef(onStarSelect);
   onStarSelectRef.current = onStarSelect;
 
+  // ── "Votre étoile" reveal ──
+  const apiStarsRef = useRef<StarPickData[]>([]);
+  const hintSuppressedRef = useRef(false); // no "zoom" tip on top of a reveal
+  const [starsReady, setStarsReady] = useState(false);
+  const [revealCard, setRevealCard] = useState<RevealDetail | null>(null);
+  const [revealCardVisible, setRevealCardVisible] = useState(false);
+
+  /** Fly to a star, draw its constellation in gold, then show the name card */
+  const runReveal = useCallback((detail: RevealDetail) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    let constellation = detail.constellation ?? null;
+    if (!constellation) {
+      constellation = findNearestStar(apiStarsRef.current, detail.ra, detail.dec)?.constellation ?? null;
+    }
+    setRevealCardVisible(false);
+    hintSuppressedRef.current = true;
+    setShowZoomHint(false);
+    engine.revealStar({
+      ra: detail.ra,
+      dec: detail.dec,
+      constellation,
+      fly: detail.fly ?? true,
+      onComplete: () => {
+        if (detail.name) {
+          setRevealCard({ ...detail, constellation });
+          setRevealCardVisible(true);
+        }
+      },
+    });
+  }, []);
+
   // ── Planet info modal ──
   const [selectedPlanet, setSelectedPlanet] = useState<{
     name: string; ra: number; dec: number; mag: number; symbol: string;
@@ -183,22 +243,27 @@ export default function SkyViewer({
   }, [searchQuery]);
 
   /** Navigate camera to a searched star/planet */
-  const handleSearchSelect = useCallback((item: { ra: number; dec: number }) => {
+  const handleSearchSelect = useCallback((item: { ra: number; dec: number; name?: string; type?: string }) => {
     if (engineRef.current) {
-      engineRef.current.animateToRaDec(item.ra, item.dec, 15);
+      if (item.type === 'star') {
+        runReveal({ ra: item.ra, dec: item.dec, name: item.name });
+      } else {
+        engineRef.current.animateToRaDec(item.ra, item.dec, 15);
+      }
     }
     setSearchQuery("");
     setSearchOpen(false);
-  }, []);
+  }, [runReveal]);
 
   // Initialize engine
   useEffect(() => {
     if (!containerRef.current) return;
 
     let engine: SkyEngine | null = null;
+    let cancelled = false; // unmounted (or StrictMode re-run) before the engine module loaded
 
     import("@/lib/sky-engine/SkyEngine").then(({ SkyEngine: SkyEngineClass }) => {
-      if (!containerRef.current) return;
+      if (cancelled || !containerRef.current) return;
 
       const loc = location ?? PRESET_LOCATIONS[0];
       engine = new SkyEngineClass({
@@ -226,7 +291,13 @@ export default function SkyViewer({
               // Order mode: call selection callback
               onStarSelectRef.current(meta);
             } else {
-              // Viewer mode: show info modal
+              // Viewer mode: draw its constellation in gold, then show info modal
+              engineRef.current?.revealStar({
+                ra: meta.ra,
+                dec: meta.dec,
+                constellation: meta.constellation,
+                fly: false,
+              });
               setSelectedStar(meta);
               setModalOpen(true);
             }
@@ -242,21 +313,28 @@ export default function SkyViewer({
       setLoaded(true);
 
       // Fetch real stars from the DB so picking has metadata
-      fetch("/api/stars?mode=sky")
+      // Full real catalog on desktop; lighter on phones to keep 60 fps
+      const isPhone = window.innerWidth < 768 || /Mobi|Android|iPhone/i.test(navigator.userAgent);
+      fetch(`/api/stars?mode=sky&limit=${isPhone ? 5000 : 9000}`)
         .then((r) => r.json())
         .then((data) => {
+          if (cancelled) return;
           if (data.stars && engine) {
             engine.loadAPIStars(data.stars);
+            apiStarsRef.current = data.stars;
             setStarCount(data.stars.length);
           }
+          setStarsReady(true);
         })
         .catch(() => {
           // Fallback: keep procedural catalog (no picking metadata)
           setStarCount(engine?.getStarCount() ?? 0);
+          setStarsReady(true);
         });
     });
 
     return () => {
+      cancelled = true;
       if (engine) {
         engine.dispose();
         engineRef.current = null;
@@ -269,7 +347,10 @@ export default function SkyViewer({
     if (!loaded) return;
 
     // Show zoom hint once after 4 seconds
-    const hintTimer = setTimeout(() => setShowZoomHint(true), 4000);
+    if (new URLSearchParams(window.location.search).has("ra")) hintSuppressedRef.current = true;
+    const hintTimer = setTimeout(() => {
+      if (!hintSuppressedRef.current) setShowZoomHint(true);
+    }, 4000);
     const dismissTimer = setTimeout(() => setShowZoomHint(false), 10000);
 
     const interval = setInterval(() => {
@@ -302,6 +383,40 @@ export default function SkyViewer({
     window.addEventListener("sky-navigate", handler);
     return () => window.removeEventListener("sky-navigate", handler);
   }, [loaded]);
+
+  // "sky-reveal" events (embed page / WebView / other components) + deep links:
+  //   /sky-view?ra=5.92&dec=7.41&name=Hayfa&con=Ori&for=Sarah
+  useEffect(() => {
+    if (!loaded || !starsReady) return;
+    const handler = (e: Event) => {
+      const d = (e as CustomEvent).detail as Partial<RevealDetail> | undefined;
+      if (d && Number.isFinite(d.ra) && Number.isFinite(d.dec)) {
+        runReveal(d as RevealDetail);
+      }
+    };
+    window.addEventListener("sky-reveal", handler);
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (showControls) {
+      const q = new URLSearchParams(window.location.search);
+      const ra = parseFloat(q.get("ra") ?? "");
+      const dec = parseFloat(q.get("dec") ?? "");
+      if (Number.isFinite(ra) && Number.isFinite(dec) && ra >= 0 && ra < 24 && dec >= -90 && dec <= 90) {
+        // Let the sky settle for a beat before the cinematic flight
+        timer = setTimeout(() => runReveal({
+          ra,
+          dec,
+          name: q.get("name")?.slice(0, 60) || undefined,
+          constellation: q.get("con")?.slice(0, 4) || undefined,
+          dedicatedTo: q.get("for")?.slice(0, 60) || undefined,
+        }), 900);
+      }
+    }
+    return () => {
+      window.removeEventListener("sky-reveal", handler);
+      if (timer) clearTimeout(timer);
+    };
+  }, [loaded, starsReady, showControls, runReveal]);
 
   // Handlers
   const handleLocationChange = useCallback((idx: number) => {
@@ -453,6 +568,49 @@ export default function SkyViewer({
           100% { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
         }
       `}</style>
+
+      {/* ════ "Votre étoile" reveal card ════ */}
+      {revealCard && (
+        <div
+          className={cn(
+            "absolute left-1/2 bottom-20 sm:bottom-24 z-40 w-[calc(100%-32px)] max-w-sm -translate-x-1/2 transition-all duration-1000 ease-out",
+            revealCardVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6 pointer-events-none"
+          )}
+          role="dialog"
+          aria-label={revealCard.name}
+        >
+          <div className="relative overflow-hidden rounded-3xl border border-amber-300/25 bg-black/45 px-6 py-4 text-center shadow-[0_0_60px_rgba(251,191,36,0.14)] backdrop-blur-xl">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/70 to-transparent" />
+            <button
+              type="button"
+              onClick={() => { setRevealCardVisible(false); engineRef.current?.clearReveal(); }}
+              className="absolute right-3 top-3 rounded-full p-1.5 text-white/40 transition hover:bg-white/10 hover:text-white/80"
+              aria-label="Fermer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.45em] text-amber-300/80">
+              {revealCard.dedicatedTo ? "Votre étoile" : "Étoile"}
+            </p>
+            <h2
+              className="mt-1.5 bg-gradient-to-b from-amber-100 via-amber-300 to-amber-500 bg-clip-text text-2xl font-semibold text-transparent sm:text-3xl"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              {revealCard.name}
+            </h2>
+            {revealCard.constellation && (
+              <p className="mt-2 text-xs uppercase tracking-[0.35em] text-white/60" style={{ fontFamily: "'Cinzel', Georgia, serif" }}>
+                Constellation {CONSTELLATIONS[revealCard.constellation] ?? revealCard.constellation}
+              </p>
+            )}
+            {revealCard.dedicatedTo && (
+              <p className="mt-2.5 text-sm text-white/75">
+                Dédiée à <span className="font-semibold text-white">{revealCard.dedicatedTo}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ════ Star Info Modal ════ */}
       {modalOpen && selectedStar && (() => {

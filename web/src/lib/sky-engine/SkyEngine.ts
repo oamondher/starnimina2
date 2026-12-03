@@ -22,6 +22,9 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 import { buildStarCatalog, type StarCatalogData } from './catalog';
 import {
@@ -109,6 +112,96 @@ const toneMappingShader = {
 };
 
 // ═══════════════════════════════════════════════════════════════
+// STAR REVEAL — golden constellation drawing + particle burst
+// ═══════════════════════════════════════════════════════════════
+
+export interface RevealOptions {
+  ra: number;            // hours
+  dec: number;           // degrees
+  /** IAU abbreviation (e.g. "Ori") — draws its golden stick figure */
+  constellation?: string | null;
+  /** Fly the camera to the star first (default true) */
+  fly?: boolean;
+  /** Called once the constellation has finished drawing */
+  onComplete?: () => void;
+}
+
+interface RevealState {
+  target: THREE.Vector3;          // local celestial-sphere coords
+  segments: [THREE.Vector3, THREE.Vector3][];
+  drawStart: number;              // seconds; < 0 while flying
+  drawDuration: number;
+  lines: LineSegments2 | null;
+  burst: THREE.Points | null;
+  halo: THREE.Points | null;
+  completed: boolean;
+  cinematic: boolean;             // flown reveal → slow final zoom
+  onComplete?: () => void;
+}
+
+const REVEAL_GOLD = new THREE.Color(1.25, 0.9, 0.42); // slightly HDR gold → soft bloom, no haze
+
+const burstVertexShader = /* glsl */ `
+  attribute vec3 aDir;
+  attribute float aSpeed;
+  attribute float aSize;
+  uniform vec3 uCenter;
+  uniform float uProgress;
+  uniform float uRadius;
+  uniform float uPixelRatio;
+  varying float vAlpha;
+  void main() {
+    float p = clamp(uProgress, 0.0, 1.0);
+    float travel = 1.0 - pow(1.0 - p, 3.0);           // ease-out cubic
+    vec3 pos = uCenter + aDir * uRadius * aSpeed * travel;
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mv;
+    vAlpha = pow(1.0 - p, 1.4);
+    gl_PointSize = aSize * (1.0 - 0.6 * p) * uPixelRatio;
+  }
+`;
+
+const burstFragmentShader = /* glsl */ `
+  uniform vec3 uColor;
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    float glow = exp(-d * d * 4.0);
+    gl_FragColor = vec4(uColor * glow, glow * vAlpha);
+  }
+`;
+
+const haloVertexShader = /* glsl */ `
+  uniform float uSize;
+  uniform float uPixelRatio;
+  uniform float uTime;
+  varying float vPulse;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    vPulse = 0.82 + 0.18 * sin(uTime * 1.6);
+    gl_PointSize = uSize * vPulse * uPixelRatio;
+  }
+`;
+
+const haloFragmentShader = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vPulse;
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float d = length(c) * 2.0;
+    if (d > 1.0) discard;
+    float core = exp(-d * d * 30.0);
+    float halo = exp(-d * d * 6.0) * 0.45;
+    float ring = exp(-pow((d - 0.62) * 9.0, 2.0)) * 0.25;
+    float a = (core + halo + ring) * uOpacity * vPulse;
+    gl_FragColor = vec4(uColor * a, a);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
 // SHOOTING STAR (METEOR) STATE
 // ═══════════════════════════════════════════════════════════════
 
@@ -128,10 +221,12 @@ export class SkyEngine {
   private camera!: THREE.PerspectiveCamera;
   private controls!: OrbitControls;
   private composer!: EffectComposer;
-  private bloomPass!: UnrealBloomPass;
+  private bloomPass: UnrealBloomPass | null = null;
+  private bloomScale: number = 1;
 
   // ── Objects ──
   private starPoints!: THREE.Points;
+  private dustPoints: THREE.Points | null = null;
   private atmosphereMesh!: THREE.Mesh;
   private milkyWayMesh!: THREE.Mesh;
   private celestialSphere!: THREE.Group;
@@ -199,6 +294,13 @@ export class SkyEngine {
   private lookAtProgress: number = 0;
   private lookAtStartFov: number = 60;
   private lookAtFov: number | null = null;
+  private lookAtDuration: number = 1.0; // seconds
+  private onLookAtComplete: (() => void) | null = null;
+
+  // ── Star reveal ──
+  private reveal: RevealState | null = null;
+  private revealLineMaterial: LineMaterial | null = null;
+  private fovTween: { from: number; to: number; start: number; duration: number } | null = null;
 
   // ── Star picking ──
   private raycaster: THREE.Raycaster = new THREE.Raycaster();
@@ -224,6 +326,7 @@ export class SkyEngine {
   private observationTime: Date;
   private catalog: StarCatalogData | null = null;
   private disposed: boolean = false;
+  private isMobile: boolean = false;
 
   // ── Options ──
   private showAtmosphere: boolean;
@@ -259,6 +362,8 @@ export class SkyEngine {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
     const isMobile = !options.forceHighQuality && (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent));
+    // Real device class (independent of forceHighQuality) — used for texture sizes & bloom resolution
+    this.isMobile = window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
     const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio, 2);
 
     // ── Renderer ──
@@ -312,6 +417,7 @@ export class SkyEngine {
     this.buildMeteorSystem();
     this.buildLabelOverlay();
     this.buildPostProcessing(w, h, dpr, options);
+    this.loadGalaxyTextures();
 
     // ── Point camera at moon on first load ──
     if (this.moonData) {
@@ -384,41 +490,7 @@ export class SkyEngine {
     const geometry = new THREE.SphereGeometry(490, 64, 32);
     geometry.scale(-1, 1, 1); // Render inside
 
-    // Try loading the real NASA Tycho panoramic texture
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      '/media/milkyway-panorama.jpg',
-      (texture) => {
-        // Texture loaded — use photographic Milky Way
-        this.milkyWayTexture = texture;
-        texture.colorSpace = THREE.SRGBColorSpace;
-        
-        const material = new THREE.ShaderMaterial({
-          vertexShader: milkyWayVertexShader,
-          fragmentShader: milkyWayFragmentShader,
-          uniforms: {
-            uTexture: { value: texture },
-            uBrightness: { value: 0.6 },
-            uContrast: { value: 1.8 },
-          },
-          side: THREE.FrontSide,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        });
-
-        if (this.milkyWayMesh) {
-          // Replace the procedural material with the texture one
-          (this.milkyWayMesh.material as THREE.Material).dispose();
-          this.milkyWayMesh.material = material;
-        }
-      },
-      undefined,
-      () => {
-        // Texture load failed — keep procedural fallback (already set)
-      }
-    );
-
+    // Photographic texture is applied later by loadGalaxyTextures() (progressive 2K → HD).
     // Start with procedural shader (instant render, no load wait)
     const proceduralMaterial = new THREE.ShaderMaterial({
       vertexShader: milkyWayVertexShader,
@@ -507,22 +579,73 @@ export class SkyEngine {
 
     this.deepSpaceMesh = new THREE.Mesh(geometry, material);
     this.scene.add(this.deepSpaceMesh);
+  }
 
-    // Try loading galaxy panoramic texture
+  // ═══════════════════════════════════════════════════════════════
+  // GALAXY TEXTURES — progressive: light 2K preview, then HD swap
+  // ═══════════════════════════════════════════════════════════════
+
+  private loadGalaxyTextures(): void {
+    const maxTex = this.renderer.capabilities.maxTextureSize;
+    const hdUrl = !this.isMobile && maxTex >= 8192
+      ? '/media/milkyway-8k.webp'
+      : '/media/milkyway-4k.webp';
     const loader = new THREE.TextureLoader();
-    loader.load(
-      '/media/milkyway-panorama.jpg',
-      (texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.wrapT = THREE.ClampToEdgeWrapping;
-        const mat = this.deepSpaceMesh!.material as THREE.ShaderMaterial;
-        mat.uniforms.uGalaxyTex.value = texture;
-        mat.uniforms.uHasTexture.value = 1.0;
-      },
-      undefined,
-      () => { /* keep procedural fallback */ }
-    );
+    const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+
+    const load = (url: string, onDone?: () => void) => {
+      loader.load(
+        url,
+        (texture) => {
+          if (this.disposed) { texture.dispose(); return; }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.wrapS = THREE.RepeatWrapping;
+          texture.wrapT = THREE.ClampToEdgeWrapping;
+          texture.anisotropy = anisotropy;
+          this.applyGalaxyTexture(texture);
+          onDone?.();
+        },
+        undefined,
+        () => { onDone?.(); /* keep current texture / procedural fallback */ }
+      );
+    };
+
+    load('/media/milkyway-2k.webp', () => load(hdUrl));
+  }
+
+  private applyGalaxyTexture(texture: THREE.Texture): void {
+    const previous = this.milkyWayTexture;
+    this.milkyWayTexture = texture;
+
+    if (this.deepSpaceMesh) {
+      const mat = this.deepSpaceMesh.material as THREE.ShaderMaterial;
+      mat.uniforms.uGalaxyTex.value = texture;
+      mat.uniforms.uHasTexture.value = 1.0;
+    }
+
+    if (this.milkyWayMesh) {
+      const current = this.milkyWayMesh.material as THREE.ShaderMaterial;
+      if (current.uniforms.uTexture) {
+        current.uniforms.uTexture.value = texture;
+      } else {
+        current.dispose();
+        this.milkyWayMesh.material = new THREE.ShaderMaterial({
+          vertexShader: milkyWayVertexShader,
+          fragmentShader: milkyWayFragmentShader,
+          uniforms: {
+            uTexture: { value: texture },
+            uBrightness: { value: 0.6 },
+            uContrast: { value: 1.8 },
+          },
+          side: THREE.FrontSide,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+      }
+    }
+
+    if (previous && previous !== texture) previous.dispose();
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -560,7 +683,8 @@ export class SkyEngine {
   // ═══════════════════════════════════════════════════════════════
 
   private buildConstellationArt(): void {
-    this.constellationArtGroup = buildConstellationArtGroup(497);
+    const anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this.constellationArtGroup = buildConstellationArtGroup(497, anisotropy);
     this.constellationArtGroup.visible = this.showConstellationArt;
     this.celestialSphere.add(this.constellationArtGroup);
   }
@@ -1025,7 +1149,8 @@ export class SkyEngine {
 
         const lbl = document.createElement('div');
         lbl.textContent = name;
-        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 8}px;transform:translateX(-50%);color:rgba(200,215,255,${labelAlpha.toFixed(2)});font-size:${fontSize};font-weight:${fontWeight};letter-spacing:3px;text-transform:uppercase;white-space:nowrap;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-shadow:0 0 12px rgba(100,140,255,0.4),0 0 4px rgba(0,0,0,0.9);transition:opacity 0.3s;`;
+        const labelColor = isHighlighted ? '255,214,140' : '235,215,175';
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 8}px;transform:translateX(-50%);color:rgba(${labelColor},${labelAlpha.toFixed(2)});font-size:${fontSize};font-weight:${fontWeight};letter-spacing:4px;text-transform:uppercase;white-space:nowrap;font-family:'Cinzel','Playfair Display',Georgia,serif;text-shadow:0 0 14px rgba(255,190,90,${isHighlighted ? '0.55' : '0.3'}),0 0 4px rgba(0,0,0,0.9);transition:opacity 0.3s;`;
         this.labelOverlay!.appendChild(lbl);
       }
     } else if (this.showConstellations && this.fov > 15) {
@@ -1074,20 +1199,19 @@ export class SkyEngine {
     const renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(renderPass);
 
-    // Bloom pass — DISABLED on mobile (most expensive pass, saves ~40% GPU)
-    if (!isMobile) {
-      this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(w, h),
-        options.bloomStrength ?? 1.4,
-        options.bloomRadius ?? 0.65,
-        options.bloomThreshold ?? 0.2
-      );
-      this.composer.addPass(this.bloomPass);
-    }
+    // Bloom pass — on mobile it runs at half resolution (≈4× cheaper) so stars still glow
+    this.bloomScale = isMobile ? 0.5 : 1;
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(w * this.bloomScale, h * this.bloomScale),
+      (options.bloomStrength ?? 1.4) * (isMobile ? 0.85 : 1),
+      options.bloomRadius ?? 0.65,
+      options.bloomThreshold ?? 0.2
+    );
+    this.composer.addPass(this.bloomPass);
 
     // Tone mapping pass (ACES Filmic) — lightweight, keep on all devices
     this.toneMapPass = new ShaderPass(toneMappingShader);
-    this.toneMapPass.uniforms.exposure.value = isMobile ? 1.4 : 1.2; // Slightly brighter to compensate no bloom
+    this.toneMapPass.uniforms.exposure.value = 1.2;
     this.toneMapPass.uniforms.gamma.value = 2.2;
     this.composer.addPass(this.toneMapPass);
   }
@@ -1134,7 +1258,8 @@ export class SkyEngine {
 
     // ── Look-at animation (smooth camera pan to target star) ──
     if (this.lookAtTarget && this.lookAtStartPos) {
-      this.lookAtProgress = Math.min(1, this.lookAtProgress + 0.018);
+      // Time-based (frame-rate independent); clamp dt so a background tab doesn't jump
+      this.lookAtProgress = Math.min(1, this.lookAtProgress + Math.min(dt, 100) / 1000 / this.lookAtDuration);
       const t = this.lookAtProgress;
       // Ease-in-out cubic
       const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1167,14 +1292,37 @@ export class SkyEngine {
         this.lookAtFov = null;
         this.controls.enabled = true;
         this.controls.rotateSpeed = 0.05 + (this.fov / this.maxFov) * 0.4;
+        this.targetFov = this.fov;
+        const cb = this.onLookAtComplete;
+        this.onLookAtComplete = null;
+        cb?.();
       }
     }
+
+    // ── Scripted FOV tween (cinematic slow zoom after a reveal) ──
+    if (this.fovTween && !this.lookAtTarget) {
+      const t = Math.min(1, (now / 1000 - this.fovTween.start) / this.fovTween.duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      this.fov = this.fovTween.from + (this.fovTween.to - this.fovTween.from) * ease;
+      this.targetFov = this.fov;
+      this.camera.fov = this.fov;
+      this.camera.updateProjectionMatrix();
+      if (t >= 1) this.fovTween = null;
+    }
+
+    this.updateReveal(now / 1000, elapsed);
 
     // Update star uniforms
     const starMat = this.starPoints.material as THREE.ShaderMaterial;
     starMat.uniforms.uTime.value = elapsed;
     starMat.uniforms.uFov.value = this.fov;
     starMat.uniforms.uLimitMag.value = this.getLODMagnitude();
+    if (this.dustPoints) {
+      const dustMat = this.dustPoints.material as THREE.ShaderMaterial;
+      dustMat.uniforms.uTime.value = elapsed;
+      dustMat.uniforms.uFov.value = this.fov;
+      dustMat.uniforms.uLimitMag.value = this.getLODMagnitude();
+    }
 
     // Update deep space background
     if (this.deepSpaceMesh) {
@@ -1240,7 +1388,8 @@ export class SkyEngine {
       const invMatrix = new THREE.Matrix4().copy(this.celestialSphere.matrixWorld).invert();
       lookDir.transformDirection(invMatrix);
 
-      const LERP_SPEED = 4.0; // ~250ms smooth transition
+      const LERP_SPEED = 4.0; // ~250ms smooth transition (per second; dt is in ms)
+      const lerpT = Math.min(1, (dt / 1000) * LERP_SPEED);
 
       for (const child of this.constellationArtGroup.children) {
         const mesh = child as THREE.Mesh;
@@ -1260,21 +1409,21 @@ export class SkyEngine {
         // Compute target opacity
         let targetOpacity: number;
         if (this.highlightedConstellation === id) {
-          // Tapped constellation: bright highlight
-          targetOpacity = fovFactor * 0.55;
+          // Tapped / revealed constellation: luminous golden highlight
+          targetOpacity = Math.max(fovFactor, 0.35) * 0.8;
         } else if (this.highlightedConstellation !== null) {
           // Another constellation is highlighted: dim others
-          targetOpacity = fovFactor * gazeBoost * 0.06;
+          targetOpacity = fovFactor * gazeBoost * 0.05;
         } else {
           // No highlight: gaze-proximity based — subtle ambient + boost near center
-          const ambient = 0.04;  // very subtle always-on
-          const gazeMax = 0.28;  // boosted when looking at it
+          const ambient = 0.05;  // subtle always-on golden haze
+          const gazeMax = 0.3;   // boosted when looking at it
           targetOpacity = fovFactor * (ambient + gazeBoost * (gazeMax - ambient));
         }
 
         // Smooth lerp towards target
         const currentOpacity = this.artOpacities.get(id) ?? 0;
-        const newOpacity = currentOpacity + (targetOpacity - currentOpacity) * Math.min(1, dt * LERP_SPEED);
+        const newOpacity = currentOpacity + (targetOpacity - currentOpacity) * lerpT;
         this.artOpacities.set(id, newOpacity);
         mat.opacity = newOpacity;
       }
@@ -1590,6 +1739,7 @@ export class SkyEngine {
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
     // Exponential zoom — targetFov is lerped in animate() for cinematic feel
+    this.fovTween = null; // user takes over the zoom
     const zoomFactor = 1 + Math.sign(e.deltaY) * 0.08;
     this.targetFov = Math.max(this.minFov, Math.min(this.maxFov, this.targetFov * zoomFactor));
   };
@@ -1693,6 +1843,7 @@ export class SkyEngine {
   private onTouchStart = (e: TouchEvent): void => {
     if (e.touches.length === 2) {
       e.preventDefault();
+      this.fovTween = null;
       this.isTouchZooming = true;
       this.lastPinchDist = this.getTouchDist(e);
     }
@@ -1755,7 +1906,8 @@ export class SkyEngine {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.composer.setSize(w * dpr, h * dpr);
-    this.bloomPass.resolution.set(w, h);
+    this.bloomPass?.resolution.set(w * this.bloomScale, h * this.bloomScale);
+    this.revealLineMaterial?.resolution.set(w, h);
   };
 
   // ═══════════════════════════════════════════════════════════════
@@ -1863,6 +2015,7 @@ export class SkyEngine {
 
   /** Update bloom strength */
   setBloom(strength: number, radius?: number, threshold?: number): void {
+    if (!this.bloomPass) return;
     this.bloomPass.strength = strength;
     if (radius !== undefined) this.bloomPass.radius = radius;
     if (threshold !== undefined) this.bloomPass.threshold = threshold;
@@ -1878,17 +2031,246 @@ export class SkyEngine {
    * Smoothly animate camera to look at a specific RA/Dec.
    * Optionally zoom to a given FOV. Places a selection ring on arrival.
    */
-  animateToRaDec(raHours: number, decDeg: number, zoomFov?: number): void {
+  animateToRaDec(raHours: number, decDeg: number, zoomFov?: number, durationSec: number = 1.0): void {
     const [x, y, z] = raDecToCartesian(raHours, decDeg, 500);
     this.lookAtTarget = new THREE.Vector3(x, y, z); // Local coords in celestial sphere
     this.lookAtProgress = 0;
     this.lookAtStartPos = this.camera.position.clone();
     this.lookAtStartFov = this.fov;
     this.lookAtFov = zoomFov ?? null;
+    this.lookAtDuration = Math.max(0.2, durationSec);
+    this.onLookAtComplete = null;
+    this.fovTween = null;
 
     // Disable controls during animation to prevent interference
     this.controls.enabled = false;
     this.controls.autoRotate = false;
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // STAR REVEAL — "votre étoile" cinematic moment
+  // ═══════════════════════════════════════════════════════════════
+
+  /**
+   * Cinematic reveal of a star: fly to it, draw its constellation in gold
+   * segment by segment, burst of golden particles, breathing halo, then a
+   * slow zoom-in. `onComplete` fires when the drawing is finished.
+   */
+  revealStar(opts: RevealOptions): void {
+    this.clearReveal();
+
+    const [x, y, z] = raDecToCartesian(opts.ra, opts.dec, 500);
+    const target = new THREE.Vector3(x, y, z);
+
+    // Golden stick figure of the constellation (if we have line data for it)
+    const abbr = opts.constellation ?? null;
+    const def = abbr ? CONSTELLATIONS.find(c => c.abbr.toLowerCase() === abbr.toLowerCase()) : undefined;
+    const segments: [THREE.Vector3, THREE.Vector3][] = (def?.lines ?? []).map(([ra1, d1, ra2, d2]) => {
+      const a = raDecToCartesian(ra1, d1, 497);
+      const b = raDecToCartesian(ra2, d2, 497);
+      return [new THREE.Vector3(a[0], a[1], a[2]), new THREE.Vector3(b[0], b[1], b[2])];
+    });
+
+    // Light up the matching mythological figure, dim the others
+    if (abbr && this.constellationArtGroup?.children.some(c => c.userData.constellationId === def?.abbr)) {
+      this.highlightedConstellation = def!.abbr;
+    }
+
+    this.reveal = {
+      target,
+      segments,
+      drawStart: -1,
+      drawDuration: Math.min(3.5, Math.max(1.4, segments.length * 0.32)),
+      lines: null,
+      burst: null,
+      halo: null,
+      completed: false,
+      cinematic: opts.fly ?? true,
+      onComplete: opts.onComplete,
+    };
+
+    const fly = opts.fly ?? true;
+    if (fly) {
+      // Wide enough to see the whole constellation being drawn
+      this.animateToRaDec(opts.ra, opts.dec, 32, 2.6);
+      this.onLookAtComplete = () => this.startRevealDraw();
+    } else {
+      this.startRevealDraw();
+    }
+  }
+
+  private startRevealDraw(): void {
+    const r = this.reveal;
+    if (!r || this.disposed) return;
+    const now = performance.now() / 1000;
+    r.drawStart = now;
+
+    // Soft cinematic focus without killing the gold
+    this.targetExposure = 0.95;
+
+    const pixelRatio = Math.min(window.devicePixelRatio, 2);
+
+    // ── Golden constellation lines (thick, anti-aliased, HDR → bloom) ──
+    if (r.segments.length > 0) {
+      this.revealLineMaterial = new LineMaterial({
+        color: REVEAL_GOLD.getHex(),
+        linewidth: this.isMobile ? 1.4 : 1.6,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+      });
+      // LineMaterial clamps getHex() to 0..1 — push the HDR gold directly
+      this.revealLineMaterial.color.copy(REVEAL_GOLD);
+      this.revealLineMaterial.resolution.set(this.container.clientWidth, this.container.clientHeight);
+      const geo = new LineSegmentsGeometry();
+      geo.setPositions([0, 0, 0, 0, 0, 0]);
+      r.lines = new LineSegments2(geo, this.revealLineMaterial);
+      r.lines.frustumCulled = false;
+      r.lines.renderOrder = 50;
+      r.lines.visible = false;
+      this.celestialSphere.add(r.lines);
+    }
+
+    // ── Particle burst: golden sparks spreading along the sky ──
+    const COUNT = this.isMobile ? 140 : 260;
+    const dirs = new Float32Array(COUNT * 3);
+    const speeds = new Float32Array(COUNT);
+    const sizes = new Float32Array(COUNT);
+    const normal = r.target.clone().normalize();
+    const tmp = new THREE.Vector3();
+    for (let i = 0; i < COUNT; i++) {
+      tmp.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+      tmp.addScaledVector(normal, -tmp.dot(normal)).normalize(); // tangent to the sphere
+      dirs.set([tmp.x, tmp.y, tmp.z], i * 3);
+      speeds[i] = 0.25 + Math.pow(Math.random(), 0.6) * 0.75;
+      sizes[i] = 2 + Math.random() * (Math.random() < 0.15 ? 9 : 4);
+    }
+    const burstGeo = new THREE.BufferGeometry();
+    burstGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3));
+    burstGeo.setAttribute('aDir', new THREE.BufferAttribute(dirs, 3));
+    burstGeo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    burstGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    const burstMat = new THREE.ShaderMaterial({
+      vertexShader: burstVertexShader,
+      fragmentShader: burstFragmentShader,
+      uniforms: {
+        uCenter: { value: r.target.clone().multiplyScalar(0.99) },
+        uProgress: { value: 0 },
+        uRadius: { value: 38 },
+        uPixelRatio: { value: pixelRatio },
+        uColor: { value: REVEAL_GOLD.clone() },
+      },
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+    });
+    r.burst = new THREE.Points(burstGeo, burstMat);
+    r.burst.frustumCulled = false;
+    r.burst.renderOrder = 60;
+    this.celestialSphere.add(r.burst);
+
+    // ── Breathing golden halo around the star ──
+    const haloGeo = new THREE.BufferGeometry();
+    haloGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(r.target.clone().multiplyScalar(0.99).toArray()), 3));
+    const haloMat = new THREE.ShaderMaterial({
+      vertexShader: haloVertexShader,
+      fragmentShader: haloFragmentShader,
+      uniforms: {
+        uSize: { value: this.isMobile ? 64 : 84 },
+        uPixelRatio: { value: pixelRatio },
+        uTime: { value: 0 },
+        uColor: { value: new THREE.Color(1.1, 0.82, 0.45) },
+        uOpacity: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+    });
+    r.halo = new THREE.Points(haloGeo, haloMat);
+    r.halo.frustumCulled = false;
+    r.halo.renderOrder = 55;
+    this.celestialSphere.add(r.halo);
+  }
+
+  private updateReveal(nowSec: number, elapsed: number): void {
+    const r = this.reveal;
+    if (!r || r.drawStart < 0) return;
+    const t = nowSec - r.drawStart;
+
+    // Lines: draw segment by segment, the current one growing from its start star
+    if (r.lines && !r.completed) {
+      const p = Math.min(1, t / r.drawDuration) * r.segments.length;
+      const full = Math.floor(p);
+      const frac = p - full;
+      const arr: number[] = [];
+      for (let i = 0; i < Math.min(full, r.segments.length); i++) {
+        const [a, b] = r.segments[i];
+        arr.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+      if (full < r.segments.length && frac > 0) {
+        const [a, b] = r.segments[full];
+        const m = a.clone().lerp(b, frac);
+        arr.push(a.x, a.y, a.z, m.x, m.y, m.z);
+      }
+      if (arr.length > 0) {
+        (r.lines.geometry as LineSegmentsGeometry).setPositions(arr);
+        r.lines.visible = true;
+      }
+    }
+    if (this.revealLineMaterial && r.completed) {
+      // Gentle shimmer once drawn
+      this.revealLineMaterial.opacity = 0.7 + 0.12 * Math.sin(elapsed * 1.3);
+    }
+
+    // Burst
+    if (r.burst) {
+      const mat = r.burst.material as THREE.ShaderMaterial;
+      const bp = t / 2.4;
+      mat.uniforms.uProgress.value = bp;
+      if (bp >= 1) {
+        this.celestialSphere.remove(r.burst);
+        r.burst.geometry.dispose();
+        mat.dispose();
+        r.burst = null;
+      }
+    }
+
+    // Halo: fade in, then breathe
+    if (r.halo) {
+      const mat = r.halo.material as THREE.ShaderMaterial;
+      mat.uniforms.uTime.value = elapsed;
+      mat.uniforms.uOpacity.value = Math.min(1, t / 0.8);
+    }
+
+    if (!r.completed && t >= r.drawDuration) {
+      r.completed = true;
+      // Slow, cinematic final approach toward the star
+      if (r.cinematic) {
+        this.fovTween = { from: this.fov, to: Math.max(this.minFov, 24), start: nowSec, duration: 3.5 };
+      }
+      r.onComplete?.();
+    }
+  }
+
+  /** Remove the reveal effects (lines, burst, halo) */
+  clearReveal(): void {
+    const r = this.reveal;
+    if (!r) return;
+    for (const obj of [r.lines, r.burst, r.halo]) {
+      if (!obj) continue;
+      this.celestialSphere.remove(obj);
+      obj.geometry.dispose();
+      (obj.material as THREE.Material).dispose();
+    }
+    if (this.onLookAtComplete) this.onLookAtComplete = null;
+    this.revealLineMaterial = null;
+    this.fovTween = null;
+    this.highlightedConstellation = null;
+    this.reveal = null;
   }
 
   /** Get star count */
@@ -1908,6 +2290,13 @@ export class SkyEngine {
 
   /** Load stars from the API (replaces procedural catalog) */
   loadAPIStars(stars: StarPickData[]): void {
+    // Keep the faint procedural stars (fainter than the real catalog) as a
+    // non-pickable background "star dust" layer, so the sky stays deep and rich.
+    if (this.starPoints && !this.dustPoints && this.starMetadata.length === 0) {
+      this.dustPoints = this.buildDustLayer(this.starPoints.geometry, 6.3);
+      if (this.dustPoints) this.celestialSphere.add(this.dustPoints);
+    }
+
     // Remove old star points
     if (this.starPoints) {
       this.celestialSphere.remove(this.starPoints);
@@ -1971,6 +2360,56 @@ export class SkyEngine {
     }
   }
 
+  /** Extract stars fainter than `minMag` from a star geometry into a background layer */
+  private buildDustLayer(source: THREE.BufferGeometry, minMag: number): THREE.Points | null {
+    const pos = source.getAttribute('position');
+    const col = source.getAttribute('color');
+    const size = source.getAttribute('aSize');
+    const mag = source.getAttribute('aMagnitude');
+    if (!pos || !col || !size || !mag) return null;
+
+    const keep: number[] = [];
+    for (let i = 0; i < mag.count; i++) if (mag.getX(i) > minMag) keep.push(i);
+    if (keep.length === 0) return null;
+
+    const n = keep.length;
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    const sizes = new Float32Array(n);
+    const magnitudes = new Float32Array(n);
+    keep.forEach((src, i) => {
+      positions.set([pos.getX(src), pos.getY(src), pos.getZ(src)], i * 3);
+      colors.set([col.getX(src), col.getY(src), col.getZ(src)], i * 3);
+      sizes[i] = size.getX(src);
+      magnitudes[i] = mag.getX(src);
+    });
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geometry.setAttribute('aMagnitude', new THREE.BufferAttribute(magnitudes, 1));
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: starVertexShader,
+      fragmentShader: starFragmentShader,
+      uniforms: {
+        uFov: { value: this.fov },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+        uTime: { value: 0 },
+        uLimitMag: { value: this.limitingMagnitude },
+      },
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const points = new THREE.Points(geometry, material);
+    points.renderOrder = -2; // behind the real stars
+    return points;
+  }
+
   /** Set the selected star by index */
   setSelectedIndex(index: number): void {
     this.selectedStarIndex = index;
@@ -1990,6 +2429,7 @@ export class SkyEngine {
 
   /** Clear star selection and restore scene brightness */
   clearSelection(): void {
+    this.clearReveal();
     this.selectedStarIndex = -1;
     if (this.selectionRing) {
       this.celestialSphere.remove(this.selectionRing);
@@ -2091,6 +2531,7 @@ export class SkyEngine {
 
   /** Clean up everything */
   dispose(): void {
+    this.clearReveal();
     this.disposed = true;
     cancelAnimationFrame(this.animationId);
 
