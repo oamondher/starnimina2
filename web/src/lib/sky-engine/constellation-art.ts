@@ -111,51 +111,8 @@ const ART_SCALE = 0.55;
  * Creates a subdivided quad for smooth curvature on large constellations.
  * The quad is scaled down around its center to avoid overlapping.
  */
-/** Cool starlight silver for the figure strokes (like light drawn on the sky) */
-const ART_STROKE = new THREE.Color(0.78, 0.87, 1.0);
-
-/**
- * Turns the filled illustrations into fine luminous line art:
- * a Sobel edge filter on luminance keeps the strokes/contours, while the
- * flat fills are almost removed — no more sepia "sticker" look.
- */
-const artVertexShader = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const artFragmentShader = /* glsl */ `
-  uniform sampler2D uMap;
-  uniform vec2 uTexel;
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying vec2 vUv;
-
-  float lum(vec2 uv) {
-    vec4 c = texture2D(uMap, uv);
-    return dot(c.rgb, vec3(0.299, 0.587, 0.114)) * c.a;
-  }
-
-  void main() {
-    vec2 t = uTexel;
-    float tl = lum(vUv + vec2(-t.x,  t.y)), tc = lum(vUv + vec2(0.0,  t.y)), tr = lum(vUv + vec2(t.x,  t.y));
-    float ml = lum(vUv + vec2(-t.x, 0.0)),  mc = lum(vUv),                    mr = lum(vUv + vec2(t.x, 0.0));
-    float bl = lum(vUv + vec2(-t.x, -t.y)), bc = lum(vUv + vec2(0.0, -t.y)), br = lum(vUv + vec2(t.x, -t.y));
-    float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
-    float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
-    float edge = smoothstep(0.06, 0.45, length(vec2(gx, gy)));
-
-    // Bright strokes in the art stay, flat fills fade to a whisper
-    float stroke = smoothstep(0.55, 0.9, mc);
-    float fill = mc * 0.06;
-    float a = clamp(edge * 0.9 + stroke * 0.5 + fill, 0.0, 1.0) * uOpacity;
-
-    gl_FragColor = vec4(uColor * a, a);
-  }
-`;
+/** Champagne-gold tint for the mythological figures (luxury black & gold palette) */
+const ART_STROKE = new THREE.Color(1.0, 0.8, 0.48);
 
 function buildArtMesh(
   entry: ConstellationArtEntry,
@@ -223,19 +180,14 @@ function buildArtMesh(
   texture.generateMipmaps = true;
   texture.anisotropy = anisotropy; // crisper lines at grazing angles near the horizon
 
-  const material = new THREE.ShaderMaterial({
-    vertexShader: artVertexShader,
-    fragmentShader: artFragmentShader,
-    uniforms: {
-      uMap: { value: texture },
-      uTexel: { value: new THREE.Vector2(1 / entry.size[0], 1 / entry.size[1]) },
-      uColor: { value: ART_STROKE.clone() },
-      uOpacity: { value: 0 },
-    },
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    color: ART_STROKE.clone(),
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
+    opacity: 0,
   });
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -296,14 +248,12 @@ export function updateConstellationArtOpacity(group: THREE.Group, fov: number): 
 
 /** Set the stroke opacity of one constellation art mesh */
 export function setArtOpacity(mesh: THREE.Mesh, opacity: number): void {
-  const mat = mesh.material as THREE.ShaderMaterial;
-  if (mat.uniforms?.uOpacity) mat.uniforms.uOpacity.value = opacity;
+  (mesh.material as THREE.MeshBasicMaterial).opacity = opacity;
 }
 
 /** Tint a constellation art mesh (e.g. warm light for the revealed one) */
 export function setArtColor(mesh: THREE.Mesh, color: THREE.Color): void {
-  const mat = mesh.material as THREE.ShaderMaterial;
-  if (mat.uniforms?.uColor) (mat.uniforms.uColor.value as THREE.Color).copy(color);
+  (mesh.material as THREE.MeshBasicMaterial).color.copy(color);
 }
 
 export { ART_STROKE };

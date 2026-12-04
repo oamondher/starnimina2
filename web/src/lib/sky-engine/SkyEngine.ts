@@ -1530,13 +1530,14 @@ export class SkyEngine {
         let targetOpacity: number;
         const isHighlighted = this.highlightedConstellation === id;
         if (isHighlighted) {
-          targetOpacity = Math.max(fovFactor, 0.3) * 0.18;
+          targetOpacity = Math.max(fovFactor, 0.4) * 0.95;
         } else if (this.highlightedConstellation !== null) {
-          targetOpacity = fovFactor * gazeBoost * 0.015;
+          targetOpacity = fovFactor * gazeBoost * 0.07;
         } else {
-          const ambient = 0.01;
-          const gazeMax = 0.10;
-          targetOpacity = fovFactor * (ambient + gazeBoost * (gazeMax - ambient));
+          const ambient = 0.07;
+          const gazeMax = 0.45;
+          const breath = 1 + 0.12 * Math.sin(elapsed * 0.6 + (mesh.id % 17));
+          targetOpacity = fovFactor * (ambient + gazeBoost * (gazeMax - ambient)) * breath;
         }
 
         // Smooth lerp towards target
