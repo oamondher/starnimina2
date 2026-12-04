@@ -69,8 +69,8 @@ import {
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
 import { buildConstellationArtGroup, setArtOpacity, setArtColor, ART_STROKE } from './constellation-art';
 
-/** Warm starlight used for the highlighted / revealed figure */
-const ART_HIGHLIGHT = new THREE.Color(1.0, 0.9, 0.74);
+/** Brilliant cold white for the revealed/highlighted constellation figure */
+const ART_HIGHLIGHT = new THREE.Color(1.0, 1.0, 1.0);
 import { DSO_CATALOG, dsoColor, type DSOEntry } from './dso';
 
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
@@ -1530,14 +1530,15 @@ export class SkyEngine {
         let targetOpacity: number;
         const isHighlighted = this.highlightedConstellation === id;
         if (isHighlighted) {
-          targetOpacity = Math.max(fovFactor, 0.4) * 0.95;
+          // Tapped: figure materialises clearly, stars still visible through it
+          targetOpacity = Math.max(fovFactor, 0.3) * 0.38;
         } else if (this.highlightedConstellation !== null) {
-          targetOpacity = fovFactor * gazeBoost * 0.07;
+          // Others are invisible while one constellation is selected
+          targetOpacity = 0;
         } else {
-          const ambient = 0.07;
-          const gazeMax = 0.45;
-          const breath = 1 + 0.12 * Math.sin(elapsed * 0.6 + (mesh.id % 17));
-          targetOpacity = fovFactor * (ambient + gazeBoost * (gazeMax - ambient)) * breath;
+          // At rest: invisible; ghost-appears when you look directly at a constellation
+          const gazeMax = 0.12;
+          targetOpacity = fovFactor * gazeBoost * gazeMax;
         }
 
         // Smooth lerp towards target

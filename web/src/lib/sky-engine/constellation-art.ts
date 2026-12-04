@@ -111,8 +111,39 @@ const ART_SCALE = 0.55;
  * Creates a subdivided quad for smooth curvature on large constellations.
  * The quad is scaled down around its center to avoid overlapping.
  */
-/** Champagne-gold tint for the mythological figures (luxury black & gold palette) */
-const ART_STROKE = new THREE.Color(1.0, 0.8, 0.48);
+/** Cold starlight palette: deep-blue shadows → near-white highlights */
+const ART_COLD_SHADOW = new THREE.Color(0.06, 0.12, 0.28);
+const ART_COLD_HIGHLIGHT = new THREE.Color(0.80, 0.91, 1.0);
+/** Exposed for SkyEngine to use as the "stroke" reference — keep as cold highlight */
+const ART_STROKE = ART_COLD_HIGHLIGHT;
+
+const artVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const artFragmentShader = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+  uniform vec3 uShadow;
+  uniform vec3 uHighlight;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+    // Luminance of the original warm texture
+    float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+    // Remap: dark areas → deep cold blue; bright areas → cold white
+    vec3 col = mix(uShadow, uHighlight, lum);
+    // Alpha: texture alpha × luminance weight × master opacity
+    float a = tex.a * pow(lum, 0.55) * uOpacity;
+    // Not premultiplied — additive blending (SRC_ALPHA, ONE) multiplies by alpha itself
+    gl_FragColor = vec4(col, a);
+  }
+`;
 
 function buildArtMesh(
   entry: ConstellationArtEntry,
@@ -180,14 +211,19 @@ function buildArtMesh(
   texture.generateMipmaps = true;
   texture.anisotropy = anisotropy; // crisper lines at grazing angles near the horizon
 
-  const material = new THREE.MeshBasicMaterial({
-    map: texture,
-    color: ART_STROKE.clone(),
+  const material = new THREE.ShaderMaterial({
+    vertexShader: artVertexShader,
+    fragmentShader: artFragmentShader,
+    uniforms: {
+      uMap: { value: texture },
+      uOpacity: { value: 0 },
+      uShadow: { value: ART_COLD_SHADOW.clone() },
+      uHighlight: { value: ART_COLD_HIGHLIGHT.clone() },
+    },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
-    opacity: 0,
   });
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -246,14 +282,16 @@ export function updateConstellationArtOpacity(group: THREE.Group, fov: number): 
   }
 }
 
-/** Set the stroke opacity of one constellation art mesh */
+/** Set the opacity of one constellation art mesh */
 export function setArtOpacity(mesh: THREE.Mesh, opacity: number): void {
-  (mesh.material as THREE.MeshBasicMaterial).opacity = opacity;
+  const mat = mesh.material as THREE.ShaderMaterial;
+  if (mat.uniforms?.uOpacity) mat.uniforms.uOpacity.value = opacity;
 }
 
-/** Tint a constellation art mesh (e.g. warm light for the revealed one) */
+/** Shift the highlight colour for the revealed constellation (e.g. brighter cold white) */
 export function setArtColor(mesh: THREE.Mesh, color: THREE.Color): void {
-  (mesh.material as THREE.MeshBasicMaterial).color.copy(color);
+  const mat = mesh.material as THREE.ShaderMaterial;
+  if (mat.uniforms?.uHighlight) (mat.uniforms.uHighlight.value as THREE.Color).copy(color);
 }
 
 export { ART_STROKE };

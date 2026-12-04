@@ -30,14 +30,14 @@ export const starVertexShader = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     
-    // Magnitude-based size with FOV zoom
+    // Magnitude-based size with FOV zoom — capped so stars stay points when zoomed in
     float baseFov = 60.0;
-    float zoomFactor = baseFov / max(uFov, 1.0);
-    
+    float zoomFactor = min(baseFov / max(uFov, 1.0), 2.8);
+
     // Logarithmic flux → visual size
     float flux = pow(10.0, -0.4 * (aMagnitude + 1.5));
-    float rawSize = sqrt(flux) * 48.0 * zoomFactor;
-    float size = max(1.5, min(rawSize, 22.0 * zoomFactor));
+    float rawSize = sqrt(flux) * 40.0 * zoomFactor;
+    float size = max(1.5, min(rawSize, 16.0));  // hard cap: stars never exceed 16px
     
     // Scintillation (twinkling) — multi-octave for organic feel
     float twinkleStrength = smoothstep(0.0, 4.5, aMagnitude) * 0.35;
