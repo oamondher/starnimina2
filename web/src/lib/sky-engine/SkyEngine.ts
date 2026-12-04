@@ -35,9 +35,16 @@ import {
   spectToBV,
   planetPositions,
   moonPosition,
+  lst,
+  equatorialToHorizonMatrix,
+  horizonVector,
+  vectorToAltAz,
+  PLANET_PHYSICAL,
   type PlanetData,
   type MoonData,
 } from './astro';
+import { SolarSystemLayer, PLANET_SPHERE_R, MOON_SPHERE_R } from './bodies';
+import { METEOR_SHOWERS, showerStatus, moonPhaseName } from './ephemeris';
 import {
   starVertexShader,
   starFragmentShader,
@@ -60,6 +67,8 @@ import {
   dsoFragmentShader,
   horizonVertexShader,
   horizonFragmentShader,
+  landscapeVertexShader,
+  landscapeFragmentShader,
   dustVertexShader,
   dustFragmentShader,
   nebulaVertexShader,
@@ -342,11 +351,36 @@ export class SkyEngine {
   private showAtmosphere: boolean;
   private showMilkyWay: boolean;
 
+  // ── Immersive observer mode (opt-in, /sky-view) ──
+  private immersive: boolean = false;
+  private solar: SolarSystemLayer | null = null;
+  private onBodyClickCb: ((name: string) => void) | null = null;
+  /** Narrowest field allowed on empty sky (deeper only when a body is centred) */
+  private baseMinFov: number = 0.5;
+  private baseBloomStrength: number = 1.8;
+  private celestialMatrix = new THREE.Matrix4();
+  private intro: {
+    start: number; dur: number;
+    from: { alt: number; az: number }; to: { alt: number; az: number };
+    fovFrom: number; fovTo: number;
+  } | null = null;
+  private introPending: boolean = false;
+  private focus: {
+    name: string; start: number; dur: number;
+    from: { alt: number; az: number };
+    fovFrom: number; fovTo: number; arrived: boolean;
+    onArrive?: () => void;
+  } | null = null;
+  private pointerDownAt: THREE.Vector2 | null = null;
+
   constructor(options: SkyEngineOptions) {
     this.container = options.container;
+    this.immersive = options.immersive ?? false;
+    this.onBodyClickCb = options.onBodyClick ?? null;
     this.fov = options.fov ?? 60;
     this.targetFov = this.fov;
-    this.minFov = options.minFov ?? 1;        // Deep zoom down to 1°
+    // Immersive: absolute floor ~14″ so Jupiter/Saturn can fill the screen; see effectiveMinFov()
+    this.minFov = options.minFov ?? (this.immersive ? 0.004 : 1);        // Deep zoom down to 1°
     this.maxFov = options.maxFov ?? 120;
     // Mobile: reduce star count significantly for GPU savings
     const isMobileInit = !options.forceHighQuality && typeof window !== 'undefined' && (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent));
@@ -364,6 +398,13 @@ export class SkyEngine {
     this.onStarClickCb = options.onStarClick ?? null;
     this.onPlanetClickCb = options.onPlanetClick ?? null;
     this.raycaster.params.Points = { threshold: 15 };
+
+    if (this.immersive) {
+      // The sky follows the real clock; the horizon is part of the scene
+      this.showHorizon = true;
+      this.realTimeMode = true;
+      this.timeSpeed = 1;
+    }
 
     this.init(options);
   }
@@ -393,7 +434,9 @@ export class SkyEngine {
     this.scene.background = new THREE.Color(0x000000);
 
     // ── Camera (inside the celestial sphere looking out) ──
-    this.camera = new THREE.PerspectiveCamera(this.fov, w / h, 0.1, 2000);
+    // Immersive: near plane at 50 — everything lives at r ≥ 480, and true-scale
+    // planets (Saturn ≈ 0.04 units at r = 497) need the depth precision.
+    this.camera = new THREE.PerspectiveCamera(this.fov, w / h, this.immersive ? 50 : 0.1, 2000);
     this.camera.position.set(0, 0, 0.01);
 
     // ── Orbit Controls ──
@@ -404,8 +447,14 @@ export class SkyEngine {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
     this.controls.target.set(0, 0, 0);
-    this.controls.autoRotate = true;
+    this.controls.autoRotate = !this.immersive;
     this.controls.autoRotateSpeed = 0.15; // Very slow rotation
+    if (this.immersive) {
+      // Observer on the ground: look from 25° below the horizon up to the zenith
+      this.controls.minPolarAngle = THREE.MathUtils.degToRad(65);
+      this.controls.maxPolarAngle = Math.PI - 0.001;
+      this.controls.dampingFactor = 0.08;
+    }
 
     // ── Celestial sphere group (rotates with sidereal time) ──
     this.celestialSphere = new THREE.Group();
@@ -421,18 +470,44 @@ export class SkyEngine {
     this.buildCosmicDust();
     this.buildNebulae();
     this.buildDSOs();
-    this.buildHorizon();
+    if (this.immersive) this.buildLandscape();
+    else this.buildHorizon();
 
     this.buildGrid();
+    if (this.immersive) {
+      // Deep-space panorama is an equatorial map → it must turn with the sky
+      if (this.deepSpaceMesh) {
+        this.scene.remove(this.deepSpaceMesh);
+        this.celestialSphere.add(this.deepSpaceMesh);
+      }
+      this.solar = new SolarSystemLayer(Math.min(window.devicePixelRatio, 2));
+      this.solar.setVisible(this.showPlanets);
+      this.celestialSphere.add(this.solar.group);
+    }
     this.buildPlanets();
     this.buildMoonDisc();
     this.buildMeteorSystem();
     this.buildLabelOverlay();
     this.buildPostProcessing(w, h, dpr, options);
+    this.baseBloomStrength = this.bloomPass?.strength ?? 1.8;
     this.loadGalaxyTextures();
 
-    // ── Point camera at moon on first load ──
-    if (this.moonData) {
+    if (this.immersive) {
+      // Hold a dark, wide, high pose until startIntro() (called once stars are loaded)
+      this.updateCelestialOrientation();
+      this.setViewAltAz(70, 150);
+      this.fov = this.targetFov = 100;
+      this.camera.fov = this.fov;
+      this.camera.updateProjectionMatrix();
+      this.sceneExposure = 0;
+      this.targetExposure = 0;
+      if (this.toneMapPass) this.toneMapPass.uniforms.exposure.value = 0;
+      this.introPending = true;
+      this.renderer.domElement.addEventListener('pointerdown', this.onImmersivePointerDown);
+      this.renderer.domElement.addEventListener('pointermove', this.onImmersivePointerMove);
+      this.renderer.domElement.addEventListener('pointerup', this.onImmersivePointerUp);
+    } else if (this.moonData) {
+      // ── Point camera at moon on first load ──
       const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, 495);
       // Position camera opposite to moon direction so it faces the moon
       const moonDir = new THREE.Vector3(mx, my, mz).normalize();
@@ -943,7 +1018,243 @@ export class SkyEngine {
     this.scene.add(this.horizonMesh); // Scene not celestial sphere (horizon is fixed)
   }
 
+  /** Immersive: terrain silhouette + extinction haze + real-Sun twilight (scene frame) */
+  private buildLandscape(): void {
+    const geometry = new THREE.SphereGeometry(485, 128, 64);
+    geometry.scale(-1, 1, 1);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: landscapeVertexShader,
+      fragmentShader: landscapeFragmentShader,
+      uniforms: {
+        uSunDir: { value: new THREE.Vector3(0, -1, 0) },
+        uSunAlt: { value: -30 },
+        uOpacity: { value: 1 },
+      },
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      side: THREE.FrontSide,
+    });
+    this.horizonMesh = new THREE.Mesh(geometry, material);
+    this.horizonMesh.renderOrder = 90; // over stars, planets and the Moon (occludes what is below the ground)
+    this.horizonMesh.frustumCulled = false;
+    this.horizonMesh.visible = this.showHorizon;
+    this.scene.add(this.horizonMesh);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // IMMERSIVE — real orientation, view helpers, intro, focus
+  // ═══════════════════════════════════════════════════════════════
+
+  /** Orient the celestial sphere for the observer's latitude + local sidereal time */
+  private updateCelestialOrientation(): void {
+    const m = equatorialToHorizonMatrix(this.location.lat, lst(this.observationTime, this.location.lon));
+    this.celestialMatrix.set(
+      m[0], m[1], m[2], 0,
+      m[3], m[4], m[5], 0,
+      m[6], m[7], m[8], 0,
+      0, 0, 0, 1,
+    );
+    this.celestialSphere.quaternion.setFromRotationMatrix(this.celestialMatrix);
+    this.celestialSphere.updateMatrixWorld(true);
+  }
+
+  /** Point the camera at an altitude/azimuth (degrees, az from N through E) */
+  private setViewAltAz(alt: number, az: number): void {
+    const [x, y, z] = horizonVector(alt, az);
+    this.camera.position.set(-x, -y, -z).multiplyScalar(0.01);
+    this.camera.lookAt(0, 0, 0);
+  }
+
+  private viewAltAz(): { alt: number; az: number } {
+    const d = new THREE.Vector3();
+    this.camera.getWorldDirection(d);
+    return vectorToAltAz(d.x, d.y, d.z);
+  }
+
+  /** World (horizontal) direction of an equatorial unit vector */
+  private eqToWorld(v: THREE.Vector3, out = new THREE.Vector3()): THREE.Vector3 {
+    return out.copy(v).applyQuaternion(this.celestialSphere.quaternion);
+  }
+
+  private static lerpAltAz(a: { alt: number; az: number }, b: { alt: number; az: number }, t: number) {
+    let dAz = ((b.az - a.az + 540) % 360) - 180;
+    if (Math.abs(dAz) > 179.9) dAz = 179.9;
+    return { alt: a.alt + (b.alt - a.alt) * t, az: (a.az + dAz * t + 360) % 360 };
+  }
+
+  private static logLerp(a: number, b: number, t: number): number {
+    return Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * t);
+  }
+
+  /** Narrowest FOV allowed right now: deep zoom only when a Solar-System body is centred */
+  private effectiveMinFov(): number {
+    if (!this.immersive) return this.minFov;
+    let floor = this.baseMinFov;
+    const look = new THREE.Vector3();
+    this.camera.getWorldDirection(look);
+    const lookEq = look.applyQuaternion(this.celestialSphere.quaternion.clone().invert());
+    const hit = this.solar?.pick(lookEq, THREE.MathUtils.degToRad(Math.max(this.fov * 0.35, 0.02)), this.showMoon);
+    if (hit) {
+      const diamDeg = THREE.MathUtils.radToDeg(hit.angR * 2) * (hit.name === 'Saturn' ? 2.3 : 1);
+      const fill = hit.name === 'Moon' ? 1.6 : 0.55; // Moon may overflow the screen (crater detail)
+      floor = Math.min(floor, Math.max(this.minFov, diamDeg / fill));
+    }
+    return floor;
+  }
+
+  private bodyAltAz(name: string): { alt: number; az: number } | null {
+    const b = this.solar?.getBody(name);
+    if (!b) return null;
+    const w = this.eqToWorld(b.dir);
+    return vectorToAltAz(w.x, w.y, w.z);
+  }
+
+  /** Cinematic opening: exposure fade-in, wide → natural FOV, tilt down toward the brightest body */
+  startIntro(): void {
+    if (!this.immersive || this.disposed) return;
+    this.introPending = false;
+    if (this.lookAtTarget || this.reveal || this.focus) {
+      this.targetExposure = 1.2;
+      return;
+    }
+    let to = { alt: 22, az: 180 };
+    let fovTo = 64;
+    const candidates = ['Moon', 'Venus', 'Jupiter', 'Mars', 'Saturn'];
+    for (const name of candidates) {
+      if (name === 'Moon' && !this.showMoon) continue;
+      const aa = this.bodyAltAz(name);
+      // Frame the body in the upper part of the view while keeping the landscape in shot
+      if (aa && aa.alt > 8) {
+        to = { alt: THREE.MathUtils.clamp(aa.alt - 20, 14, 30), az: aa.az };
+        if (aa.alt > 40) fovTo = 72;
+        break;
+      }
+    }
+    const from = { alt: 72, az: (to.az - 50 + 360) % 360 };
+    this.intro = { start: performance.now() / 1000, dur: 6.2, from, to, fovFrom: 100, fovTo };
+  }
+
+  /** Stop the intro immediately (user took control) */
+  private cancelIntro(): void {
+    this.introPending = false;
+    if (!this.intro) { if (this.immersive && this.targetExposure < 0.5 && !this.reveal) this.targetExposure = 1.2; return; }
+    this.intro = null;
+    this.targetFov = this.fov;
+    this.targetExposure = 1.2;
+  }
+
+  private updateIntro(nowSec: number): void {
+    const it = this.intro;
+    if (!it) return;
+    const t = Math.min(1, (nowSec - it.start) / it.dur);
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const aa = SkyEngine.lerpAltAz(it.from, it.to, ease);
+    this.setViewAltAz(aa.alt, aa.az);
+    this.fov = SkyEngine.logLerp(it.fovFrom, it.fovTo, 1 - Math.pow(1 - t, 2.4));
+    this.targetFov = this.fov;
+    this.camera.fov = this.fov;
+    this.camera.updateProjectionMatrix();
+    const te = Math.min(1, t / 0.55);
+    this.sceneExposure = 1.2 * (1 - Math.pow(1 - te, 2));
+    this.targetExposure = this.sceneExposure;
+    if (this.toneMapPass) this.toneMapPass.uniforms.exposure.value = this.sceneExposure;
+    if (t >= 1) {
+      this.intro = null;
+      this.targetExposure = 1.2;
+    }
+  }
+
+  /**
+   * Fly to a Solar-System body and zoom to its true size, then keep tracking it
+   * (compensating Earth's rotation) until the user drags the sky.
+   */
+  focusBody(name: string, onArrive?: () => void): boolean {
+    if (!this.immersive || !this.solar) return false;
+    const b = this.solar.getBody(name);
+    if (!b) return false;
+    this.cancelIntro();
+    this.clearReveal();
+    this.lookAtTarget = null;
+    this.fovTween = null;
+    const diamDeg = THREE.MathUtils.radToDeg(b.angR * 2) * (name === 'Saturn' ? 2.3 : 1);
+    const fovTo = Math.max(this.minFov, diamDeg / (name === 'Moon' ? 0.75 : 0.42));
+    const from = this.viewAltAz();
+    const ratio = Math.log(Math.max(this.fov, fovTo) / Math.min(this.fov, fovTo));
+    this.focus = {
+      name, start: performance.now() / 1000,
+      dur: THREE.MathUtils.clamp(1.6 + ratio * 0.42, 1.6, 4.6),
+      from, fovFrom: this.fov, fovTo, arrived: false, onArrive,
+    };
+    // Controls stay enabled (their update is skipped while focused) so a drag can take over at once
+    this.controls.enabled = true;
+    this.targetExposure = 1.2;
+    return true;
+  }
+
+  /** Leave focus/tracking and zoom back out to the naked-eye sky */
+  releaseFocus(zoomOut: boolean = true): void {
+    if (!this.focus) return;
+    this.focus = null;
+    this.controls.enabled = true;
+    if (zoomOut) this.targetFov = 64;
+  }
+
+  getFocusedBody(): string | null {
+    return this.focus?.name ?? null;
+  }
+
+  private updateFocus(nowSec: number): void {
+    const f = this.focus;
+    if (!f || !this.solar) return;
+    const target = this.bodyAltAz(f.name);
+    if (!target) { this.releaseFocus(false); return; }
+    if (!f.arrived) {
+      const t = Math.min(1, (nowSec - f.start) / f.dur);
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const aa = SkyEngine.lerpAltAz(f.from, target, Math.min(1, ease * 1.25));
+      this.setViewAltAz(aa.alt, aa.az);
+      // Zoom lags the pan: dive in once the body is roughly centred
+      const z = THREE.MathUtils.smoothstep(t, 0.18, 1);
+      this.fov = SkyEngine.logLerp(f.fovFrom, f.fovTo, z);
+      this.targetFov = this.fov;
+      this.camera.fov = this.fov;
+      this.camera.updateProjectionMatrix();
+      if (t >= 1) {
+        f.arrived = true;
+        const cb = f.onArrive;
+        f.onArrive = undefined;
+        cb?.();
+      }
+    } else {
+      // Tracking: keep the body centred while the sky turns
+      this.setViewAltAz(target.alt, target.az);
+    }
+  }
+
+  private onImmersivePointerDown = (e: PointerEvent): void => {
+    this.pointerDownAt = new THREE.Vector2(e.clientX, e.clientY);
+    this.cancelIntro();
+  };
+
+  private onImmersivePointerMove = (e: PointerEvent): void => {
+    if (!this.pointerDownAt || !this.focus) return;
+    if (e.buttons === 0) { this.pointerDownAt = null; return; } // hover, not a drag
+    const dx = e.clientX - this.pointerDownAt.x;
+    const dy = e.clientY - this.pointerDownAt.y;
+    if (dx * dx + dy * dy > 36) this.releaseFocus(false); // the user grabs the sky
+  };
+
+  private onImmersivePointerUp = (): void => {
+    this.pointerDownAt = null;
+  };
+
   private updatePlanetPositions(): void {
+    if (this.immersive) {
+      // True-scale bodies are updated in place by SolarSystemLayer (see updateMoonPosition)
+      this.planetData = planetPositions(this.observationTime);
+      return;
+    }
     // Remove old meshes
     if (this.planetGroup) {
       this.celestialSphere.remove(this.planetGroup);
@@ -1110,6 +1421,26 @@ export class SkyEngine {
     this.moonData = moonPosition(this.observationTime);
     const SPHERE_RADIUS = 495;
 
+    if (this.immersive) {
+      // True angular size, light from the real Sun direction (correct phase), no fake spin
+      const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, MOON_SPHERE_R);
+      this.moonMesh.position.set(mx, my, mz);
+      this.moonMesh.lookAt(0, 0, 0);
+      this.moonMesh.rotation.x += Math.PI * 0.02;
+      this.moonMesh.rotation.y += Math.PI * 1.5;
+      const trueR = MOON_SPHERE_R * Math.tan((this.moonData.angularDiam * Math.PI / 180) / 2);
+      this.moonMesh.scale.setScalar(trueR / 38);
+      if (this.moonLight) {
+        const sun = sunPosition(this.observationTime);
+        const [sx, sy, sz] = raDecToCartesian(sun.ra, sun.dec, 1);
+        this.moonLight.position.set(mx + sx * 60, my + sy * 60, mz + sz * 60);
+        this.moonLight.target = this.moonMesh;
+        this.moonLight.intensity = 3.4;
+      }
+      this.solar?.setTime(this.observationTime, this.moonData);
+      return;
+    }
+
     const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, SPHERE_RADIUS);
     this.moonMesh.position.set(mx, my, mz);
     this.moonMesh.lookAt(0, 0, 0);
@@ -1147,20 +1478,71 @@ export class SkyEngine {
     const h = this.container.clientHeight;
 
     // Project a 3D point to screen
-    const project = (pos: THREE.Vector3): { x: number; y: number; behind: boolean } => {
+    const project = (pos: THREE.Vector3, sceneFrame = false): { x: number; y: number; behind: boolean } => {
       const v = pos.clone();
       // Apply celestial sphere rotation
-      v.applyMatrix4(this.celestialSphere.matrixWorld);
+      if (!sceneFrame) v.applyMatrix4(this.celestialSphere.matrixWorld);
+      // Immersive: anything below the ground is hidden (compass labels are in the scene frame)
+      const underground = this.immersive && !sceneFrame && this.showHorizon && v.y < 0;
       v.project(this.camera);
       return {
         x: (v.x * 0.5 + 0.5) * w,
         y: (-v.y * 0.5 + 0.5) * h,
-        behind: v.z > 1,
+        behind: v.z > 1 || underground,
       };
     };
 
+    if (this.immersive) {
+      const pxPerRad = (h / 2) / Math.tan(THREE.MathUtils.degToRad(this.fov) / 2);
+      const LABEL_FONT = "'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif";
+      const placed: { x: number; y: number; hw: number }[] = [];
+      const addBodyLabel = (dir: THREE.Vector3, angR: number, r: number, text: string, sub: string | null, tint: string) => {
+        const scr = project(dir.clone().multiplyScalar(r));
+        if (scr.behind || scr.x < -60 || scr.x > w + 60 || scr.y < -60 || scr.y > h + 60) return;
+        let off = Math.max(12, angR * pxPerRad + 10);
+        // Simple de-collision: stack labels of bodies that are close on screen
+        const hw = text.length * 5.5 + 12;
+        for (let guard = 0; guard < 6; guard++) {
+          const y = scr.y + off;
+          const clash = placed.some(p => Math.abs(p.x - scr.x) < p.hw + hw && Math.abs(p.y - y) < (sub ? 28 : 16));
+          if (!clash) break;
+          off += sub ? 28 : 16;
+        }
+        placed.push({ x: scr.x, y: scr.y + off, hw });
+        const lbl = document.createElement('div');
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + off}px;transform:translateX(-50%);text-align:center;white-space:nowrap;font-family:${LABEL_FONT};pointer-events:none;text-shadow:0 0 10px rgba(0,0,0,0.9),0 0 2px rgba(0,0,0,0.9);`;
+        const t = document.createElement('div');
+        t.textContent = text;
+        t.style.cssText = `color:rgba(${tint},0.92);font-size:11px;font-weight:500;letter-spacing:0.22em;text-transform:uppercase;`;
+        lbl.appendChild(t);
+        if (sub) {
+          const s = document.createElement('div');
+          s.textContent = sub;
+          s.style.cssText = 'color:rgba(200,210,230,0.55);font-size:9.5px;letter-spacing:0.08em;margin-top:2px;';
+          lbl.appendChild(s);
+        }
+        this.labelOverlay!.appendChild(lbl);
+      };
+      if (this.showPlanets && this.solar) {
+        for (const p of this.planetData) {
+          const b = this.solar.getBody(p.name);
+          if (!b) continue;
+          const nameFr = PLANET_PHYSICAL[p.name]?.nameFr ?? p.name;
+          const sub = this.fov < 8 ? `${p.angularDiam.toFixed(1)}″ · mag ${p.mag.toFixed(1)}` : null;
+          addBodyLabel(b.dir, b.angR, PLANET_SPHERE_R, nameFr, sub, '236,240,255');
+        }
+      }
+      if (this.showMoon && this.moonData && this.solar) {
+        const b = this.solar.getBody('Moon');
+        if (b) {
+          const sub = `${moonPhaseName(this.moonData.phase, this.moonData.illumination)} · ${Math.round(this.moonData.illumination * 100)} %`;
+          addBodyLabel(b.dir, b.angR, MOON_SPHERE_R, 'Lune', sub, '240,242,250');
+        }
+      }
+    }
+
     // Planet labels
-    if (this.showPlanets && this.planetData.length > 0) {
+    if (!this.immersive && this.showPlanets && this.planetData.length > 0) {
       for (const p of this.planetData) {
         const [x, y, z] = raDecToCartesian(p.ra, p.dec, 497);
         const scr = project(new THREE.Vector3(x, y, z));
@@ -1174,7 +1556,7 @@ export class SkyEngine {
     }
 
     // Moon label
-    if (this.showMoon && this.moonData) {
+    if (!this.immersive && this.showMoon && this.moonData) {
       const [mx, my, mz] = raDecToCartesian(this.moonData.ra, this.moonData.dec, 495);
       const scr = project(new THREE.Vector3(mx, my, mz));
       if (!scr.behind && scr.x > -50 && scr.x < w + 50 && scr.y > -50 && scr.y < h + 50) {
@@ -1206,7 +1588,20 @@ export class SkyEngine {
     }
 
     // Compass cardinal direction labels (when horizon visible)
-    if (this.showHorizon) {
+    if (this.immersive && this.showHorizon) {
+      const dirsFr: [string, number][] = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SO', 225], ['O', 270], ['NO', 315]];
+      for (const [label, azDeg] of dirsFr) {
+        const [x, y, z] = horizonVector(-1.8, azDeg);
+        const scr = project(new THREE.Vector3(x, y, z).multiplyScalar(480), true);
+        if (scr.behind || scr.x < -20 || scr.x > w + 20 || scr.y < -20 || scr.y > h + 20) continue;
+        const cardinal = label.length === 1;
+        const lbl = document.createElement('div');
+        lbl.textContent = label;
+        const col = label === 'N' ? '255,214,170' : cardinal ? '226,232,245' : '170,182,205';
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y}px;transform:translate(-50%,-50%);color:rgba(${col},${cardinal ? 0.9 : 0.55});font-size:${cardinal ? 13 : 10}px;font-weight:${cardinal ? 600 : 500};letter-spacing:0.28em;font-family:'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif;text-shadow:0 0 10px rgba(0,0,0,0.95);white-space:nowrap;`;
+        this.labelOverlay!.appendChild(lbl);
+      }
+    } else if (this.showHorizon) {
       const compassDirs: [string, number][] = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
       for (const [label, azDeg] of compassDirs) {
         const azRad = azDeg * (Math.PI / 180);
@@ -1346,8 +1741,28 @@ export class SkyEngine {
       }
     }
 
+    // ── Immersive: real orientation (latitude + local sidereal time) ──
+    if (this.immersive) {
+      this.updateCelestialOrientation();
+      if (this.introPending && elapsed > 6) this.startIntro(); // safety net if the UI never calls it
+      const nowS = performance.now() / 1000; // same clock as intro/focus start times
+      this.updateIntro(nowS);
+      this.updateFocus(nowS);
+    }
+
     // ── Smooth FOV zoom (cinematic ease) ──
-    if (!this.lookAtTarget) {
+    if (this.immersive && !this.lookAtTarget && !this.intro && !(this.focus && !this.focus.arrived)) {
+      // Logarithmic ease — equal feel from 100° down to arc-seconds
+      const floor = this.effectiveMinFov();
+      if (this.targetFov < floor) this.targetFov = floor;
+      if (Math.abs(Math.log(this.targetFov / this.fov)) > 0.0005) {
+        this.fov = SkyEngine.logLerp(this.fov, this.targetFov, Math.min(1, (Math.min(dt, 100) / 1000) * 7));
+        this.camera.fov = this.fov;
+        this.camera.updateProjectionMatrix();
+      }
+      // 1:1 "grab the sky" drag at every zoom level
+      this.controls.rotateSpeed = Math.max(0.00002, (this.fov / 360) * 1.05);
+    } else if (!this.lookAtTarget) {
       const fovDiff = this.targetFov - this.fov;
       if (Math.abs(fovDiff) > 0.01) {
         this.fov += fovDiff * 0.08;
@@ -1357,8 +1772,8 @@ export class SkyEngine {
       }
     }
 
-    // Update controls (skip during look-at animation)
-    if (!this.lookAtTarget) {
+    // Update controls (skip during look-at animation, intro and body tracking)
+    if (!this.lookAtTarget && !this.intro && !this.focus) {
       this.controls.update();
     }
 
@@ -1453,15 +1868,34 @@ export class SkyEngine {
       );
     }
 
-    // Slow moon self-rotation for life-like feel
-    if (this.moonMesh && this.moonMesh.visible) {
-      this.moonMesh.rotation.y += 0.0004;
-    }
+    if (this.immersive) {
+      // Landscape: real Sun position drives twilight / daylight wash
+      if (this.horizonMesh) {
+        const sun = sunPosition(this.observationTime);
+        const [sx, sy, sz] = raDecToCartesian(sun.ra, sun.dec, 1);
+        const u = (this.horizonMesh.material as THREE.ShaderMaterial).uniforms;
+        if (u.uSunDir) {
+          const sw = this.eqToWorld(new THREE.Vector3(sx, sy, sz).normalize());
+          (u.uSunDir.value as THREE.Vector3).copy(sw);
+          u.uSunAlt.value = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(sw.y, -1, 1)));
+        }
+      }
+      this.solar?.update(this.camera, this.celestialSphere, this.fov, this.container.clientHeight, this.showMoon);
+      // Crisp discs at telescope zoom: bloom fades below ~3°
+      if (this.bloomPass) {
+        this.bloomPass.strength = this.baseBloomStrength * (0.04 + 0.96 * THREE.MathUtils.smoothstep(this.fov, 0.4, 4));
+      }
+    } else {
+      // Slow moon self-rotation for life-like feel
+      if (this.moonMesh && this.moonMesh.visible) {
+        this.moonMesh.rotation.y += 0.0004;
+      }
 
-    // Sidereal rotation of celestial sphere
-    // Earth rotates 360° in ~23h 56m = 86164.1s
-    const siderealRate = (2 * Math.PI) / 86164.1;
-    this.celestialSphere.rotation.y = elapsed * siderealRate * 10; // 10× speed for visual effect
+      // Sidereal rotation of celestial sphere
+      // Earth rotates 360° in ~23h 56m = 86164.1s
+      const siderealRate = (2 * Math.PI) / 86164.1;
+      this.celestialSphere.rotation.y = elapsed * siderealRate * 10; // 10× speed for visual effect
+    }
 
     // Update planet uTime for procedural animation
     if (this.planetGroup && this.planetGroup.visible) {
@@ -1593,30 +2027,67 @@ export class SkyEngine {
     this.nextMeteorTime = 3 + Math.random() * 5;
   }
 
-  private spawnMeteor(elapsed: number): void {
+  /**
+   * Immersive: start/end of a meteor radiating from a real shower radiant
+   * (scene frame). Returns null if the radiant is too low.
+   */
+  private showerMeteorPath(radiantRa: number, radiantDec: number, r: number): [THREE.Vector3, THREE.Vector3] | null {
+    const [x, y, z] = raDecToCartesian(radiantRa, radiantDec, 1);
+    const rad = this.eqToWorld(new THREE.Vector3(x, y, z).normalize());
+    if (rad.y < Math.sin(THREE.MathUtils.degToRad(5))) return null;
+    for (let tries = 0; tries < 8; tries++) {
+      // Random great-circle direction away from the radiant
+      const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)
+        .cross(rad).normalize();
+      if (axis.lengthSq() < 0.5) continue;
+      const d0 = THREE.MathUtils.degToRad(12 + Math.random() * 45);
+      const d1 = d0 + THREE.MathUtils.degToRad(6 + Math.random() * 16);
+      const s = rad.clone().applyAxisAngle(axis, d0);
+      const e = rad.clone().applyAxisAngle(axis, d1);
+      if (s.y < 0.2 || e.y < 0.05) continue;
+      return [s.multiplyScalar(r), e.multiplyScalar(r)];
+    }
+    return null;
+  }
+
+  private spawnMeteor(elapsed: number, path?: [THREE.Vector3, THREE.Vector3] | null): void {
     if (!this.meteorGroup) return;
 
-    // Random start position on the celestial sphere (above horizon)
-    const az = Math.random() * 2 * Math.PI;
-    const alt = 0.2 + Math.random() * 1.1; // ~12° to ~75° altitude
     const r = 498;
+    let startPos: THREE.Vector3;
+    let endPos: THREE.Vector3;
 
-    const startPos = new THREE.Vector3(
-      r * Math.cos(alt) * Math.sin(az),
-      r * Math.sin(alt),
-      r * Math.cos(alt) * Math.cos(az)
-    );
+    if (path) {
+      [startPos, endPos] = path;
+    } else if (this.immersive) {
+      // Sporadic meteor (scene frame, East = −X)
+      const az = Math.random() * 360;
+      const alt = 15 + Math.random() * 55;
+      const [sx, sy, sz] = horizonVector(alt, az);
+      const [ex, ey, ez] = horizonVector(alt - 8 - Math.random() * 14, az + (Math.random() - 0.5) * 30);
+      startPos = new THREE.Vector3(sx, sy, sz).multiplyScalar(r);
+      endPos = new THREE.Vector3(ex, ey, ez).multiplyScalar(r);
+    } else {
+      // Random start position on the celestial sphere (above horizon)
+      const az = Math.random() * 2 * Math.PI;
+      const alt = 0.2 + Math.random() * 1.1; // ~12° to ~75° altitude
 
-    // Streak direction: mostly downward with some lateral movement
-    const lateralAngle = az + (Math.random() - 0.5) * 0.8;
-    const dropAngle = alt - 0.3 - Math.random() * 0.5; // goes lower
-    const streakLen = 40 + Math.random() * 80; // angular length on sphere
+      startPos = new THREE.Vector3(
+        r * Math.cos(alt) * Math.sin(az),
+        r * Math.sin(alt),
+        r * Math.cos(alt) * Math.cos(az)
+      );
 
-    const endPos = new THREE.Vector3(
-      r * Math.cos(dropAngle) * Math.sin(lateralAngle),
-      r * Math.sin(dropAngle),
-      r * Math.cos(dropAngle) * Math.cos(lateralAngle)
-    );
+      // Streak direction: mostly downward with some lateral movement
+      const lateralAngle = az + (Math.random() - 0.5) * 0.8;
+      const dropAngle = alt - 0.3 - Math.random() * 0.5; // goes lower
+
+      endPos = new THREE.Vector3(
+        r * Math.cos(dropAngle) * Math.sin(lateralAngle),
+        r * Math.sin(dropAngle),
+        r * Math.cos(dropAngle) * Math.cos(lateralAngle)
+      );
+    }
 
     // Trail mesh — ribbon geometry with varying width
     const SEGMENTS = 32;
@@ -1753,7 +2224,24 @@ export class SkyEngine {
     if (!this.meteorGroup || !this.showMeteors) return;
 
     // Spawn new meteors on schedule
-    if (elapsed >= this.nextMeteorTime) {
+    if (elapsed >= this.nextMeteorTime && this.immersive) {
+      // Real radiants from the IMO table; cadence is compressed for the experience (artistic)
+      const active = METEOR_SHOWERS
+        .map(s => ({ s, st: showerStatus(s, this.observationTime) }))
+        .filter(x => x.st.activity > 0.02);
+      const weight = active.reduce((acc, x) => acc + x.st.activity * x.s.zhr, 0);
+      let path: [THREE.Vector3, THREE.Vector3] | null = null;
+      if (active.length > 0 && Math.random() < weight / (weight + 12)) {
+        let pick = Math.random() * weight;
+        const chosen = active.find(x => (pick -= x.st.activity * x.s.zhr) <= 0) ?? active[0];
+        path = this.showerMeteorPath(chosen.s.ra, chosen.s.dec, 498);
+      }
+      // Only at night-ish: meteors are not seen in daylight
+      const sunDir = (this.horizonMesh?.material as THREE.ShaderMaterial | undefined)?.uniforms?.uSunAlt?.value as number | undefined;
+      if (sunDir === undefined || sunDir < -8) this.spawnMeteor(elapsed, path);
+      const rate = 1 + weight / 30;
+      this.nextMeteorTime = elapsed + (7 + Math.random() * 16) / rate;
+    } else if (elapsed >= this.nextMeteorTime) {
       this.spawnMeteor(elapsed);
       // Next meteor: 5–20 seconds (random, occasional)
       this.nextMeteorTime = elapsed + 5 + Math.random() * 15;
@@ -1849,6 +2337,10 @@ export class SkyEngine {
 
   private getLODMagnitude(): number {
     // Zoomed in → show fainter stars, zoomed out → limit bright stars
+    if (this.immersive) {
+      const f = THREE.MathUtils.clamp(this.fov, 1, this.maxFov);
+      return 4.0 + (1 - (f - 1) / (this.maxFov - 1)) * 5.0;
+    }
     const t = (this.fov - this.minFov) / (this.maxFov - this.minFov);
     return 4.0 + (1 - t) * 5.0; // range: 4.0 (wide) to 9.0 (deep zoom)
   }
@@ -1861,6 +2353,12 @@ export class SkyEngine {
     e.preventDefault();
     // Exponential zoom — targetFov is lerped in animate() for cinematic feel
     this.fovTween = null; // user takes over the zoom
+    if (this.immersive) {
+      this.cancelIntro();
+      const zoomFactor = 1 + Math.sign(e.deltaY) * 0.14;
+      this.targetFov = Math.max(this.effectiveMinFov(), Math.min(this.maxFov, this.targetFov * zoomFactor));
+      return;
+    }
     const zoomFactor = 1 + Math.sign(e.deltaY) * 0.08;
     this.targetFov = Math.max(this.minFov, Math.min(this.maxFov, this.targetFov * zoomFactor));
   };
@@ -1883,6 +2381,23 @@ export class SkyEngine {
     this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
     this.raycaster.setFromCamera(this.mouse, this.camera);
+
+    // Immersive: Solar-System bodies by angular proximity (true-scale discs are tiny)
+    if (this.immersive && this.solar && this.onBodyClickCb) {
+      const rayEq = this.raycaster.ray.direction.clone()
+        .applyQuaternion(this.celestialSphere.quaternion.clone().invert());
+      const radPerPx = THREE.MathUtils.degToRad(this.fov) / rect.height;
+      const hit = this.solar.pick(rayEq, 16 * radPerPx, this.showMoon);
+      if (hit) {
+        const w = this.eqToWorld(hit.dir);
+        if (w.y > -0.01) { // not hidden by the ground
+          this.onBodyClickCb(hit.name);
+          return;
+        }
+      }
+      // Star pick tolerance in screen pixels, not a fixed 1.7° (deep zoom)
+      this.raycaster.params.Points = { threshold: Math.max(0.01, 500 * radPerPx * 12) };
+    }
 
     // Check planet clicks first (they are bigger targets)
     if (this.planetGroup && this.showPlanets && this.onPlanetClickCb) {
@@ -1976,7 +2491,8 @@ export class SkyEngine {
       const dist = this.getTouchDist(e);
       if (this.lastPinchDist > 0) {
         const ratio = this.lastPinchDist / dist; // >1 = pinch in (zoom out), <1 = spread (zoom in)
-        this.targetFov = Math.max(this.minFov, Math.min(this.maxFov, this.targetFov * ratio));
+        const floor = this.immersive ? this.effectiveMinFov() : this.minFov;
+        this.targetFov = Math.max(floor, Math.min(this.maxFov, this.targetFov * ratio));
       }
       this.lastPinchDist = dist;
     }
@@ -2108,6 +2624,7 @@ export class SkyEngine {
   /** Toggle planets */
   setPlanets(show: boolean): void {
     this.showPlanets = show;
+    this.solar?.setVisible(show);
     if (this.planetGroup) {
       this.planetGroup.visible = show;
     }
@@ -2162,6 +2679,11 @@ export class SkyEngine {
     this.lookAtDuration = Math.max(0.2, durationSec);
     this.onLookAtComplete = null;
     this.fovTween = null;
+    if (this.immersive) {
+      this.cancelIntro();
+      this.focus = null;
+      this.lookAtStartFov = this.fov;
+    }
 
     // Disable controls during animation to prevent interference
     this.controls.enabled = false;
@@ -2179,6 +2701,7 @@ export class SkyEngine {
    */
   revealStar(opts: RevealOptions): void {
     this.clearReveal();
+    if (this.immersive) { this.cancelIntro(); this.focus = null; }
 
     const [x, y, z] = raDecToCartesian(opts.ra, opts.dec, 500);
     const target = new THREE.Vector3(x, y, z);
@@ -2403,6 +2926,7 @@ export class SkyEngine {
   getCameraDirection(): { az: number; alt: number } {
     const dir = new THREE.Vector3();
     this.camera.getWorldDirection(dir);
+    if (this.immersive) return vectorToAltAz(dir.x, dir.y, dir.z); // East = −X (proper frame)
     // Convert from Three.js coordinates to alt/az
     const alt = Math.asin(dir.y) * (180 / Math.PI);
     const az = ((Math.atan2(dir.x, dir.z) * (180 / Math.PI)) + 360) % 360;
@@ -2411,6 +2935,9 @@ export class SkyEngine {
 
   /** Load stars from the API (replaces procedural catalog) */
   loadAPIStars(stars: StarPickData[]): void {
+    // HYG row 0 is the Sun ("Sol", mag −26.7, RA 0h Dec 0°): it is not a fixed star.
+    // No real star is brighter than Sirius (−1.46), so drop anything below −5.
+    stars = stars.filter(s => s.mag > -5 && s.properName !== 'Sol');
     // Keep the faint procedural stars (fainter than the real catalog) as a
     // non-pickable background "star dust" layer, so the sky stays deep and rich.
     if (this.starPoints && !this.dustPoints && this.starMetadata.length === 0) {
@@ -2695,6 +3222,11 @@ export class SkyEngine {
       (this.horizonMesh.material as THREE.Material).dispose();
     }
 
+    this.solar?.dispose();
+    this.solar = null;
+    this.renderer.domElement.removeEventListener('pointerdown', this.onImmersivePointerDown);
+    this.renderer.domElement.removeEventListener('pointermove', this.onImmersivePointerMove);
+    this.renderer.domElement.removeEventListener('pointerup', this.onImmersivePointerUp);
     this.renderer.domElement.removeEventListener('wheel', this.onWheel);
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.removeEventListener('pointerup', this.onPointerUp);

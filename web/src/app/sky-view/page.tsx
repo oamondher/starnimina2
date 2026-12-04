@@ -12,7 +12,7 @@ const SkyViewer = dynamic(() => import("@/components/SkyViewer"), {
     <div className="w-full h-full flex items-center justify-center bg-[#060612]">
       <div className="text-center">
         <div className="w-12 h-12 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-white/70 text-sm font-light tracking-wider">Initializing sky engineâ€¦</p>
+        <p className="text-white/70 text-sm font-light tracking-wider">Préparation du ciel…</p>
       </div>
     </div>
   ),
@@ -111,16 +111,17 @@ export default function SkyViewPage() {
       <div className="absolute bottom-4 left-4 z-30">
         <Link
           href="/"
+          aria-label="Accueil"
           className="flex items-center gap-2 bg-black/60 backdrop-blur-md border border-white/15 rounded-full px-4 py-2.5 text-sm text-white/80 hover:text-amber-400 hover:border-amber-400/40 hover:bg-black/70 transition-all duration-300 shadow-lg"
         >
           <Home className="w-4 h-4" />
-          <span className="font-medium tracking-wide">Accueil</span>
+          <span className="hidden sm:inline font-medium tracking-wide">Accueil</span>
         </Link>
       </div>
       {/* Music controls */}
       <div className="absolute bottom-4 right-4 z-30 flex items-center gap-2">
         {!muted && (
-          <div className="bg-black/50 backdrop-blur-sm border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-2">
+          <div className="hidden sm:flex bg-black/50 backdrop-blur-sm border border-white/10 rounded-full px-3 py-1.5 items-center gap-2">
             <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(e) => handleVolumeChange(parseFloat(e.target.value))} className="w-20 h-1 accent-amber-400 cursor-pointer appearance-none bg-white/10 rounded-full [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber-400" />
             <span className="text-[10px] text-white/40 tabular-nums w-7 text-right">{Math.round(volume * 100)}%</span>
           </div>
@@ -129,7 +130,7 @@ export default function SkyViewPage() {
           {muted ? <VolumeX className="w-4 h-4 text-white/50 group-hover:text-white/80 transition-colors" /> : <><Volume2 className="w-4 h-4 text-amber-400" /><span className="absolute inset-0 rounded-full bg-amber-400/10 animate-ping" /></>}
         </button>
       </div>
-      <SkyViewer className="w-full h-full" />
+      <SkyViewer className="w-full h-full" immersive />
     </div>
   );
 }

@@ -7,6 +7,11 @@ import type { SkyEngine } from "@/lib/sky-engine/SkyEngine";
 import type { ObserverLocation, StarPickData } from "@/lib/sky-engine/types";
 import { NAMED_STARS, DSO_CATALOG, type NamedStar, type DSOEntry } from "@/lib/sky-engine";
 import { cn } from "@/lib/utils";
+import { bodyAltAz, type BodyName } from "@/lib/sky-engine/ephemeris";
+import {
+  ObserverBadge, TonightPanel, TonightButton, BodySheet, GestureHint,
+  OBSERVER_PRESETS, nightPreviewTime, type ObserverPlace,
+} from "@/components/sky/ImmersiveUI";
 
 interface SkyViewerProps {
   location?: ObserverLocation;
@@ -25,6 +30,11 @@ interface SkyViewerProps {
     name: string;
     dedicatedTo?: string | null;
   };
+  /**
+   * Immersive observer mode (/sky-view): sky oriented for the real place + time,
+   * landscape horizon, true-scale planets & Moon, "Ce soir", body sheet. Off elsewhere.
+   */
+  immersive?: boolean;
 }
 
 const PRESET_LOCATIONS: { name: string; lat: number; lon: number }[] = [
@@ -65,6 +75,11 @@ function findNearestStar(stars: StarPickData[], ra: number, dec: number): StarPi
   }
   return best;
 }
+
+const PLANET_FR: Record<string, string> = {
+  Mercury: "Mercure", Venus: "Vénus", Mars: "Mars", Jupiter: "Jupiter",
+  Saturn: "Saturne", Uranus: "Uranus", Neptune: "Neptune",
+};
 
 /** Convert RA hours to h m s string */
 function raToHMS(ra: number): string {
@@ -119,11 +134,14 @@ export default function SkyViewer({
   className = "",
   onStarSelect,
   customStar,
+  immersive = false,
 }: SkyViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<SkyEngine | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [fov, setFov] = useState(60);
+  const [fovExact, setFovExact] = useState(60);
+  const fovLabel = fovExact >= 2 ? `${Math.round(fovExact)}°` : fovExact >= 1 / 30 ? `${Math.round(fovExact * 60)}′` : `${Math.round(fovExact * 3600)}″`;
   const [starCount, setStarCount] = useState(0);
   const [showAtmosphere, setShowAtmosphere] = useState(false);
   const [showMilkyWay, setShowMilkyWay] = useState(showMilkyWayProp);
@@ -131,11 +149,11 @@ export default function SkyViewer({
   const [showConstellationArt, setShowConstellationArt] = useState(true);
 
   const [showGrid, setShowGrid] = useState(false);
-  const [showPlanets, setShowPlanets] = useState(false);
-  const [showMoonDisc, setShowMoonDisc] = useState(false);
+  const [showPlanets, setShowPlanets] = useState(immersive);
+  const [showMoonDisc, setShowMoonDisc] = useState(immersive);
   const [showDSOs, setShowDSOs] = useState(true);
-  const [showHorizon, setShowHorizon] = useState(false);
-  const [autoRotate, setAutoRotateState] = useState(true);
+  const [showHorizon, setShowHorizon] = useState(immersive);
+  const [autoRotate, setAutoRotateState] = useState(!immersive);
   const [selectedLocation, setSelectedLocation] = useState(0);
   const [showPanel, setShowPanel] = useState(false);
   const [showZoomHint, setShowZoomHint] = useState(false);
@@ -143,6 +161,16 @@ export default function SkyViewer({
   const [cameraAlt, setCameraAlt] = useState(0);
   const [selectedStar, setSelectedStar] = useState<StarPickData | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+
+  // ── Immersive mode state ──
+  const [place, setPlace] = useState<ObserverPlace>(OBSERVER_PRESETS[0]);
+  const [selectedBody, setSelectedBody] = useState<BodyName | null>(null);
+  const [focusedBody, setFocusedBody] = useState<string | null>(null);
+  const [tonightOpen, setTonightOpen] = useState(false);
+  const [gestureHint, setGestureHint] = useState(false);
+  /** Daylight visit: we show tonight's sky (labelled) instead of a washed-out day sky */
+  const [previewNight, setPreviewNight] = useState(false);
+  const interactedRef = useRef(false);
 
   // Keep a ref so the engine callback never captures a stale onStarSelect
   const onStarSelectRef = useRef(onStarSelect);
@@ -204,6 +232,8 @@ export default function SkyViewer({
     dec: number;
     mag: number;
     type: 'star' | 'planet' | 'moon' | 'dso';
+    /** Solar-System body id ('Jupiter', 'Moon') */
+    body?: string;
   }
 
   /** Filter stars/planets/moon/DSOs by search query */
@@ -228,24 +258,30 @@ export default function SkyViewer({
     if (engineRef.current) {
       const planets = engineRef.current.getPlanets();
       for (const p of planets) {
-        if (p.name.toLowerCase().includes(q)) {
-          results.push({ name: `${p.symbol} ${p.name}`, ra: p.ra, dec: p.dec, mag: p.mag, type: 'planet' });
+        const fr = PLANET_FR[p.name] ?? p.name;
+        if (p.name.toLowerCase().includes(q) || fr.toLowerCase().includes(q)) {
+          results.push({ name: immersive ? fr : `${p.symbol} ${p.name}`, ra: p.ra, dec: p.dec, mag: p.mag, type: 'planet', body: p.name });
         }
       }
       // Add Moon
       const moon = engineRef.current.getMoon();
-      if (moon && 'moon'.includes(q)) {
-        results.push({ name: '\uD83C\uDF19 Moon', ra: moon.ra, dec: moon.dec, mag: -12.7, type: 'moon' });
+      if (moon && ('moon'.includes(q) || 'lune'.includes(q))) {
+        results.push({ name: immersive ? 'Lune' : '\uD83C\uDF19 Moon', ra: moon.ra, dec: moon.dec, mag: -12.7, type: 'moon', body: 'Moon' });
       }
     }
 
     return results.slice(0, 10);
-  }, [searchQuery]);
+  }, [searchQuery, immersive]);
 
   /** Navigate camera to a searched star/planet */
-  const handleSearchSelect = useCallback((item: { ra: number; dec: number; name?: string; type?: string }) => {
+  const handleSearchSelect = useCallback((item: { ra: number; dec: number; name?: string; type?: string; body?: string }) => {
     if (engineRef.current) {
-      if (item.type === 'star') {
+      if (immersive && item.body) {
+        setSelectedBody(item.body as BodyName);
+        if (bodyAltAz(item.body as BodyName, place.lat, place.lon, engineRef.current.getTime()).alt > -0.5) {
+          engineRef.current.focusBody(item.body);
+        }
+      } else if (item.type === 'star') {
         runReveal({ ra: item.ra, dec: item.dec, name: item.name });
       } else {
         engineRef.current.animateToRaDec(item.ra, item.dec, 15);
@@ -253,7 +289,7 @@ export default function SkyViewer({
     }
     setSearchQuery("");
     setSearchOpen(false);
-  }, [runReveal]);
+  }, [runReveal, immersive, place.lat, place.lon]);
 
   // Initialize engine
   useEffect(() => {
@@ -265,12 +301,13 @@ export default function SkyViewer({
     import("@/lib/sky-engine/SkyEngine").then(({ SkyEngine: SkyEngineClass }) => {
       if (cancelled || !containerRef.current) return;
 
-      const loc = location ?? PRESET_LOCATIONS[0];
+      const loc = location ?? (immersive ? OBSERVER_PRESETS[0] : PRESET_LOCATIONS[0]);
       engine = new SkyEngineClass({
         container: containerRef.current,
         fov: 60,
-        minFov: 1,          // Deep zoom — Stellarium-level
+        minFov: immersive ? undefined : 1, // immersive: engine decides (true-scale planet zoom)
         maxFov: 120,
+        immersive,
         limitingMagnitude: 7.0,
         location: { lat: loc.lat, lon: loc.lon },
         time: time ?? new Date(),
@@ -278,8 +315,8 @@ export default function SkyViewer({
         showMilkyWay: showMilkyWayProp,
         showConstellations: false,
         showGrid: false,
-        showPlanets: false,
-        showMoon: false,
+        showPlanets: immersive,
+        showMoon: immersive,
         forceHighQuality: true,
         bloomStrength: 1.4,
         bloomRadius: 0.65,
@@ -307,9 +344,21 @@ export default function SkyViewer({
           setSelectedPlanet(planet as typeof selectedPlanet);
           setPlanetModalOpen(true);
         },
+        onBodyClick: (name: string) => {
+          setTonightOpen(false);
+          setSelectedBody(name as BodyName);
+        },
       });
 
       engineRef.current = engine;
+      if (immersive) {
+        const t = nightPreviewTime(loc.lat, loc.lon, new Date());
+        if (t) {
+          engine.setTime(t);
+          setCurrentTime(t);
+          setPreviewNight(true);
+        }
+      }
       setLoaded(true);
 
       // Fetch real stars from the DB so picking has metadata
@@ -319,17 +368,20 @@ export default function SkyViewer({
         .then((r) => r.json())
         .then((data) => {
           if (cancelled) return;
-          if (data.stars && engine) {
+          // An empty answer (fresh DB, outage) must not wipe the built-in bright-star sky
+          if (Array.isArray(data.stars) && data.stars.length > 0 && engine) {
             engine.loadAPIStars(data.stars);
             apiStarsRef.current = data.stars;
             setStarCount(data.stars.length);
           }
           setStarsReady(true);
+          if (immersive && !new URLSearchParams(window.location.search).has("ra")) engine?.startIntro();
         })
         .catch(() => {
           // Fallback: keep procedural catalog (no picking metadata)
           setStarCount(engine?.getStarCount() ?? 0);
           setStarsReady(true);
+          if (immersive) engine?.startIntro();
         });
     });
 
@@ -348,28 +400,37 @@ export default function SkyViewer({
 
     // Show zoom hint once after 4 seconds
     if (new URLSearchParams(window.location.search).has("ra")) hintSuppressedRef.current = true;
+    if (immersive) hintSuppressedRef.current = true; // replaced by the discreet gesture line
     const hintTimer = setTimeout(() => {
       if (!hintSuppressedRef.current) setShowZoomHint(true);
     }, 4000);
     const dismissTimer = setTimeout(() => setShowZoomHint(false), 10000);
+    const gestureOn = immersive ? setTimeout(() => { if (!interactedRef.current) setGestureHint(true); }, 7000) : undefined;
+    const gestureOff = immersive ? setTimeout(() => setGestureHint(false), 15000) : undefined;
+    if (immersive && engineRef.current) setTimeSpeedState(engineRef.current.getTimeSpeed());
 
     const interval = setInterval(() => {
       if (engineRef.current) {
-        setFov(Math.round(engineRef.current.getFov()));
+        const f = engineRef.current.getFov();
+        setFov(Math.round(f));
+        setFovExact(f);
         const dir = engineRef.current.getCameraDirection();
         setCameraAz(Math.round(dir.az));
         setCameraAlt(Math.round(dir.alt));
         if (engineRef.current.getRealTimeMode()) {
           setCurrentTime(engineRef.current.getTime());
         }
+        if (immersive) setFocusedBody(engineRef.current.getFocusedBody());
       }
     }, 200);
     return () => {
       clearInterval(interval);
       clearTimeout(hintTimer);
       clearTimeout(dismissTimer);
+      if (gestureOn) clearTimeout(gestureOn);
+      if (gestureOff) clearTimeout(gestureOff);
     };
-  }, [loaded]);
+  }, [loaded, immersive]);
 
   // Listen for sky-navigate events (from embed page / WebView postMessage)
   useEffect(() => {
@@ -487,6 +548,7 @@ export default function SkyViewer({
   }, []);
 
   const handleTimeJump = useCallback((hours: number) => {
+    setPreviewNight(false);
     if (engineRef.current) {
       engineRef.current.addTime(hours * 3600 * 1000);
       setCurrentTime(engineRef.current.getTime());
@@ -496,11 +558,37 @@ export default function SkyViewer({
   const handleSetNow = useCallback(() => {
     if (engineRef.current) {
       engineRef.current.setTime(new Date());
-      setTimeSpeedState(0);
-      engineRef.current.setTimeSpeed(0);
+      // Immersive: "now" means the live sky (real time); legacy keeps the frozen snapshot
+      const speed = immersive ? 1 : 0;
+      setTimeSpeedState(speed);
+      engineRef.current.setTimeSpeed(speed);
       setCurrentTime(new Date());
+      setPreviewNight(false);
     }
-  }, []);
+  }, [immersive]);
+
+  const handlePlace = useCallback((p: ObserverPlace) => {
+    setPlace(p);
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.setLocation(p.lat, p.lon);
+    if (previewNight) {
+      // Keep showing "tonight" for the new place (or the live sky if it is already night there)
+      const t = nightPreviewTime(p.lat, p.lon, new Date());
+      engine.setTime(t ?? new Date());
+      setCurrentTime(engine.getTime());
+      setPreviewNight(!!t);
+    }
+  }, [previewNight]);
+
+  const exploreBody = useCallback((name: BodyName) => {
+    setTonightOpen(false);
+    setSelectedBody(name);
+    const engine = engineRef.current;
+    if (!engine) return;
+    // Below the horizon: show its sheet (rise time) instead of diving into the ground
+    if (bodyAltAz(name, place.lat, place.lon, engine.getTime()).alt > -0.5) engine.focusBody(name);
+  }, [place.lat, place.lon]);
 
   const handlePlanetsToggle = useCallback(() => {
     setShowPlanets((v) => {
@@ -524,7 +612,10 @@ export default function SkyViewer({
   }, []);
 
   return (
-    <div className={`relative w-full h-full ${className}`}>
+    <div
+      className={cn("relative w-full h-full", immersive && "select-none", className)}
+      onPointerDownCapture={() => { if (!interactedRef.current) { interactedRef.current = true; setGestureHint(false); } }}
+    >
       {/* Three.js canvas container */}
       <div
         ref={containerRef}
@@ -885,17 +976,42 @@ export default function SkyViewer({
         </>
       )}
 
+      {/* ════ Immersive observer UI ════ */}
+      {loaded && showControls && immersive && (
+        <>
+          <ObserverBadge place={place} time={currentTime} realTime={timeSpeed === 1} preview={previewNight} onPlace={handlePlace} onNow={handleSetNow} />
+          <GestureHint visible={gestureHint} />
+          {selectedBody && (
+            <BodySheet
+              key={selectedBody}
+              name={selectedBody}
+              place={place}
+              time={currentTime}
+              planet={selectedBody === "Moon" ? null : engineRef.current?.getPlanets().find((p) => p.name === selectedBody) ?? null}
+              moon={selectedBody === "Moon" ? engineRef.current?.getMoon() ?? null : null}
+              focused={focusedBody === selectedBody}
+              onExplore={() => engineRef.current?.focusBody(selectedBody)}
+              onReturn={() => { engineRef.current?.releaseFocus(true); setSelectedBody(null); }}
+              onClose={() => setSelectedBody(null)}
+            />
+          )}
+          {tonightOpen && (
+            <TonightPanel place={place} time={currentTime} onSelect={exploreBody} onClose={() => setTonightOpen(false)} />
+          )}
+        </>
+      )}
+
       {/* HUD overlay */}
       {loaded && showControls && (
         <>
           {/* ════ Star Search Bar ════ */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 w-72 sm:w-80">
+          <div className={cn("absolute top-4 z-30", immersive ? "left-4 right-4 sm:left-1/2 sm:right-auto sm:w-80 sm:-translate-x-1/2" : "left-1/2 -translate-x-1/2 w-72 sm:w-80")}>
             <div className="relative">
               <div className="flex items-center bg-black/60 backdrop-blur-md border border-white/10 rounded-xl overflow-hidden focus-within:border-amber-400/30 transition-colors">
                 <Search className="w-4 h-4 text-white/40 ml-3 flex-shrink-0" />
                 <input
                   type="text"
-                  placeholder="Search stars, planets..."
+                  placeholder={immersive ? "Étoile, planète, Lune…" : "Search stars, planets..."}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -945,7 +1061,7 @@ export default function SkyViewer({
               {searchOpen && searchQuery.length > 0 && searchResults.length === 0 && (
                 <div className="absolute top-full mt-1 w-full bg-black/85 backdrop-blur-lg border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
                   <div className="px-4 py-3 text-center text-white/40 text-sm">
-                    No stars found for &ldquo;{searchQuery}&rdquo;
+                    {immersive ? <>Aucun résultat pour &ldquo;{searchQuery}&rdquo;</> : <>No stars found for &ldquo;{searchQuery}&rdquo;</>}
                   </div>
                 </div>
               )}
@@ -953,9 +1069,9 @@ export default function SkyViewer({
           </div>
 
           {/* ════ Top-right: Compass + FOV + Star count ════ */}
-          <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
-            {/* Compass mini-map */}
-            <div className="bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl p-3 shadow-lg">
+          <div className={cn("absolute right-4 z-20 flex flex-col items-end gap-2", immersive ? "bottom-[5.5rem] sm:bottom-auto sm:top-4" : "top-4")}>
+            {/* Compass mini-map (immersive phones: the horizon itself carries N/E/S/O) */}
+            <div className={cn("bg-black/60 backdrop-blur-md border border-white/10 rounded-2xl p-3 shadow-lg", immersive && "hidden sm:block")}>
               <div className="relative w-16 h-16">
                 {/* Compass ring */}
                 <svg viewBox="0 0 64 64" className="w-full h-full">
@@ -964,7 +1080,7 @@ export default function SkyViewer({
                   {/* Cardinal directions */}
                   <text x="32" y="8" textAnchor="middle" fill="rgba(251,191,36,0.8)" fontSize="7" fontWeight="bold" fontFamily="monospace">N</text>
                   <text x="32" y="61" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">S</text>
-                  <text x="5" y="34" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">W</text>
+                  <text x="5" y="34" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">{immersive ? "O" : "W"}</text>
                   <text x="59" y="34" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">E</text>
                   {/* Compass needle (rotates with azimuth) */}
                   <g transform={`rotate(${cameraAz}, 32, 32)`}>
@@ -988,13 +1104,14 @@ export default function SkyViewer({
             <div className="flex items-center gap-1.5">
               <div className="bg-black/50 backdrop-blur-sm border border-white/10 rounded-full px-2.5 py-1 flex items-center gap-1.5">
                 <Crosshair className="w-3 h-3 text-white/40" />
-                <span className="text-[10px] text-white/70 font-mono tabular-nums">{fov}°</span>
+                <span className="text-[10px] text-white/70 font-mono tabular-nums">{immersive ? fovLabel : `${fov}°`}</span>
               </div>
               <div className="bg-black/50 backdrop-blur-sm border border-white/10 rounded-full px-2.5 py-1 flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3 text-amber-400/60" />
                 <span className="text-[10px] text-white/50">{starCount.toLocaleString()}</span>
               </div>
             </div>
+            {immersive && <TonightButton onClick={() => { setSelectedBody(null); setTonightOpen((v) => !v); }} />}
           </div>
 
           {/* ════ MODERN BOTTOM CONTROL BAR ════ */}
@@ -1004,8 +1121,8 @@ export default function SkyViewer({
               <div className="mx-auto max-w-2xl px-4 pb-2 animate-in slide-in-from-bottom-4 duration-200">
                 <div className="bg-black/70 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-[0_-8px_40px_rgba(0,0,0,0.5)]">
 
-                  {/* Location selector */}
-                  <div className="mb-4">
+                  {/* Location selector (immersive: top-left observer badge) */}
+                  {!immersive && <div className="mb-4">
                     <div className="flex items-center gap-2 mb-2">
                       <MapPin className="w-3.5 h-3.5 text-amber-400/70" />
                       <span className="text-[10px] uppercase tracking-[0.2em] text-white/50 font-medium">Location</span>
@@ -1021,9 +1138,21 @@ export default function SkyViewer({
                         </option>
                       ))}
                     </select>
-                  </div>
+                  </div>}
 
                   {/* Toggle grid */}
+                  {immersive ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    <ToggleChip icon={<ImageIcon className="w-3.5 h-3.5" />} label="Figures" active={showConstellationArt} onClick={handleConstellationArtToggle} />
+                    <ToggleChip icon={<Milestone className="w-3.5 h-3.5" />} label="Tracés" active={showConstellationLines} onClick={handleConstellationToggle} />
+                    <ToggleChip icon={<Layers className="w-3.5 h-3.5" />} label="Voie lactée" active={showMilkyWay} onClick={handleMilkyWayToggle} />
+                    <ToggleChip icon={<Telescope className="w-3.5 h-3.5" />} label="Ciel profond" active={showDSOs} onClick={handleDSOToggle} />
+                    <ToggleChip icon={<Globe className="w-3.5 h-3.5" />} label="Planètes" active={showPlanets} onClick={handlePlanetsToggle} />
+                    <ToggleChip icon={<Moon className="w-3.5 h-3.5" />} label="Lune" active={showMoonDisc} onClick={handleMoonToggle} />
+                    <ToggleChip icon={<Mountain className="w-3.5 h-3.5" />} label="Paysage" active={showHorizon} onClick={handleHorizonToggle} />
+                    <ToggleChip icon={<Grid3X3 className="w-3.5 h-3.5" />} label="Grille" active={showGrid} onClick={handleGridToggle} />
+                  </div>
+                  ) : (
                   <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                     <ToggleChip icon={<RotateCw className="w-3.5 h-3.5" />} label="Rotate" active={autoRotate} onClick={handleAutoRotateToggle} />
                     <ToggleChip icon={<Cloud className="w-3.5 h-3.5" />} label="Atmo" active={showAtmosphere} onClick={handleAtmosphereToggle} />
@@ -1036,14 +1165,17 @@ export default function SkyViewer({
                     <ToggleChip icon={<Globe className="w-3.5 h-3.5" />} label="Planets" active={showPlanets} onClick={handlePlanetsToggle} />
                     <ToggleChip icon={<Moon className="w-3.5 h-3.5" />} label="Moon" active={showMoonDisc} onClick={handleMoonToggle} />
                   </div>
+                  )}
 
                   {/* Time Controls */}
                   <div className="mt-4 pt-3 border-t border-white/5">
                     <div className="flex items-center gap-2 mb-2">
                       <Clock className="w-3.5 h-3.5 text-amber-400/70" />
-                      <span className="text-[10px] uppercase tracking-[0.2em] text-white/50 font-medium">Time</span>
+                      <span className="text-[10px] uppercase tracking-[0.2em] text-white/50 font-medium">{immersive ? "Temps" : "Time"}</span>
                       <span className="ml-auto text-[10px] font-mono text-white/40">
-                        {currentTime.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                        {immersive
+                          ? `${currentTime.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: place.tz })} ${currentTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: place.tz })}`
+                          : `${currentTime.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`}
                       </span>
                     </div>
 
@@ -1095,7 +1227,7 @@ export default function SkyViewer({
                       ))}
 
                       <span className="mx-1 w-px h-5 bg-white/10" />
-                      <button onClick={handleSetNow} className="text-[10px] text-amber-400/60 hover:text-amber-400 transition-colors px-2 py-0.5">Now</button>
+                      <button onClick={handleSetNow} className="text-[10px] text-amber-400/60 hover:text-amber-400 transition-colors px-2 py-0.5">{immersive ? "Maintenant" : "Now"}</button>
                     </div>
                   </div>
                 </div>
@@ -1120,7 +1252,7 @@ export default function SkyViewer({
                   )}
                 >
                   <Settings2 className="w-4 h-4" />
-                  <span className="text-xs font-medium tracking-wide">Controls</span>
+                  <span className="text-xs font-medium tracking-wide">{immersive ? "Réglages" : "Controls"}</span>
                   <ChevronUp className={cn("w-3.5 h-3.5 transition-transform", showPanel && "rotate-180")} />
                 </button>
               </div>

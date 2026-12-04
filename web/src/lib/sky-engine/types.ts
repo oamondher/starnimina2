@@ -58,6 +58,14 @@ export interface SkyEngineOptions {
   onStarClick?: (index: number, metadata: StarPickData | null) => void;
   /** Callback when a planet is clicked */
   onPlanetClick?: (planet: unknown) => void;
+  /**
+   * Immersive observer mode (/sky-view only): the sky is oriented for the real
+   * location + time (no free spin), landscape horizon, true-scale planets/Moon,
+   * focus & tracking, shower meteors, cinematic intro. Legacy embeds leave it off.
+   */
+  immersive?: boolean;
+  /** Immersive mode: a Solar-System body was clicked ('Moon', 'Jupiter', …) */
+  onBodyClick?: (name: string) => void;
 }
 
 export interface CelestialCoords {

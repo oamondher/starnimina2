@@ -1053,3 +1053,303 @@ export const horizonFragmentShader = /* glsl */ `
   }
 `;
 
+
+// ═══════════════════════════════════════════════════════════════
+// IMMERSIVE MODE — landscape horizon, true-scale bodies, body glow
+// (used only when SkyEngineOptions.immersive is true)
+// ═══════════════════════════════════════════════════════════════
+
+/** Shared GLSL noise helpers (value noise, periodic-safe because sampled in 3D) */
+const NOISE_GLSL = /* glsl */ `
+  float h31(vec3 p) {
+    p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float vnoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h31(i + vec3(0,0,0)), h31(i + vec3(1,0,0)), f.x),
+                   mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x),
+                   mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float fbm3(vec3 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 5; i++) { v += a * vnoise(p); p = p * 2.03 + vec3(1.7, 9.2, 4.1); a *= 0.5; }
+    return v;
+  }
+`;
+
+/**
+ * Landscape horizon: a dark terrain silhouette (procedural ridge, artistic),
+ * atmospheric extinction haze near the horizon and twilight driven by the
+ * REAL Sun altitude/azimuth. Scene frame: Y = zenith, North = +Z, East = −X.
+ */
+export const landscapeVertexShader = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const landscapeFragmentShader = /* glsl */ `
+  varying vec3 vDir;
+  uniform vec3 uSunDir;      // world (horizontal) frame, unit
+  uniform float uSunAlt;     // degrees
+  uniform float uOpacity;    // master fade
+  ${NOISE_GLSL}
+
+  // Ridge height (radians) as a periodic function of azimuth
+  float ridge(vec2 flat2) {
+    vec3 p = vec3(flat2 * 2.2, 0.0);
+    float big = fbm3(p + vec3(3.1, 0.0, 7.7));
+    float detail = fbm3(p * 6.0 + vec3(11.0, 2.0, 5.0));
+    float h = 0.004 + 0.042 * pow(big, 2.2) + 0.004 * detail;
+    return h;
+  }
+
+  void main() {
+    vec3 d = normalize(vDir);
+    float alt = asin(clamp(d.y, -1.0, 1.0));
+    vec2 flat2 = normalize(d.xz + 1e-6);
+    float h = ridge(flat2);
+
+    // Sun-driven sky state
+    float night = 1.0 - smoothstep(-18.0, -6.0, uSunAlt);       // 1 = astronomical night
+    float twilight = smoothstep(-18.0, -2.0, uSunAlt);          // twilight strength
+    float day = smoothstep(-2.0, 6.0, uSunAlt);
+    vec2 sunFlat = normalize(uSunDir.xz + 1e-6);
+    float towardSun = dot(flat2, sunFlat) * 0.5 + 0.5;          // 1 = sun azimuth
+
+    // ── Ground (below the ridge) ──
+    float aa = max(fwidth(alt) * 1.5, 1e-5);
+    float ground = 1.0 - smoothstep(h - aa, h + aa, alt);
+    float depth = clamp(-alt / 1.2, 0.0, 1.0);
+    float tex = fbm3(vec3(flat2 * 40.0, alt * 60.0));
+    vec3 groundCol = mix(vec3(0.010, 0.013, 0.022), vec3(0.002, 0.003, 0.006), depth);
+    groundCol *= 0.8 + 0.4 * tex;
+    // faint rim light where the silhouette meets the glowing sky
+    float rim = exp(-max(h - alt, 0.0) * 260.0) * (0.25 + 0.75 * twilight * towardSun);
+    groundCol += vec3(0.020, 0.028, 0.045) * rim;
+    groundCol = mix(groundCol, groundCol * 1.8 + vec3(0.02, 0.03, 0.05), day * 0.6);
+
+    // ── Sky haze above the ridge: extinction + airglow + twilight ──
+    float above = max(alt - h, 0.0);
+    float haze = exp(-above / 0.055);
+    float broad = exp(-above / 0.35);
+    vec3 nightHaze = vec3(0.030, 0.050, 0.090);
+    vec3 warm = vec3(0.55, 0.26, 0.10);
+    vec3 rose = vec3(0.32, 0.16, 0.26);
+    vec3 dusk = mix(rose, warm, pow(towardSun, 3.0));
+    vec3 hazeCol = mix(nightHaze, dusk, twilight * (0.35 + 0.65 * pow(towardSun, 2.0)));
+    float sunAng = acos(clamp(dot(d, uSunDir), -1.0, 1.0));
+    float sunGlow = exp(-sunAng / 0.25) * twilight;
+    hazeCol += vec3(0.6, 0.32, 0.12) * sunGlow;
+    vec3 dayCol = mix(vec3(0.10, 0.20, 0.42), vec3(0.32, 0.45, 0.62), haze);
+
+    float hazeA = haze * mix(0.55, 0.85, twilight) + broad * twilight * 0.35 + sunGlow * 0.5;
+    // In daylight the sky is washed (stars dimmed) — UI states that the night sky is simulated
+    hazeA = mix(hazeA, 0.72, day);
+    hazeCol = mix(hazeCol, dayCol, day);
+    hazeA = clamp(hazeA, 0.0, 0.95);
+
+    vec3 col = mix(hazeCol, groundCol, ground);
+    float a = mix(hazeA, 1.0, ground) * uOpacity;
+    gl_FragColor = vec4(col, a);
+  }
+`;
+
+/**
+ * True-scale planet body. Body-fixed coordinates come from the object-space
+ * position (pole = +Y), lighting from the real Sun→planet direction in view space.
+ * Surfaces: real equirectangular map when loaded (uHasMap), procedural fallback otherwise.
+ */
+export const planetBodyVertexShader = /* glsl */ `
+  varying vec3 vObj;
+  varying vec3 vNormalV;
+  varying vec3 vViewPos;
+  varying vec2 vUv;
+  void main() {
+    vObj = normalize(position);
+    vUv = uv;
+    vNormalV = normalize(normalMatrix * normal);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = mv.xyz;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+export const planetBodyFragmentShader = /* glsl */ `
+  varying vec3 vObj;
+  varying vec3 vNormalV;
+  varying vec3 vViewPos;
+  varying vec2 vUv;
+  uniform vec3 uLightView;   // unit, view space, from planet toward the Sun
+  uniform int uType;         // 0 Me 1 Ve 2 Ma 3 Ju 4 Sa 5 Ur 6 Ne
+  uniform sampler2D uMap;
+  uniform float uHasMap;
+  uniform float uSeed;
+  ${NOISE_GLSL}
+
+  vec3 jupiter(vec3 o, float lat, float lon) {
+    float warp = (fbm3(o * vec3(3.0, 14.0, 3.0) + uSeed) - 0.5) * 0.10;
+    float l = lat + warp;
+    float b = 0.5 + 0.5 * sin(l * 17.0 + 0.8 * sin(l * 6.0));
+    vec3 zone = vec3(0.93, 0.87, 0.76);
+    vec3 belt = vec3(0.66, 0.46, 0.32);
+    vec3 c = mix(belt, zone, smoothstep(0.25, 0.75, b));
+    c *= 0.88 + 0.24 * fbm3(o * vec3(6.0, 40.0, 6.0) + uSeed);
+    float polar = smoothstep(0.85, 1.2, abs(lat));
+    c = mix(c, vec3(0.55, 0.53, 0.52), polar * 0.7);
+    // Great Red Spot (~22°S) — position along longitude is illustrative
+    vec2 g = vec2((lon - 1.2) * 0.55, (lat + 0.39) * 1.5);
+    float grs = 1.0 - smoothstep(0.035, 0.075, length(g));
+    c = mix(c, vec3(0.78, 0.42, 0.28), grs * 0.85);
+    return c;
+  }
+  vec3 saturn(vec3 o, float lat) {
+    float warp = (fbm3(o * vec3(2.0, 10.0, 2.0) + uSeed) - 0.5) * 0.05;
+    float b = 0.5 + 0.5 * sin((lat + warp) * 22.0);
+    vec3 c = mix(vec3(0.80, 0.70, 0.52), vec3(0.92, 0.85, 0.68), b);
+    c = mix(c, vec3(0.62, 0.62, 0.60), smoothstep(1.0, 1.35, abs(lat)) * 0.6);
+    return c;
+  }
+  vec3 mars(vec3 o, float lat) {
+    float dark = smoothstep(0.48, 0.62, fbm3(o * 2.6 + uSeed));
+    vec3 c = mix(vec3(0.78, 0.44, 0.26), vec3(0.42, 0.24, 0.16), dark * 0.75);
+    c *= 0.85 + 0.3 * fbm3(o * 14.0 + uSeed);
+    float cap = smoothstep(1.13, 1.25, abs(lat));
+    return mix(c, vec3(0.95, 0.94, 0.92), cap);
+  }
+
+  void main() {
+    vec3 o = normalize(vObj);
+    float lat = asin(clamp(o.y, -1.0, 1.0));
+    float lon = atan(o.z, o.x);
+    vec3 albedo;
+    if (uHasMap > 0.5) {
+      albedo = texture2D(uMap, vUv).rgb;
+    } else if (uType == 3) albedo = jupiter(o, lat, lon);
+    else if (uType == 4) albedo = saturn(o, lat);
+    else if (uType == 2) albedo = mars(o, lat);
+    else if (uType == 1) albedo = vec3(0.95, 0.90, 0.78) * (0.94 + 0.08 * fbm3(o * vec3(3.0, 9.0, 3.0) + uSeed));
+    else if (uType == 0) albedo = vec3(0.60, 0.57, 0.54) * (0.75 + 0.45 * fbm3(o * 9.0 + uSeed));
+    else if (uType == 5) albedo = vec3(0.66, 0.86, 0.89) * (0.96 + 0.06 * sin(lat * 10.0));
+    else {
+      albedo = vec3(0.30, 0.47, 0.90) * (0.92 + 0.12 * sin(lat * 14.0 + fbm3(o * 5.0) * 2.0));
+      albedo = mix(albedo, vec3(0.85, 0.9, 1.0), smoothstep(0.62, 0.7, fbm3(o * vec3(2.0, 12.0, 2.0) + uSeed)) * 0.4);
+    }
+
+    vec3 N = normalize(vNormalV);
+    vec3 V = normalize(-vViewPos);
+    vec3 L = normalize(uLightView);
+    float nl = dot(N, L);
+    float mu = max(dot(N, V), 0.0);
+    bool gas = (uType >= 3);
+    // Minnaert limb darkening; soft terminator for atmospheres
+    float k = gas ? 0.65 : (uType == 1 ? 0.55 : 0.85);
+    float lit = pow(max(nl, 0.0), k) * pow(mu, k - 0.5 > 0.0 ? k - 0.5 : 0.0);
+    float soft = smoothstep(-0.06, 0.12, nl);
+    lit = mix(lit * soft, lit, gas ? 0.0 : 1.0);
+    // Exposure: keep the lit disc inside the tone curve so belts/zones stay readable
+    vec3 col = albedo * lit * 0.5;
+    // thin atmospheric limb (Venus, Mars, giants)
+    if (uType != 0) col += albedo * pow(1.0 - mu, 4.0) * max(nl + 0.2, 0.0) * 0.18;
+    col += albedo * 0.006;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/** Saturn's rings — radii in units of Saturn's equatorial radius (C ring 1.24 → A ring 2.27) */
+export const ringBodyVertexShader = /* glsl */ `
+  varying float vR;
+  varying vec3 vWorld;
+  void main() {
+    vR = length(position.xy);
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+
+export const ringBodyFragmentShader = /* glsl */ `
+  varying float vR;
+  varying vec3 vWorld;
+  uniform vec3 uSunWorld;      // unit, world, toward the Sun
+  uniform vec3 uCenter;        // planet centre, world
+  uniform float uPlanetR;      // planet radius, world units
+  uniform vec3 uNormalWorld;   // ring-plane normal, world
+  uniform vec3 uCamWorld;
+  uniform sampler2D uRingMap;  // radial colour+opacity strip (Solar System Scope)
+  uniform float uHasRingMap;
+  uniform vec2 uRingTexR;      // radii (in R) covered by the strip, x=0 → x=1
+  ${NOISE_GLSL}
+
+  void main() {
+    float r = vR;
+    float dens = 0.0;
+    vec3 base;
+    if (uHasRingMap > 0.5) {
+      vec4 t = texture2D(uRingMap, vec2((r - uRingTexR.x) / (uRingTexR.y - uRingTexR.x), 0.5));
+      dens = t.a;
+      base = t.rgb * 1.6;
+    } else {
+    // Approximate ring structure (C, B, Cassini division, A, Encke gap)
+    dens += smoothstep(1.24, 1.26, r) * (1.0 - smoothstep(1.50, 1.53, r)) * 0.22;           // C
+    dens += smoothstep(1.52, 1.56, r) * (1.0 - smoothstep(1.93, 1.95, r)) * 0.92;           // B
+    dens += smoothstep(2.02, 2.03, r) * (1.0 - smoothstep(2.26, 2.27, r)) * 0.62;           // A
+    dens *= 1.0 - (1.0 - smoothstep(2.208, 2.212, r)) * smoothstep(2.200, 2.204, r) * 0.8; // Encke
+    dens *= 0.82 + 0.36 * vnoise(vec3(r * 140.0, 0.0, 0.0));
+    base = mix(vec3(0.72, 0.66, 0.56), vec3(0.93, 0.87, 0.74), smoothstep(1.5, 1.9, r));
+    }
+    if (dens < 0.01) discard;
+    // Lit vs unlit face
+    float sunSide = dot(uNormalWorld, uSunWorld);
+    float camSide = dot(uNormalWorld, normalize(uCamWorld - vWorld));
+    float sameSide = sunSide * camSide > 0.0 ? 1.0 : 0.35;
+    float light = (0.25 + 0.75 * abs(sunSide)) * sameSide;
+
+    // Planet shadow on the rings
+    vec3 toC = uCenter - vWorld;
+    float t = dot(toC, uSunWorld);
+    float dist = length(toC - uSunWorld * t);
+    float shadow = (t > 0.0 && dist < uPlanetR) ? 0.06 : 1.0;
+
+    vec3 col = base * light * shadow * 0.5;
+    gl_FragColor = vec4(col, dens);
+  }
+`;
+
+/** Glow sprites for planets and the Moon (visibility at wide field; fades as the true disc grows) */
+export const bodyGlowVertexShader = /* glsl */ `
+  attribute float aSize;
+  attribute float aAlpha;
+  uniform float uPixelRatio;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vColor = color;
+    vAlpha = aAlpha;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = aSize * uPixelRatio;
+  }
+`;
+
+export const bodyGlowFragmentShader = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    float core = exp(-d * d * 22.0);
+    float halo = exp(-d * d * 4.5) * 0.35;
+    float wide = exp(-d * 3.0) * 0.12;
+    float a = (core + halo + wide) * vAlpha;
+    vec3 c = mix(vColor, vec3(1.0), core * 0.6) * (1.0 + core * 0.8);
+    gl_FragColor = vec4(c, a);
+  }
+`;

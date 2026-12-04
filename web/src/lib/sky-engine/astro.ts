@@ -80,6 +80,37 @@ export function equatorialToHorizontal(
   return { alt, az };
 }
 
+/**
+ * Row-major 3×3 rotation from the equatorial frame of `raDecToCartesian`
+ * to the horizontal scene frame (Y = zenith, North = +Z, East = −X).
+ * East must be −X: it is the only proper rotation (det = +1), so the sky is not mirrored.
+ */
+export function equatorialToHorizonMatrix(latDeg: number, lstHours: number): number[] {
+  const phi = latDeg * DEG;
+  const th = lstHours * 15 * DEG;
+  const sp = Math.sin(phi), cp = Math.cos(phi);
+  const st = Math.sin(th), ct = Math.cos(th);
+  return [
+    -st, 0, -ct,
+    -cp * ct, sp, cp * st,
+    sp * ct, cp, -sp * st,
+  ];
+}
+
+/** Unit vector in the horizontal scene frame for an altitude/azimuth (degrees, az from N through E) */
+export function horizonVector(altDeg: number, azDeg: number): [number, number, number] {
+  const a = altDeg * DEG, z = azDeg * DEG;
+  return [-Math.sin(z) * Math.cos(a), Math.sin(a), Math.cos(z) * Math.cos(a)];
+}
+
+/** Altitude/azimuth (degrees) of a horizontal-frame direction */
+export function vectorToAltAz(x: number, y: number, z: number): { alt: number; az: number } {
+  const len = Math.hypot(x, y, z) || 1;
+  const alt = Math.asin(Math.max(-1, Math.min(1, y / len))) * RAD;
+  const az = ((Math.atan2(-x, z) * RAD) % 360 + 360) % 360;
+  return { alt, az };
+}
+
 /** Julian Day from Date */
 function JD(date: Date): number {
   return date.getTime() / 86400000 + 2440587.5;
@@ -257,6 +288,11 @@ const PLANET_ELEMENTS: Record<string, OrbitalElements> = {
              aR: 0, eR: 0.00016, IR: -0.019, LR: 3034.906, wR: 0.385, OR: 0.177 },
   Saturn:  { a: 9.55491, e: 0.05551, I: 2.489, L: 50.077, w: 93.057, O: 113.666,
              aR: 0, eR: -0.00035, IR: 0.003, LR: 1222.114, wR: 0.575, OR: -0.268 },
+  // JPL "Approximate Positions of the Planets", Table 1 (valid 1800–2050)
+  Uranus:  { a: 19.18916, e: 0.04726, I: 0.773, L: 313.238, w: 170.954, O: 74.017,
+             aR: -0.00196, eR: -0.00004, IR: -0.002, LR: 428.482, wR: 0.408, OR: 0.042 },
+  Neptune: { a: 30.06992, e: 0.00859, I: 1.770, L: -55.120, w: 44.965, O: 131.784,
+             aR: 0.00026, eR: 0.00005, IR: 0.000, LR: 218.459, wR: -0.322, OR: -0.005 },
 };
 
 const PLANET_COLORS: Record<string, [number, number, number]> = {
@@ -265,14 +301,35 @@ const PLANET_COLORS: Record<string, [number, number, number]> = {
   Mars:    [1.0, 0.5, 0.3],
   Jupiter: [1.0, 0.85, 0.6],
   Saturn:  [1.0, 0.9, 0.65],
+  Uranus:  [0.7, 0.9, 0.95],
+  Neptune: [0.45, 0.6, 1.0],
 };
 
 const PLANET_SYMBOLS: Record<string, string> = {
-  Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄",
+  Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Uranus: "⛢", Neptune: "♆",
 };
 
 const PLANET_RADII_KM: Record<string, number> = {
-  Mercury: 2440, Venus: 6052, Mars: 3390, Jupiter: 69911, Saturn: 58232,
+  Mercury: 2440, Venus: 6052, Mars: 3390, Jupiter: 69911, Saturn: 58232, Uranus: 25362, Neptune: 24622,
+};
+
+/** Physical data used by the true-scale planet renderer (IAU WGCCRE 2015 poles, J2000) */
+export interface PlanetPhysical {
+  nameFr: string;
+  poleRa: number;          // hours
+  poleDec: number;         // degrees
+  rotationHours: number;   // sidereal rotation; negative = retrograde
+  kind: string;            // short French description of the body type
+}
+
+export const PLANET_PHYSICAL: Record<string, PlanetPhysical> = {
+  Mercury: { nameFr: "Mercure", poleRa: 281.01 / 15, poleDec: 61.42, rotationHours: 1407.6, kind: "Planète tellurique" },
+  Venus:   { nameFr: "Vénus",   poleRa: 272.76 / 15, poleDec: 67.16, rotationHours: -5832.5, kind: "Planète tellurique" },
+  Mars:    { nameFr: "Mars",    poleRa: 317.68 / 15, poleDec: 52.89, rotationHours: 24.623, kind: "Planète tellurique" },
+  Jupiter: { nameFr: "Jupiter", poleRa: 268.06 / 15, poleDec: 64.50, rotationHours: 9.925, kind: "Géante gazeuse" },
+  Saturn:  { nameFr: "Saturne", poleRa: 40.59 / 15,  poleDec: 83.54, rotationHours: 10.656, kind: "Géante gazeuse" },
+  Uranus:  { nameFr: "Uranus",  poleRa: 257.31 / 15, poleDec: -15.18, rotationHours: -17.24, kind: "Géante de glace" },
+  Neptune: { nameFr: "Neptune", poleRa: 299.36 / 15, poleDec: 43.46, rotationHours: 16.11, kind: "Géante de glace" },
 };
 
 const PLANET_DESCRIPTIONS: Record<string, string> = {
@@ -281,6 +338,8 @@ const PLANET_DESCRIPTIONS: Record<string, string> = {
   Mars: "Mars is the fourth planet from the Sun and the second-smallest planet in the Solar System. Mars carries the name of the Roman god of war and is often called the 'Red Planet'.",
   Jupiter: "Jupiter is the fifth planet from the Sun and the largest in the Solar System. It is a gas giant with a mass nearly 2.5 times that of all the other planets combined.",
   Saturn: "Saturn is the sixth planet from the Sun and the second-largest in the Solar System, after Jupiter. It is best known for its prominent ring system made up of ice and rock particles.",
+  Uranus: "Uranus is the seventh planet from the Sun, an ice giant whose rotation axis is tilted by about 98°, so it rolls around the Sun on its side.",
+  Neptune: "Neptune is the eighth and farthest known planet from the Sun, an ice giant with the strongest winds measured in the Solar System.",
 };
 
 /** Solve Kepler's equation M = E - e*sin(E) by Newton-Raphson */
@@ -366,20 +425,23 @@ export function planetPositions(date: Date): PlanetData[] {
     // Approximate apparent magnitude
     // Using simplified formula: V ≈ V(1,0) + 5*log10(r*geocDist)
     const V10: Record<string, number> = {
-      Mercury: -0.36, Venus: -4.34, Mars: -1.51, Jupiter: -9.25, Saturn: -8.88,
+      Mercury: -0.36, Venus: -4.34, Mars: -1.51, Jupiter: -9.25, Saturn: -8.88, Uranus: -7.19, Neptune: -6.87,
     };
     const phaseAngle = Math.acos(
       (helio.r * helio.r + geocDist * geocDist - (earth.r ?? 1) * (earth.r ?? 1))
       / (2 * helio.r * geocDist)
     );
-    const mag = (V10[name] ?? 0)
-      + 5 * Math.log10(helio.r * geocDist)
-      + (name === "Venus" ? 0.01 * (phaseAngle * RAD) : 0);
+    const a = phaseAngle * RAD;
+    // Venus: Mallama & Hilton (2018) phase curve (valid α < 163.7°); others: opposition value only
+    const mag = name === "Venus"
+      ? -4.384 + 5 * Math.log10(helio.r * geocDist)
+        - 1.044e-3 * a + 3.687e-4 * a * a - 2.814e-6 * a ** 3 + 8.938e-9 * a ** 4
+      : (V10[name] ?? 0) + 5 * Math.log10(helio.r * geocDist);
 
     // Angular diameter (arcseconds) — approximate equatorial radii in AU
     const radiiAU: Record<string, number> = {
       Mercury: 1.63e-5, Venus: 4.045e-5, Mars: 2.27e-5,
-      Jupiter: 4.778e-4, Saturn: 4.028e-4,
+      Jupiter: 4.778e-4, Saturn: 4.028e-4, Uranus: 1.695e-4, Neptune: 1.646e-4,
     };
     const angDiam = 2 * (radiiAU[name] ?? 1e-5) / geocDist * 206265;
 
