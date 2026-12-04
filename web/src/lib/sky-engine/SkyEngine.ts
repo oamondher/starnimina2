@@ -60,9 +60,17 @@ import {
   dsoFragmentShader,
   horizonVertexShader,
   horizonFragmentShader,
+  dustVertexShader,
+  dustFragmentShader,
+  nebulaVertexShader,
+  nebulaFragmentShader,
+  vignetteShader,
 } from './shaders';
 import { buildConstellationLines, CONSTELLATIONS } from './constellations';
-import { buildConstellationArtGroup } from './constellation-art';
+import { buildConstellationArtGroup, setArtOpacity, setArtColor, ART_STROKE } from './constellation-art';
+
+/** Warm starlight used for the highlighted / revealed figure */
+const ART_HIGHLIGHT = new THREE.Color(1.0, 0.9, 0.74);
 import { DSO_CATALOG, dsoColor, type DSOEntry } from './dso';
 
 import type { SkyEngineOptions, ObserverLocation, StarPickData } from './types';
@@ -139,7 +147,7 @@ interface RevealState {
   onComplete?: () => void;
 }
 
-const REVEAL_GOLD = new THREE.Color(1.25, 0.9, 0.42); // slightly HDR gold → soft bloom, no haze
+const REVEAL_GOLD = new THREE.Color(1.15, 1.02, 0.86); // warm starlight (slightly HDR) → soft bloom, no yellow haze
 
 const burstVertexShader = /* glsl */ `
   attribute vec3 aDir;
@@ -227,6 +235,7 @@ export class SkyEngine {
   // ── Objects ──
   private starPoints!: THREE.Points;
   private dustPoints: THREE.Points | null = null;
+  private cosmicDust: THREE.Points | null = null;
   private atmosphereMesh!: THREE.Mesh;
   private milkyWayMesh!: THREE.Mesh;
   private celestialSphere!: THREE.Group;
@@ -246,6 +255,7 @@ export class SkyEngine {
   private moonDispMap: THREE.Texture | null = null;
   private constellationLines: THREE.LineSegments | null = null;
   private constellationArtGroup: THREE.Group | null = null;
+  private nebulaGroup: THREE.Group | null = null;
   private showConstellationArt: boolean = true;
   private highlightedConstellation: string | null = null;
   private artOpacities: Map<string, number> = new Map();
@@ -408,6 +418,8 @@ export class SkyEngine {
     if (this.showAtmosphere) this.buildAtmosphere();
     this.buildConstellations();
     this.buildConstellationArt();
+    this.buildCosmicDust();
+    this.buildNebulae();
     this.buildDSOs();
     this.buildHorizon();
 
@@ -625,8 +637,15 @@ export class SkyEngine {
 
     if (this.milkyWayMesh) {
       const current = this.milkyWayMesh.material as THREE.ShaderMaterial;
+      // The panorama is an equatorial map (RA = (0.5 - u)·24h): with the
+      // inside-out sphere UVs that is exactly the celestial-sphere frame.
+      this.milkyWayMesh.rotation.set(0, 0, 0);
+      // Smooth the photo's pin-point stars only on the HD map (the 2K preview is already soft)
+      const img = texture.image as { width?: number } | undefined;
+      const bias = (img?.width ?? 0) >= 4096 ? 1.6 : 0.0;
       if (current.uniforms.uTexture) {
         current.uniforms.uTexture.value = texture;
+        if (current.uniforms.uBias) current.uniforms.uBias.value = bias;
       } else {
         current.dispose();
         this.milkyWayMesh.material = new THREE.ShaderMaterial({
@@ -634,8 +653,9 @@ export class SkyEngine {
           fragmentShader: milkyWayFragmentShader,
           uniforms: {
             uTexture: { value: texture },
-            uBrightness: { value: 0.6 },
+            uBrightness: { value: 3.5 },
             uContrast: { value: 1.8 },
+            uBias: { value: bias },
           },
           side: THREE.FrontSide,
           transparent: true,
@@ -666,7 +686,7 @@ export class SkyEngine {
       vertexShader: gridVertexShader,
       fragmentShader: gridFragmentShader,
       uniforms: {
-        uColor: { value: new THREE.Color(0.15, 0.35, 0.65) }, // Soft blue
+        uColor: { value: new THREE.Color(0.12, 0.28, 0.55) }, // Subtle cool blue
       },
       transparent: true,
       depthWrite: false,
@@ -687,6 +707,88 @@ export class SkyEngine {
     this.constellationArtGroup = buildConstellationArtGroup(497, anisotropy);
     this.constellationArtGroup.visible = this.showConstellationArt;
     this.celestialSphere.add(this.constellationArtGroup);
+  }
+
+  private buildCosmicDust(): void {
+    const count = this.isMobile ? 600 : 2000;
+    const positions = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
+    const R = 470;
+
+    for (let i = 0; i < count; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = R + (Math.random() - 0.5) * 60;
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = r * Math.cos(phi);
+      sizes[i] = 1.5 + Math.random() * 3.0;
+      phases[i] = Math.random();
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
+    geometry.setAttribute('aPhase', new THREE.Float32BufferAttribute(phases, 1));
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: dustVertexShader,
+      fragmentShader: dustFragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+        uFov: { value: this.fov },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    this.cosmicDust = new THREE.Points(geometry, material);
+    this.celestialSphere.add(this.cosmicDust);
+  }
+
+  private buildNebulae(): void {
+    this.nebulaGroup = new THREE.Group();
+    const SPHERE_RADIUS = 492;
+
+    const NEBULAE: { ra: number; dec: number; size: number; color: [number, number, number]; opacity: number }[] = [
+      { ra: 5.59, dec: -5.39, size: 45, color: [0.8, 0.2, 0.3], opacity: 0.08 },
+      { ra: 5.68, dec: -1.95, size: 55, color: [0.9, 0.3, 0.35], opacity: 0.06 },
+      { ra: 18.31, dec: -13.78, size: 40, color: [0.9, 0.35, 0.25], opacity: 0.07 },
+      { ra: 20.98, dec: 44.33, size: 60, color: [0.7, 0.15, 0.2], opacity: 0.05 },
+      { ra: 10.73, dec: -59.87, size: 70, color: [0.9, 0.4, 0.2], opacity: 0.06 },
+      { ra: 6.65, dec: -20.76, size: 35, color: [0.3, 0.5, 0.9], opacity: 0.06 },
+      { ra: 0.78, dec: 61.25, size: 30, color: [0.6, 0.3, 0.7], opacity: 0.05 },
+      { ra: 17.96, dec: -23.03, size: 50, color: [0.8, 0.5, 0.3], opacity: 0.07 },
+    ];
+
+    for (const neb of NEBULAE) {
+      const [x, y, z] = raDecToCartesian(neb.ra, neb.dec, SPHERE_RADIUS);
+      const geometry = new THREE.PlaneGeometry(neb.size, neb.size);
+      const material = new THREE.ShaderMaterial({
+        vertexShader: nebulaVertexShader,
+        fragmentShader: nebulaFragmentShader,
+        uniforms: {
+          uColor: { value: new THREE.Color(neb.color[0], neb.color[1], neb.color[2]) },
+          uOpacity: { value: neb.opacity },
+          uTime: { value: 0 },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.lookAt(0, 0, 0);
+      mesh.renderOrder = -2;
+      this.nebulaGroup.add(mesh);
+    }
+
+    this.celestialSphere.add(this.nebulaGroup);
   }
 
 
@@ -1140,17 +1242,17 @@ export class SkyEngine {
         const id = mesh.userData.constellationId as string;
         const artAlpha = this.artOpacities.get(id) ?? 0;
         // Scale label visibility: visible once art is noticeable
-        const labelAlpha = Math.min(1, artAlpha * 5) * 0.85;
+        const labelAlpha = Math.min(1, artAlpha * 3) * 0.8;
         if (labelAlpha < 0.05) continue;
 
         const isHighlighted = this.highlightedConstellation === id;
-        const fontSize = isHighlighted ? '13px' : '11px';
-        const fontWeight = isHighlighted ? '500' : '300';
+        const fontSize = isHighlighted ? '12px' : '10px';
+        const fontWeight = isHighlighted ? '500' : '400';
 
         const lbl = document.createElement('div');
         lbl.textContent = name;
-        const labelColor = isHighlighted ? '255,214,140' : '235,215,175';
-        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 8}px;transform:translateX(-50%);color:rgba(${labelColor},${labelAlpha.toFixed(2)});font-size:${fontSize};font-weight:${fontWeight};letter-spacing:4px;text-transform:uppercase;white-space:nowrap;font-family:'Cinzel','Playfair Display',Georgia,serif;text-shadow:0 0 14px rgba(255,190,90,${isHighlighted ? '0.55' : '0.3'}),0 0 4px rgba(0,0,0,0.9);transition:opacity 0.3s;`;
+        const labelColor = isHighlighted ? '255,244,228' : '205,220,255';
+        lbl.style.cssText = `position:absolute;left:${scr.x}px;top:${scr.y + 8}px;transform:translateX(-50%);color:rgba(${labelColor},${labelAlpha.toFixed(2)});font-size:${fontSize};font-weight:${fontWeight};letter-spacing:0.42em;text-transform:uppercase;white-space:nowrap;font-family:'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif;text-shadow:0 0 18px rgba(120,160,255,${isHighlighted ? '0.35' : '0.25'}),0 0 3px rgba(0,0,0,0.9);transition:opacity 0.3s;`;
         this.labelOverlay!.appendChild(lbl);
       }
     } else if (this.showConstellations && this.fov > 15) {
@@ -1199,21 +1301,25 @@ export class SkyEngine {
     const renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(renderPass);
 
-    // Bloom pass — on mobile it runs at half resolution (≈4× cheaper) so stars still glow
+    // Bloom pass — cinematic glow (stronger for premium feel)
     this.bloomScale = isMobile ? 0.5 : 1;
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(w * this.bloomScale, h * this.bloomScale),
-      (options.bloomStrength ?? 1.4) * (isMobile ? 0.85 : 1),
-      options.bloomRadius ?? 0.65,
-      options.bloomThreshold ?? 0.2
+      (options.bloomStrength ?? 1.8) * (isMobile ? 0.85 : 1),
+      options.bloomRadius ?? 0.75,
+      options.bloomThreshold ?? 0.15
     );
     this.composer.addPass(this.bloomPass);
 
-    // Tone mapping pass (ACES Filmic) — lightweight, keep on all devices
+    // Tone mapping pass (ACES Filmic)
     this.toneMapPass = new ShaderPass(toneMappingShader);
-    this.toneMapPass.uniforms.exposure.value = 1.2;
+    this.toneMapPass.uniforms.exposure.value = 1.3;
     this.toneMapPass.uniforms.gamma.value = 2.2;
     this.composer.addPass(this.toneMapPass);
+
+    // Vignette + chromatic aberration (cinematic framing)
+    const vignettePass = new ShaderPass(vignetteShader);
+    this.composer.addPass(vignettePass);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -1371,6 +1477,21 @@ export class SkyEngine {
       dMat.uniforms.uFov.value = this.fov;
     }
 
+    // Update cosmic dust
+    if (this.cosmicDust) {
+      const dustMat = this.cosmicDust.material as THREE.ShaderMaterial;
+      dustMat.uniforms.uTime.value = elapsed;
+      dustMat.uniforms.uFov.value = this.fov;
+    }
+
+    // Update nebulae
+    if (this.nebulaGroup) {
+      for (const child of this.nebulaGroup.children) {
+        const mat = (child as THREE.Mesh).material as THREE.ShaderMaterial;
+        if (mat.uniforms.uTime) mat.uniforms.uTime.value = elapsed;
+      }
+    }
+
     // Constellation art: gaze-proximity + tap highlight + FOV fade
     if (this.constellationArtGroup && this.constellationArtGroup.visible) {
       // FOV-based base visibility: visible at mid-range (20°–80°)
@@ -1393,7 +1514,6 @@ export class SkyEngine {
 
       for (const child of this.constellationArtGroup.children) {
         const mesh = child as THREE.Mesh;
-        const mat = mesh.material as THREE.MeshBasicMaterial;
         const id = mesh.userData.constellationId as string;
         const center = mesh.userData.centerPosition as THREE.Vector3 | undefined;
 
@@ -1408,16 +1528,14 @@ export class SkyEngine {
 
         // Compute target opacity
         let targetOpacity: number;
-        if (this.highlightedConstellation === id) {
-          // Tapped / revealed constellation: luminous golden highlight
-          targetOpacity = Math.max(fovFactor, 0.35) * 0.8;
+        const isHighlighted = this.highlightedConstellation === id;
+        if (isHighlighted) {
+          targetOpacity = Math.max(fovFactor, 0.3) * 0.18;
         } else if (this.highlightedConstellation !== null) {
-          // Another constellation is highlighted: dim others
-          targetOpacity = fovFactor * gazeBoost * 0.05;
+          targetOpacity = fovFactor * gazeBoost * 0.015;
         } else {
-          // No highlight: gaze-proximity based — subtle ambient + boost near center
-          const ambient = 0.05;  // subtle always-on golden haze
-          const gazeMax = 0.3;   // boosted when looking at it
+          const ambient = 0.01;
+          const gazeMax = 0.10;
           targetOpacity = fovFactor * (ambient + gazeBoost * (gazeMax - ambient));
         }
 
@@ -1425,7 +1543,8 @@ export class SkyEngine {
         const currentOpacity = this.artOpacities.get(id) ?? 0;
         const newOpacity = currentOpacity + (targetOpacity - currentOpacity) * lerpT;
         this.artOpacities.set(id, newOpacity);
-        mat.opacity = newOpacity;
+        setArtOpacity(mesh, newOpacity);
+        setArtColor(mesh, isHighlighted ? ART_HIGHLIGHT : ART_STROKE);
       }
     }
 
@@ -2182,7 +2301,7 @@ export class SkyEngine {
         uSize: { value: this.isMobile ? 64 : 84 },
         uPixelRatio: { value: pixelRatio },
         uTime: { value: 0 },
-        uColor: { value: new THREE.Color(1.1, 0.82, 0.45) },
+        uColor: { value: new THREE.Color(1.0, 0.93, 0.82) },
         uOpacity: { value: 0 },
       },
       transparent: true,

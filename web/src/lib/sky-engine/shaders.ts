@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Sky Engine — GLSL Shaders
  *
  * Star rendering: magnitude-based sizing, B-V color, glow falloff
@@ -36,9 +36,8 @@ export const starVertexShader = /* glsl */ `
     
     // Logarithmic flux → visual size
     float flux = pow(10.0, -0.4 * (aMagnitude + 1.5));
-    float rawSize = sqrt(flux) * 42.0 * zoomFactor;
-    // Cap maximum size — keep stars realistic (smaller than moon)
-    float size = max(1.5, min(rawSize, 18.0 * zoomFactor));
+    float rawSize = sqrt(flux) * 48.0 * zoomFactor;
+    float size = max(1.5, min(rawSize, 22.0 * zoomFactor));
     
     // Scintillation (twinkling) — multi-octave for organic feel
     float twinkleStrength = smoothstep(0.0, 4.5, aMagnitude) * 0.35;
@@ -64,70 +63,72 @@ export const starFragmentShader = /* glsl */ `
   varying vec3 vColor;
   varying float vMagnitude;
   varying float vPointSize;
-  
+
   uniform float uLimitMag;
   uniform float uTime;
-  
+
   void main() {
     vec2 center = gl_PointCoord - vec2(0.5);
     float dist = length(center) * 2.0;
-    
+
     if (dist > 1.0) discard;
-    
-    // ── Multi-layer cinematic glow ──
-    
-    // Core: bright center (tight Gaussian)
-    float core = exp(-dist * dist * 22.0);
-    
-    // Inner halo: soft colored glow
-    float innerHalo = exp(-dist * dist * 5.5) * 0.35;
-    
-    // Outer corona: subtle extended glow
-    float corona = exp(-dist * dist * 1.5) * 0.05;
-    
-    // ── Animated flicker (subtle organic twinkling) ──
+
+    // ── Airy disc + multi-layer cinematic glow ──
+
+    // Tight Airy-like core (PSF)
+    float core = exp(-dist * dist * 28.0);
+
+    // Inner halo: rich colored glow
+    float innerHalo = exp(-dist * dist * 6.0) * 0.4;
+
+    // Outer corona: extended bloom feeder
+    float corona = exp(-dist * dist * 1.2) * 0.08;
+
+    // ── Atmospheric scintillation ──
     float t = uTime;
     float flicker = 1.0
-      - 0.06 * sin(t * 1.7 + vMagnitude * 4.1 + gl_FragCoord.x * 0.013)
-      - 0.04 * sin(t * 2.9 + vMagnitude * 7.3 + gl_FragCoord.y * 0.011)
+      - 0.07 * sin(t * 1.7 + vMagnitude * 4.1 + gl_FragCoord.x * 0.013)
+      - 0.05 * sin(t * 2.9 + vMagnitude * 7.3 + gl_FragCoord.y * 0.011)
       - 0.03 * sin(t * 0.8 + vMagnitude * 2.0);
     float flickerMix = smoothstep(0.0, 5.0, vMagnitude);
     flicker = mix(1.0, flicker, flickerMix);
-    
-    // ── Subtle diffraction spikes for brightest stars only ──
+
+    // ── Dramatic diffraction spikes (telescope-quality) ──
     float spikes = 0.0;
-    if (vMagnitude < 1.5 && vPointSize > 4.0) {
-      // Jewel-like 4-point cross + faint diagonal flare, slowly breathing
-      float spikeStrength = min(smoothstep(1.5, -1.0, vMagnitude), 1.0) * 0.32;
+    if (vMagnitude < 2.5 && vPointSize > 3.0) {
+      float spikeStrength = min(smoothstep(2.5, -1.5, vMagnitude), 1.0) * 0.55;
       float angle = atan(center.y, center.x);
-      float spike4 = pow(abs(cos(angle * 2.0)), 90.0);
-      float spike4b = pow(abs(sin(angle * 2.0)), 120.0) * 0.25;
-      float breathe = 0.85 + 0.15 * sin(uTime * 0.9 + vMagnitude * 3.0);
-      spikes = (spike4 + spike4b) * spikeStrength * breathe * pow(1.0 - dist, 1.6);
+      // 6-point star pattern (like Schmidt-Cassegrain spider vanes)
+      float spike6 = pow(abs(cos(angle * 3.0)), 80.0);
+      // Secondary 6-point rotated 30deg
+      float spike6b = pow(abs(cos(angle * 3.0 + 0.524)), 140.0) * 0.3;
+      float breathe = 0.88 + 0.12 * sin(uTime * 0.7 + vMagnitude * 3.0);
+      float radialFade = pow(max(1.0 - dist, 0.0), 1.2);
+      spikes = (spike6 + spike6b) * spikeStrength * breathe * radialFade;
     }
-    
+
     float brightness = (core + innerHalo + corona + spikes) * flicker;
-    
-    // ── Color: white-hot core → B-V colored halo → cooler corona ──
-    vec3 hotWhite = vec3(1.0, 0.98, 0.96);
-    vec3 coreColor = mix(hotWhite, vColor, 0.15);
-    vec3 haloColor = vColor;
-    vec3 coronaColor = mix(vColor, vec3(0.7, 0.75, 1.0), 0.15);
-    
+
+    // ── Color: white-hot core → B-V colored halo → blue corona ──
+    vec3 hotWhite = vec3(1.0, 0.99, 0.97);
+    vec3 coreColor = mix(hotWhite, vColor, 0.1);
+    vec3 haloColor = vColor * 1.1;
+    vec3 coronaColor = mix(vColor, vec3(0.65, 0.72, 1.0), 0.2);
+
     vec3 finalColor = coreColor * core
                     + haloColor * innerHalo
                     + coronaColor * corona
-                    + hotWhite * spikes * 0.4;
-    
+                    + mix(hotWhite, vColor, 0.3) * spikes * 0.5;
+
     // Magnitude-based overall brightness
     float magBrightness = smoothstep(uLimitMag, -1.5, vMagnitude);
-    
-    // HDR: gentle boost for bright stars — keep realistic
-    float brightFactor = smoothstep(3.0, -1.5, vMagnitude);  // 0..1 range
-    float hdrMultiplier = 1.0 + brightFactor * 0.7;           // max 1.7x — subtle
-    
+
+    // HDR: strong boost for bright stars — feeds bloom for cinematic glow
+    float brightFactor = smoothstep(3.5, -1.5, vMagnitude);
+    float hdrMultiplier = 1.0 + brightFactor * 1.4;
+
     finalColor *= magBrightness * hdrMultiplier;
-    
+
     gl_FragColor = vec4(finalColor, brightness * magBrightness);
   }
 `;
@@ -257,18 +258,24 @@ export const milkyWayFragmentShader = /* glsl */ `
   uniform sampler2D uTexture;
   uniform float uBrightness;
   uniform float uContrast;
+  uniform float uBias;
   
   void main() {
-    vec4 texColor = texture2D(uTexture, vUv);
-    
-    // Apply contrast and brightness
-    vec3 color = texColor.rgb;
-    color = (color - 0.5) * uContrast + 0.5;
-    color *= uBrightness;
-    
-    // Slight blue tint for realism
-    color *= vec3(0.85, 0.9, 1.0);
-    
+    // Mip bias: keeps the band, clouds and dust lanes but melts the photo's
+    // own pin-point stars (our real catalogue stars are drawn on top).
+    vec4 texColor = texture2D(uTexture, vUv, uBias);
+
+    // The panorama is a very dark linear photo: grade it in perceptual space.
+    vec3 p = pow(max(texColor.rgb, 0.0), vec3(1.0 / 2.2));
+    p = max(p - 0.03, 0.0) * uBrightness;          // black point + gain
+    vec3 color = pow(min(p, vec3(1.0)), vec3(uContrast)); // back to linear-ish
+
+    // True-colour saturation: warm golden core, cool blue arms
+    float l = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    // faint → neutral (no chroma noise); bright clouds keep vivid true colour
+    float sat = mix(0.4, 1.3, smoothstep(0.03, 0.18, l));
+    color = mix(vec3(l), color, sat) * vec3(0.95, 0.97, 1.06);
+
     gl_FragColor = vec4(max(color, vec3(0.0)), texColor.a);
   }
 `;
@@ -746,11 +753,11 @@ export const deepSpaceFragmentShader = /* glsl */ `
   uniform float uTime;
   uniform sampler2D uGalaxyTex;
   uniform float uHasTexture;
-  
+
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
   }
-  
+
   float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
@@ -761,7 +768,7 @@ export const deepSpaceFragmentShader = /* glsl */ `
       f.y
     );
   }
-  
+
   float fbm(vec2 p) {
     float f = 0.0;
     float amp = 0.5;
@@ -772,27 +779,204 @@ export const deepSpaceFragmentShader = /* glsl */ `
     }
     return f;
   }
-  
+
   void main() {
+    // ── Deep space with volumetric nebula color ──
+    vec3 navy = vec3(0.005, 0.008, 0.020) * (0.85 + 0.35 * vUv.y);
+
+    // Procedural nebula regions — subtle colored gas clouds
+    float n1 = fbm(vUv * 3.0 + vec2(0.3, 0.7));
+    float n2 = fbm(vUv * 5.0 + vec2(1.4, 2.1));
+    float n3 = fbm(vUv * 7.0 + vec2(3.1, 0.5));
+
+    // Deep blue nebula wisps
+    vec3 nebula1 = vec3(0.015, 0.025, 0.06) * smoothstep(0.35, 0.7, n1) * 0.6;
+    // Faint magenta / emission nebula tint
+    vec3 nebula2 = vec3(0.04, 0.008, 0.03) * smoothstep(0.45, 0.75, n2) * 0.4;
+    // Teal reflection nebula
+    vec3 nebula3 = vec3(0.008, 0.025, 0.035) * smoothstep(0.5, 0.8, n3) * 0.35;
+
+    vec3 color = navy + nebula1 + nebula2 + nebula3;
+
     if (uHasTexture > 0.5) {
-      // ── Galaxy texture background ──
       vec3 texColor = texture2D(uGalaxyTex, vUv).rgb;
-      
-      // Slight warm/cool tint for depth
-      vec3 tinted = texColor * vec3(0.95, 0.93, 1.05);
-      
-      // Film grain
-      float grain = (hash(gl_FragCoord.xy + fract(uTime * 0.1)) - 0.5) * 0.003;
-      tinted += grain;
-      
-      gl_FragColor = vec4(max(tinted, 0.0), 1.0);
-    } else {
-      // ── Pure black fallback (shown briefly while texture loads) ──
-      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+      float l = dot(texColor, vec3(0.2126, 0.7152, 0.0722));
+      color += vec3(l) * 0.012;
     }
+
+    // Film grain
+    float grain = (hash(gl_FragCoord.xy + fract(uTime * 0.1)) - 0.5) * 0.004;
+    color += grain;
+
+    gl_FragColor = vec4(max(color, 0.0), 1.0);
   }
 `;
 
+// ═══════════════════════════════════════════════════════════════
+// COSMIC DUST PARTICLES — Floating motes for depth parallax
+// ═══════════════════════════════════════════════════════════════
+
+export const dustVertexShader = /* glsl */ `
+  attribute float aSize;
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uPixelRatio;
+  uniform float uFov;
+  varying float vAlpha;
+  varying float vPhase;
+
+  void main() {
+    vPhase = aPhase;
+    vec3 pos = position;
+    // Gentle drift
+    float drift = uTime * 0.02;
+    pos.x += sin(drift + aPhase * 6.28) * 2.0;
+    pos.y += cos(drift * 0.7 + aPhase * 3.14) * 1.5;
+    pos.z += sin(drift * 0.5 + aPhase * 4.71) * 2.0;
+
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+
+    float fovScale = 60.0 / max(uFov, 1.0);
+    float size = aSize * fovScale * uPixelRatio;
+    gl_PointSize = max(1.0, min(size, 6.0));
+
+    // Fade based on breathing cycle
+    float breathe = 0.5 + 0.5 * sin(uTime * 0.6 + aPhase * 6.28);
+    vAlpha = breathe * 0.35;
+  }
+`;
+
+export const dustFragmentShader = /* glsl */ `
+  varying float vAlpha;
+  varying float vPhase;
+  uniform float uTime;
+
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    float glow = exp(-d * d * 4.0);
+    // Slight color variation per particle
+    vec3 color = mix(
+      vec3(0.6, 0.7, 1.0),
+      vec3(1.0, 0.9, 0.8),
+      vPhase
+    ) * 0.15;
+    gl_FragColor = vec4(color * glow, glow * vAlpha);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// NEBULA BILLBOARD — Procedural volumetric gas cloud sprites
+// ═══════════════════════════════════════════════════════════════
+
+export const nebulaVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const nebulaFragmentShader = /* glsl */ `
+  varying vec2 vUv;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uTime;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+
+  float fbm(vec2 p) {
+    float f = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 6; i++) {
+      f += amp * noise(p);
+      p *= 2.0;
+      amp *= 0.5;
+    }
+    return f;
+  }
+
+  void main() {
+    vec2 p = (vUv - 0.5) * 2.0;
+    float dist = length(p);
+    if (dist > 1.0) discard;
+
+    // Procedural gas cloud structure
+    float n = fbm(p * 3.0 + uTime * 0.02);
+    float n2 = fbm(p * 5.0 - uTime * 0.015 + 3.0);
+
+    // Soft radial falloff
+    float radial = 1.0 - smoothstep(0.0, 1.0, dist);
+    radial = radial * radial;
+
+    // Cloud density
+    float density = radial * (0.5 + 0.5 * n) * (0.6 + 0.4 * n2);
+    density = smoothstep(0.05, 0.6, density);
+
+    // Color variation within the nebula
+    vec3 color = uColor;
+    color = mix(color, color * vec3(1.2, 0.9, 1.1), n * 0.4);
+    color = mix(color, color * vec3(0.8, 1.0, 1.3), n2 * 0.3);
+
+    float alpha = density * uOpacity;
+    gl_FragColor = vec4(color * alpha, alpha);
+  }
+`;
+
+// ═══════════════════════════════════════════════════════════════
+// POST-PROCESSING — Vignette + Chromatic Aberration
+// ═══════════════════════════════════════════════════════════════
+
+export const vignetteShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uIntensity: { value: 0.4 },
+    uSmoothness: { value: 0.5 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uIntensity;
+    uniform float uSmoothness;
+    varying vec2 vUv;
+
+    void main() {
+      vec4 color = texture2D(tDiffuse, vUv);
+      vec2 center = vUv - 0.5;
+      float dist = length(center) * 1.414;
+      float vignette = 1.0 - smoothstep(1.0 - uSmoothness, 1.0, dist) * uIntensity;
+
+      float caStrength = dist * dist * 0.003;
+      vec2 caOffset = center * caStrength;
+      float r = texture2D(tDiffuse, vUv + caOffset).r;
+      float b = texture2D(tDiffuse, vUv - caOffset).b;
+      color.r = mix(color.r, r, 0.5);
+      color.b = mix(color.b, b, 0.5);
+
+      gl_FragColor = vec4(color.rgb * vignette, color.a);
+    }
+  `,
+};
 // ═══════════════════════════════════════════════════════════════
 // DSO (Deep Sky Object) SHADERS — Fuzzy glow sprites
 // ═══════════════════════════════════════════════════════════════

@@ -415,26 +415,33 @@ export function bvToRGB(bv: number): [number, number, number] {
   // Temperature from B-V (Ballesteros formula)
   const T = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62));
   
-  let r: number, g: number, b: number;
-  
-  // Planckian locus approximation to CIE 1931 xy
-  // Based on Hernandez-Andres et al. (1999) simplified
-  if (T >= 1667 && T <= 4000) {
-    r = 1.0;
-    g = Math.max(0, -0.5 + 0.000457 * T - 3.4e-8 * T * T);
-    b = Math.max(0, -0.8 + 0.00035 * T - 2.6e-8 * T * T);
-  } else if (T > 4000 && T <= 7500) {
-    r = Math.max(0, 1.5 - 0.00008 * T);
-    g = Math.max(0, 0.4 + 0.00008 * T - 8e-9 * T * T);
-    b = Math.max(0, -0.1 + 0.00015 * T - 8e-9 * T * T);
-  } else if (T > 7500 && T <= 40000) {
-    r = Math.max(0, 0.8 - 0.000015 * T);
-    g = Math.max(0, 0.85 - 0.000008 * T);
-    b = 1.0;
+  // Astrophotography palette keyed on temperature: deep orange M giants,
+  // warm K, cream G, white F, then ever bluer A/B/O. Never green-dominant.
+  const STOPS: [number, number, number, number][] = [
+    [3000, 1.0, 0.56, 0.30],
+    [4000, 1.0, 0.72, 0.47],
+    [5200, 1.0, 0.86, 0.70],
+    [6000, 1.0, 0.95, 0.88],
+    [7000, 0.95, 0.96, 1.0],
+    [9000, 0.80, 0.87, 1.0],
+    [15000, 0.66, 0.77, 1.0],
+    [30000, 0.58, 0.70, 1.0],
+  ];
+  let r = STOPS[0][1], g = STOPS[0][2], b = STOPS[0][3];
+  if (T >= STOPS[STOPS.length - 1][0]) {
+    [, r, g, b] = STOPS[STOPS.length - 1];
   } else {
-    r = 1; g = 1; b = 1;
+    for (let i = 1; i < STOPS.length; i++) {
+      if (T < STOPS[i][0]) {
+        const [t0, r0, g0, b0] = STOPS[i - 1];
+        const [t1, r1, g1, b1] = STOPS[i];
+        const k = Math.max(0, (T - t0) / (t1 - t0));
+        r = r0 + (r1 - r0) * k; g = g0 + (g1 - g0) * k; b = b0 + (b1 - b0) * k;
+        break;
+      }
+    }
   }
-  
+
   // Normalize so brightest channel = 1
   const mx = Math.max(r, g, b, 0.001);
   return [r / mx, g / mx, b / mx];

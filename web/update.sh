@@ -34,5 +34,9 @@ docker compose cp app:/app/data/starnomina.db "$BACKUP_FILE"
 docker compose run --rm app npx prisma db push
 docker compose up -d app
 
+# nginx/default.conf is a single-file bind mount: git replaces the file (new
+# inode) so a reload would keep the old config — restart to re-bind it.
+docker compose restart nginx
+
 echo -e "\n${GREEN}[✓] Star4you updated successfully!${NC}"
 echo -e "${GREEN}    View logs: docker compose logs -f app${NC}"
