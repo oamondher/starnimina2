@@ -51,7 +51,7 @@ export const PACKAGES = {
     price: 89,
     originalPrice: 139,
     discount: "36%",
-    description: "Two stars orbiting each other — a unique symbol of togetherness. Perfect for couples, marriages, and best friends.",
+    description: "Two stars named together — a unique symbol of togetherness. Perfect for couples, marriages, and best friends.",
     features: [
       "pkg.feat.doubleStar",
       "pkg.feat.brightest",

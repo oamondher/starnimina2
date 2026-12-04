@@ -299,7 +299,7 @@ function SuccessInner() {
           {/* WhatsApp dedication-day reminder opt-in */}
           {(status === "paid" || status === "cod" || status === "pending_manual") && (
             <motion.a
-              href={`https://wa.me/21654059246?text=${encodeURIComponent(`Bonjour Starnomina, je souhaite recevoir un rappel WhatsApp avant la date de dédicace de ma commande ${code}.`)}`}
+              href={`https://wa.me/21654059246?text=${encodeURIComponent(`Bonjour Star4you, je souhaite recevoir un rappel WhatsApp avant la date de dédicace de ma commande ${code}.`)}`}
               target="_blank" rel="noopener noreferrer"
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }}
               className="flex items-center gap-3 bg-gradient-to-r from-[#25D366]/10 to-emerald-500/5 border border-[#25D366]/30 rounded-2xl px-5 py-4 mb-6 hover:border-[#25D366]/60 transition-colors text-left"

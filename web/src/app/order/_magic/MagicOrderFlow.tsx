@@ -82,7 +82,7 @@ function StepDot({ index, current, label }: { index: number; current: number; la
 export default function MagicOrderFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { lang, formatPrice, dir } = useI18n();
+  const { lang, formatPrice, dir, t } = useI18n();
   const isAr = lang === "ar";
   const isRtl = dir === "rtl";
 
@@ -191,16 +191,22 @@ export default function MagicOrderFlow() {
   }, [ctx.occasion, ctx.recipientName, lang]);
 
   /* ─── Auto-pick star when entering step 2 ───────────── */
+  const seenStarIds = useRef<string[]>([]);
   const triggerAutoStar = useCallback(async () => {
     setAutoStarLoading(true);
-    const star = await fetchAutoStar({
-      packageId,
-      constellation: zodiac?.constellation ?? null,
-      binary: packageId === "binary",
-    });
+    const base = { packageId, constellation: zodiac?.constellation ?? null, binary: packageId === "binary" };
+    // "Autre" must really show another star: skip every star already proposed,
+    // and start over once the list is exhausted.
+    let star = await fetchAutoStar({ ...base, excludeIds: seenStarIds.current });
+    if (!star && seenStarIds.current.length) {
+      seenStarIds.current = [];
+      star = await fetchAutoStar(base);
+    }
+    if (star) seenStarIds.current.push(star.id);
     setAutoStar(star);
     if (packageId === "binary") {
-      const star2 = await fetchAutoStar({ packageId, constellation: zodiac?.constellation ?? null, binary: true });
+      const star2 = await fetchAutoStar({ ...base, excludeIds: [...seenStarIds.current] });
+      if (star2) seenStarIds.current.push(star2.id);
       setAutoStarSecond(star2);
     }
     setAutoStarLoading(false);
@@ -445,7 +451,7 @@ export default function MagicOrderFlow() {
         {/* ── Package badge + classic-mode link ── */}
         <div className="text-center mb-5">
           <div className="inline-flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/30 text-yellow-300 px-4 py-1.5 rounded-full text-sm font-semibold">
-            <Star className="w-3.5 h-3.5" /> {pkg.name} · {formatPrice(getEffectivePrice(pkg.price, deliveryType))}
+            <Star className="w-3.5 h-3.5" /> {t(`pkg.${pkg.id}.name`)} · {formatPrice(getEffectivePrice(pkg.price, deliveryType))}
           </div>
           <div className="mt-2">
             <button
@@ -512,6 +518,7 @@ export default function MagicOrderFlow() {
                     ctx={ctx}
                     update={update}
                     autoStar={autoStar}
+                    autoStarSecond={autoStarSecond}
                     autoStarLoading={autoStarLoading}
                     onRetryStar={triggerAutoStar}
                     zodiac={zodiac}
@@ -696,7 +703,7 @@ function Step1Recipient({
       {/* Binary 2nd star */}
       {packageId === "binary" && (
         <div>
-          <FieldLabel hint="Les deux étoiles tournent l'une autour de l'autre 💫">Nom de la 2ème étoile *</FieldLabel>
+          <FieldLabel hint="Une 2ème étoile de la même constellation, nommée avec la première 💫">Nom de la 2ème étoile *</FieldLabel>
           <input
             type="text"
             value={ctx.secondStarName ?? ""}
@@ -838,12 +845,13 @@ function Step1Recipient({
  * STEP 2 — Votre étoile & design
  * ═════════════════════════════════════════════════════════ */
 function Step2StarDesign({
-  ctx, update, autoStar, autoStarLoading, onRetryStar, zodiac, isAr, formatPrice,
+  ctx, update, autoStar, autoStarSecond, autoStarLoading, onRetryStar, zodiac, isAr, formatPrice,
   packageId, onUpgradePackage, deliveryType,
 }: {
   ctx: GiftContext;
   update: <K extends keyof GiftContext>(k: K, v: GiftContext[K]) => void;
   autoStar: AutoStar | null;
+  autoStarSecond: AutoStar | null;
   autoStarLoading: boolean;
   onRetryStar: () => void;
   zodiac: ReturnType<typeof zodiacForDate>;
@@ -863,7 +871,9 @@ function Step2StarDesign({
           Votre étoile & son design ✨
         </h2>
         <p className="text-gray-400 text-sm">
-          Nous avons choisi pour vous l&apos;étoile la plus brillante. Choisissez maintenant son ambiance.
+          {packageId === "binary"
+            ? <>Nous avons choisi pour vous les deux plus brillantes étoiles encore disponibles. Choisissez maintenant leur ambiance.</>
+            : <>Nous avons choisi pour vous la plus brillante étoile encore disponible. Choisissez maintenant son ambiance.</>}
         </p>
       </div>
 
@@ -885,8 +895,13 @@ function Step2StarDesign({
               <div className="flex-1 min-w-0">
                 <p className="text-[10px] uppercase tracking-widest text-yellow-400/60 mb-0.5">Étoile sélectionnée pour vous</p>
                 <h3 className="text-lg font-bold text-yellow-200">
-                  {autoStar.properName ?? `HIP ${autoStar.hipId ?? autoStar.id.slice(0, 8)}`}
+                  {ctx.starName?.trim() ? <>« {ctx.starName.trim()} »</> : (autoStar.properName ?? `HIP ${autoStar.hipId ?? autoStar.id.slice(0, 8)}`)}
                 </h3>
+                {ctx.starName?.trim() && (
+                  <p className="text-[10px] text-gray-500 tracking-wide">
+                    Référence astronomique : {autoStar.properName ?? `HIP ${autoStar.hipId ?? autoStar.id.slice(0, 8)}`}
+                  </p>
+                )}
                 <p className="text-xs text-gray-400 mt-0.5">
                   Constellation <strong className="text-gray-200">{autoStar.constellation ? constellationFullName(autoStar.constellation) : "—"}</strong>
                   {" · "}Magnitude <strong className="text-gray-200">{autoStar.mag.toFixed(2)}</strong>
@@ -902,6 +917,27 @@ function Step2StarDesign({
                 <RefreshCw className="w-3 h-3" /> Autre
               </button>
             </div>
+            {packageId === "binary" && autoStarSecond && (
+              <div className="flex items-start gap-3 mt-4 pt-4 border-t border-yellow-400/15">
+                <div className="text-3xl text-yellow-400">★</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] uppercase tracking-widest text-yellow-400/60 mb-0.5">2ème étoile</p>
+                  <h3 className="text-lg font-bold text-yellow-200">
+                    {ctx.secondStarName?.trim() ? <>« {ctx.secondStarName.trim()} »</> : (autoStarSecond.properName ?? `HIP ${autoStarSecond.hipId ?? autoStarSecond.id.slice(0, 8)}`)}
+                  </h3>
+                  {ctx.secondStarName?.trim() && (
+                    <p className="text-[10px] text-gray-500 tracking-wide">
+                      Référence astronomique : {autoStarSecond.properName ?? `HIP ${autoStarSecond.hipId ?? autoStarSecond.id.slice(0, 8)}`}
+                    </p>
+                  )}
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Constellation <strong className="text-gray-200">{autoStarSecond.constellation ? constellationFullName(autoStarSecond.constellation) : "—"}</strong>
+                    {" · "}Magnitude <strong className="text-gray-200">{autoStarSecond.mag.toFixed(2)}</strong>
+                    {autoStarSecond.dist && autoStarSecond.dist < 100000 ? <> · {Math.round(autoStarSecond.dist * 3.2616).toLocaleString("fr-FR")} années-lumière</> : null}
+                  </p>
+                </div>
+              </div>
+            )}
             <p className="text-[11px] text-gray-500 mt-3 italic">
               ✓ Visible à l&apos;œil nu · ✓ Disponible · ✓ Enregistrée à votre nom au registre Star4you
             </p>
@@ -1128,12 +1164,36 @@ function StepStarMap({
         </div>
         <div>
           <FieldLabel hint="heure locale">Heure</FieldLabel>
-          <input
-            type="time"
-            value={ctx.mapTime}
-            onChange={(e) => update("mapTime", e.target.value || "21:00")}
-            className={cn(inputBase, "cursor-pointer")}
-          />
+          {(() => {
+            const [hh = "21", mm = "00"] = (ctx.mapTime || "21:00").split(":");
+            const minutes = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+            if (!minutes.includes(mm)) minutes.push(mm);
+            return (
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Heure"
+                  value={hh}
+                  onChange={(e) => update("mapTime", `${e.target.value}:${mm}`)}
+                  className={cn(inputBase, "cursor-pointer appearance-none text-center px-2")}
+                >
+                  {Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")).map((h) => (
+                    <option key={h} value={h} className="bg-[#0a0a1a]">{h}</option>
+                  ))}
+                </select>
+                <span className="text-gray-400 font-semibold">:</span>
+                <select
+                  aria-label="Minutes"
+                  value={mm}
+                  onChange={(e) => update("mapTime", `${hh}:${e.target.value}`)}
+                  className={cn(inputBase, "cursor-pointer appearance-none text-center px-2")}
+                >
+                  {minutes.map((m) => (
+                    <option key={m} value={m} className="bg-[#0a0a1a]">{m}</option>
+                  ))}
+                </select>
+              </div>
+            );
+          })()}
           <p className="text-[10px] text-gray-500 mt-1 italic">L&apos;instant magique 🌙</p>
         </div>
       </div>
@@ -1184,6 +1244,7 @@ function Step3Delivery({
   isAr: boolean;
   registrationCode: string | null;
 }) {
+  const { t } = useI18n();
   const [cityFocus, setCityFocus] = useState(false);
   const cityMatches = useMemo(() =>
     !ctx.shippingCity ? TN_CITIES.slice(0, 8) :
@@ -1353,7 +1414,7 @@ function Step3Delivery({
       <div className="bg-gradient-to-br from-yellow-400/5 to-amber-400/5 border border-yellow-400/20 rounded-2xl p-5">
         <div className="space-y-1.5 text-sm">
           <div className="flex justify-between text-gray-300">
-            <span>{pkg.name}</span>
+            <span>{t(`pkg.${pkg.id}.name`)}</span>
             <span>{formatPrice(pkg.price)}</span>
           </div>
           {deliveryType === "digital" && (
@@ -1493,10 +1554,11 @@ function SummaryMini({
   formatPrice: (n: number) => string;
   deliveryType: DeliveryType;
 }) {
+  const { t } = useI18n();
   return (
     <div className="mt-4 bg-white/[0.03] border border-white/10 rounded-2xl p-4 text-xs space-y-2">
       <p className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold mb-1">Récapitulatif</p>
-      <div className="flex justify-between"><span className="text-gray-500">Pack</span><span className="text-white">{pkg.name}</span></div>
+      <div className="flex justify-between"><span className="text-gray-500">Pack</span><span className="text-white">{t(`pkg.${pkg.id}.name`)}</span></div>
       {ctx.starName && <div className="flex justify-between"><span className="text-gray-500">Étoile</span><span className="text-yellow-300 font-semibold truncate ml-2 max-w-[60%] text-right">{ctx.starName}</span></div>}
       {ctx.recipientName && <div className="flex justify-between"><span className="text-gray-500">Pour</span><span className="text-white truncate ml-2 max-w-[60%] text-right">{ctx.recipientName}</span></div>}
       {ctx.dedicationDate && <div className="flex justify-between"><span className="text-gray-500">Date</span><span className="text-white">{isoToLongFr(ctx.dedicationDate)}</span></div>}

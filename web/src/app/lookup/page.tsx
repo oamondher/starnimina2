@@ -2,11 +2,13 @@
 import { useState, Suspense, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 import { Search, Telescope, Copy, Check, ChevronDown } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
 import Footer from "@/components/Footer";
-import { raToHMS, decToDMS, constellationFullName, magnitudeToDescription } from "@/lib/utils";
+import { raToHMS, decToDMS, constellationFullName } from "@/lib/utils";
 import { occasionPhrase } from "@/lib/packages";
 
 type LookupResult = {
@@ -132,6 +134,38 @@ function PulsingStar({ color, size = 120 }: { color: string; size?: number }) {
   );
 }
 
+/* ── Occasion phrase, localised (EN comes from packages.ts, shared with the certificate) ── */
+function localOccasionPhrase(lang: string, occasion: string, dedicatedTo?: string): string {
+  if (lang !== "fr" && lang !== "ar") return occasionPhrase(occasion, dedicatedTo);
+  const n = dedicatedTo?.trim();
+  const fr: Record<string, string> = {
+    birthday:    `Une étoile qui brille un peu plus à chaque anniversaire${n ? ` — pour ${n}` : ""}`,
+    anniversary: "Une étoile pour célébrer un amour qui grandit chaque année",
+    wedding:     "Deux cœurs, une étoile — scellés dans le ciel en ce jour d’union",
+    valentine:   `Une étoile née de l’amour${n ? `, pour ${n}` : ""} — aujourd’hui et pour toujours`,
+    christmas:   `Un cadeau enveloppé de lumière d’étoile${n ? ` — joyeux Noël, ${n}` : ""}`,
+    memorial:    "Une étoile qui brille pour toujours — en souvenir, elle veille sur nous",
+    newborn:     `Une nouvelle étoile pour une nouvelle vie${n ? ` — bienvenue, ${n}` : ""}`,
+    graduation:  `Une étoile de réussite — le ciel n’est que le début${n ? ` pour ${n}` : ""}`,
+    retirement:  `Une vie de talent, désormais inscrite parmi les étoiles${n ? ` — félicitations, ${n}` : ""}`,
+    other:       `Une étoile nommée avec amour${n ? `, pour ${n}` : ""}`,
+  };
+  const ar: Record<string, string> = {
+    birthday:    `نجمة يزداد بريقها مع كل عيد ميلاد${n ? ` — من أجل ${n}` : ""}`,
+    anniversary: "نجمة تحتفل بحبّ يكبر عامًا بعد عام",
+    wedding:     "قلبان ونجمة واحدة — مختومان في السماء في يوم الزفاف",
+    valentine:   `نجمة وُلدت من الحب${n ? ` من أجل ${n}` : ""} — اليوم وإلى الأبد`,
+    christmas:   `هدية ملفوفة بضوء النجوم${n ? ` — عيد ميلاد مجيد يا ${n}` : ""}`,
+    memorial:    "نجمة تضيء إلى الأبد — في الذكرى، تسهر علينا من الأعلى",
+    newborn:     `نجمة جديدة لحياة جديدة${n ? ` — مرحبًا بك يا ${n}` : ""}`,
+    graduation:  `نجمة النجاح — السماء ليست إلا البداية${n ? ` لـ${n}` : ""}`,
+    retirement:  `مسيرة من التألق، خالدة الآن بين النجوم${n ? ` — مبروك يا ${n}` : ""}`,
+    other:       `نجمة سُمّيت بحب${n ? ` من أجل ${n}` : ""}`,
+  };
+  const table = lang === "fr" ? fr : ar;
+  return table[occasion.toLowerCase()] ?? table.other;
+}
+
 function LookupInner() {
   const searchParams = useSearchParams();
   const [code, setCode] = useState(searchParams.get("code") ?? "");
@@ -140,6 +174,17 @@ function LookupInner() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
+  const { t, lang, dir } = useI18n();
+  const isAr = lang === "ar";
+  const tr = (ar: string, en: string, f: string) => (isAr ? ar : lang === "fr" ? f : en);
+  const dateLocale = isAr ? "ar-TN" : lang === "fr" ? "fr-FR" : "en-US";
+  const visibility = (mag: number) =>
+    mag <= 1.5 ? tr("ساطعة جدًا", "Among the brightest stars", "Parmi les plus brillantes")
+    : mag <= 3.5 ? tr("ساطعة، تُرى بسهولة", "Bright, easy to see", "Brillante, facile à voir")
+    : mag <= 5 ? tr("مرئية بالعين المجردة", "Visible to the naked eye", "Visible à l’œil nu")
+    : mag <= 6.5 ? tr("مرئية تحت سماء مظلمة", "Visible under a dark sky", "Visible sous un ciel sombre")
+    : tr("تحتاج إلى منظار", "Needs binoculars", "Visible aux jumelles");
+  const tOr = (key: string, fallback: string) => { const v = t(key); return v === key ? fallback : v; };
 
   const lookup = async () => {
     if (!code.trim()) return;
@@ -150,7 +195,13 @@ function LookupInner() {
       const res = await fetch(`/api/lookup?code=${encodeURIComponent(code.trim().toUpperCase())}`);
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Star not found in registry.");
+        setError(
+          res.status === 402
+            ? tr("هذا التسجيل لم يتم تأكيده بعد.", "This registration is not confirmed yet.", "Cet enregistrement n'est pas encore confirmé.")
+            : res.status === 400
+              ? tr("يرجى إدخال رمز التسجيل.", "Please enter a registration code.", "Veuillez saisir un code d'enregistrement.")
+              : tr("لم نجد أي نجمة بهذا الرمز. تحقق من الرمز في بريدك الإلكتروني.", "No star found with this code. Check the code in your confirmation email.", "Aucune étoile trouvée avec ce code. Vérifiez le code dans votre e-mail de confirmation.")
+        );
       } else {
         setResult(data);
         setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
@@ -168,11 +219,12 @@ function LookupInner() {
   };
 
   const glow = result ? spectGlow(result.star.spect) : "#FFD700";
-  const lightYears = result?.star.dist ? (result.star.dist * 3.2616).toFixed(1) : null;
+  const knownDist = result?.star.dist && result.star.dist < 100000 ? result.star.dist : null;
+  const lightYears = knownDist ? Math.round(knownDist * 3.2616) : null;
   const constellation = result?.star.constellation ? constellationFullName(result.star.constellation) : null;
 
   return (
-    <div className="relative min-h-screen vignette">
+    <div className="relative min-h-screen vignette" dir={dir}>
       <StarField />
       <Navbar />
       <div className="relative z-10 max-w-3xl mx-auto px-4 pt-28 pb-20">
@@ -185,13 +237,13 @@ function LookupInner() {
         >
           <div className="inline-flex items-center gap-2 glass-panel rounded-full px-4 py-1.5 text-xs text-white/50 tracking-widest uppercase mb-6">
             <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            Celestial Registry Online
+            {tr("سجل النجوم Star4you", "Star4you Registry", "Registre Star4you")}
           </div>
           <h1 className="font-playfair text-3xl md:text-4xl font-bold mb-4 text-gold">
-            Star Lookup
+            {tr("ابحث عن نجمتك", "Find your star", "Retrouvez votre étoile")}
           </h1>
           <p className="text-gray-400 max-w-md mx-auto">
-            Enter your registration code to access your star&apos;s celestial data
+            {tr("أدخل رمز التسجيل الموجود في بريدك الإلكتروني أو على شهادتك.", "Enter the registration code from your email or certificate.", "Saisissez le code d\u2019enregistrement indiqué dans votre e-mail ou sur votre certificat.")}
           </p>
         </motion.div>
 
@@ -215,6 +267,7 @@ function LookupInner() {
               <button
                 onClick={lookup}
                 disabled={loading}
+                aria-label={tr("بحث", "Search", "Rechercher")}
                 className="btn-luxury px-8 py-3 rounded-xl disabled:opacity-50"
               >
                 {loading ? (
@@ -238,7 +291,7 @@ function LookupInner() {
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-red-950/40 border border-red-500/20 rounded-xl p-4 text-red-300 text-sm text-center mb-6 backdrop-blur-sm"
             >
-              <span className="text-red-400 font-semibold">Signal Lost</span> — {error}
+              {error}
             </motion.div>
           )}
         </AnimatePresence>
@@ -288,7 +341,7 @@ function LookupInner() {
                       </h2>
                       {result.dedicatedTo && (
                         <p className="text-gray-300 text-lg">
-                          Dedicated to <span className="text-white font-semibold">{result.dedicatedTo}</span>
+                          {tr("مهداة إلى", "Dedicated to", "Dédiée à")} <span className="text-white font-semibold">{result.dedicatedTo}</span>
                         </p>
                       )}
                     </motion.div>
@@ -303,7 +356,7 @@ function LookupInner() {
                       className="text-center mb-8"
                     >
                       <p className="italic text-base md:text-lg max-w-lg mx-auto leading-relaxed" style={{ color: `${glow}cc` }}>
-                        &ldquo;{occasionPhrase(result.occasion, result.dedicatedTo)}&rdquo;
+                        &ldquo;{localOccasionPhrase(lang, result.occasion, result.dedicatedTo)}&rdquo;
                       </p>
                     </motion.div>
                   )}
@@ -319,7 +372,7 @@ function LookupInner() {
                       onClick={copyCode}
                       className="group flex items-center gap-3 glass-panel hover:border-[var(--gold-start)]/30 rounded-xl px-5 py-2.5"
                     >
-                      <span className="text-[10px] tracking-[3px] text-gray-500 uppercase">Code</span>
+                      <span className="text-[10px] tracking-[3px] text-gray-500 uppercase">{tr("الرمز", "Code", "Code")}</span>
                       <span className="font-mono text-lg text-white tracking-wider">{result.registrationCode}</span>
                       {copied ? (
                         <Check className="w-4 h-4 text-green-400" />
@@ -338,7 +391,7 @@ function LookupInner() {
                       transition={{ delay: 0.7 }}
                       className="bg-white/[0.03] backdrop-blur-sm rounded-xl p-4 border border-white/5 hover:border-cyan-400/20 transition-colors group/card"
                     >
-                      <div className="text-[10px] tracking-[2px] text-cyan-400/60 uppercase mb-2 font-semibold">Right Ascension</div>
+                      <div className="text-[10px] tracking-[2px] text-cyan-400/60 uppercase mb-2 font-semibold">{tr("المطلع المستقيم", "Right Ascension", "Ascension droite")}</div>
                       <div className="font-mono text-white text-sm font-bold">{raToHMS(result.star.ra)}</div>
                       <div className="font-mono text-white/30 text-xs mt-1">{result.star.ra.toFixed(6)}h</div>
                     </motion.div>
@@ -350,7 +403,7 @@ function LookupInner() {
                       transition={{ delay: 0.8 }}
                       className="bg-white/[0.03] backdrop-blur-sm rounded-xl p-4 border border-white/5 hover:border-cyan-400/20 transition-colors"
                     >
-                      <div className="text-[10px] tracking-[2px] text-cyan-400/60 uppercase mb-2 font-semibold">Declination</div>
+                      <div className="text-[10px] tracking-[2px] text-cyan-400/60 uppercase mb-2 font-semibold">{tr("الميل", "Declination", "Déclinaison")}</div>
                       <div className="font-mono text-white text-sm font-bold">{decToDMS(result.star.dec)}</div>
                       <div className="font-mono text-white/30 text-xs mt-1">{result.star.dec.toFixed(6)}°</div>
                     </motion.div>
@@ -362,7 +415,7 @@ function LookupInner() {
                       transition={{ delay: 0.9 }}
                       className="bg-white/[0.03] backdrop-blur-sm rounded-xl p-4 border border-white/5 hover:border-yellow-400/20 transition-colors"
                     >
-                      <div className="text-[10px] tracking-[2px] text-yellow-400/60 uppercase mb-2 font-semibold">Magnitude</div>
+                      <div className="text-[10px] tracking-[2px] text-yellow-400/60 uppercase mb-2 font-semibold">{tr("القدر الظاهري", "Magnitude", "Magnitude")}</div>
                       <div className="font-mono text-2xl font-bold" style={{ color: glow }}>
                         <Counter value={result.star.mag} decimals={2} />
                       </div>
@@ -375,16 +428,16 @@ function LookupInner() {
                       transition={{ delay: 1.0 }}
                       className="bg-white/[0.03] backdrop-blur-sm rounded-xl p-4 border border-white/5 hover:border-purple-400/20 transition-colors"
                     >
-                      <div className="text-[10px] tracking-[2px] text-purple-400/60 uppercase mb-2 font-semibold">Distance</div>
-                      {result.star.dist ? (
+                      <div className="text-[10px] tracking-[2px] text-purple-400/60 uppercase mb-2 font-semibold">{tr("المسافة", "Distance", "Distance")}</div>
+                      {knownDist && lightYears ? (
                         <>
                           <div className="font-mono text-white text-sm font-bold">
-                            <Counter value={result.star.dist} decimals={1} suffix=" pc" />
+                            <Counter value={lightYears} decimals={0} suffix={tr(" سنة ضوئية", " light-years", " années-lumière")} />
                           </div>
-                          <div className="text-white/30 text-xs mt-1">{lightYears} light-years</div>
+                          <div className="text-white/30 text-xs mt-1">{knownDist.toFixed(1)} pc</div>
                         </>
                       ) : (
-                        <div className="text-white/30 text-sm">Unknown</div>
+                        <div className="text-white/30 text-sm">{tr("غير معروفة", "Unknown", "Inconnue")}</div>
                       )}
                     </motion.div>
                   </div>
@@ -401,38 +454,38 @@ function LookupInner() {
                 {/* Stellar Properties */}
                 <div className="relative overflow-hidden glass-panel rounded-3xl p-6">
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent" />
-                  <h3 className="text-[11px] tracking-[3px] text-cyan-400/50 uppercase font-bold mb-4">Stellar Classification</h3>
+                  <h3 className="text-[11px] tracking-[3px] text-cyan-400/50 uppercase font-bold mb-4">{tr("خصائص النجمة", "Star details", "Caractéristiques")}</h3>
 
                   <div className="space-y-3">
                     <div className="flex justify-between items-center py-2 border-b border-white/5">
-                      <span className="text-gray-500 text-sm">Constellation</span>
+                      <span className="text-gray-500 text-sm">{tr("الكوكبة", "Constellation", "Constellation")}</span>
                       <span className="text-white font-semibold">{constellation ?? "—"}</span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-white/5">
-                      <span className="text-gray-500 text-sm">Visibility</span>
-                      <span className="text-white text-sm">{magnitudeToDescription(result.star.mag)}</span>
+                      <span className="text-gray-500 text-sm">{tr("الرؤية", "Visibility", "Visibilité")}</span>
+                      <span className="text-white text-sm">{visibility(result.star.mag)}</span>
                     </div>
                     {result.star.spect && (
                       <div className="flex justify-between items-center py-2 border-b border-white/5">
-                        <span className="text-gray-500 text-sm">Spectral Type</span>
+                        <span className="text-gray-500 text-sm">{tr("النوع الطيفي", "Spectral type", "Type spectral")}</span>
                         <span className="font-mono text-sm font-bold" style={{ color: glow }}>{result.star.spect}</span>
                       </div>
                     )}
                     {result.star.hipId && (
                       <div className="flex justify-between items-center py-2 border-b border-white/5">
-                        <span className="text-gray-500 text-sm">HIP Catalog ID</span>
+                        <span className="text-gray-500 text-sm">{tr("رقم فهرس HIP", "HIP catalogue ID", "N° catalogue HIP")}</span>
                         <span className="font-mono text-white/80 text-sm">{result.star.hipId}</span>
                       </div>
                     )}
                     {result.star.isBinary && (
                       <div className="flex justify-between items-center py-2 border-b border-white/5">
-                        <span className="text-gray-500 text-sm">System Type</span>
-                        <span className="text-purple-400 text-sm font-semibold">Binary Star System ✦</span>
+                        <span className="text-gray-500 text-sm">{tr("نوع النظام", "System type", "Type de système")}</span>
+                        <span className="text-purple-400 text-sm font-semibold">{tr("نظام نجمي ثنائي", "Binary star system", "Système d\u2019étoile double")} ✦</span>
                       </div>
                     )}
                     {result.star.properName && (
                       <div className="flex justify-between items-center py-2">
-                        <span className="text-gray-500 text-sm">Catalog Name</span>
+                        <span className="text-gray-500 text-sm">{tr("الاسم في الفهرس", "Catalogue name", "Nom au catalogue")}</span>
                         <span className="text-amber-400/80 text-sm italic">{result.star.properName}</span>
                       </div>
                     )}
@@ -442,36 +495,36 @@ function LookupInner() {
                 {/* Registration Info */}
                 <div className="relative overflow-hidden glass-panel rounded-3xl p-6">
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
-                  <h3 className="text-[11px] tracking-[3px] text-amber-400/50 uppercase font-bold mb-4">Registration Record</h3>
+                  <h3 className="text-[11px] tracking-[3px] text-amber-400/50 uppercase font-bold mb-4">{tr("التسجيل", "Registration", "Enregistrement")}</h3>
 
                   <div className="space-y-3">
                     <div className="flex justify-between items-center py-2 border-b border-white/5">
-                      <span className="text-gray-500 text-sm">Occasion</span>
-                      <span className="text-white capitalize">{result.occasion}</span>
+                      <span className="text-gray-500 text-sm">{tr("المناسبة", "Occasion", "Occasion")}</span>
+                      <span className="text-white">{tOr(`occ.${result.occasion}`, result.occasion)}</span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-white/5">
-                      <span className="text-gray-500 text-sm">Package</span>
-                      <span className="text-white capitalize">{result.packageType}</span>
+                      <span className="text-gray-500 text-sm">{tr("الباقة", "Package", "Forfait")}</span>
+                      <span className="text-white">{tOr(`pkg.${result.packageType}.name`, result.packageType)}</span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-white/5">
-                      <span className="text-gray-500 text-sm">Registered</span>
+                      <span className="text-gray-500 text-sm">{tr("تاريخ التسجيل", "Registered on", "Enregistrée le")}</span>
                       <span className="text-white font-semibold">
-                        {new Date(result.registeredAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                        {new Date(result.registeredAt).toLocaleDateString(dateLocale, { year: "numeric", month: "long", day: "numeric" })}
                       </span>
                     </div>
                     {result.dedicationDate && (
                       <div className="flex justify-between items-center py-2 border-b border-white/5">
-                        <span className="text-gray-500 text-sm">Dedication Date</span>
+                        <span className="text-gray-500 text-sm">{tr("تاريخ الإهداء", "Dedication date", "Date de dédicace")}</span>
                         <span className="text-white">
-                          {new Date(result.dedicationDate).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                          {new Date(result.dedicationDate).toLocaleDateString(dateLocale, { year: "numeric", month: "long", day: "numeric" })}
                         </span>
                       </div>
                     )}
                     <div className="flex justify-between items-center py-2">
-                      <span className="text-gray-500 text-sm">Status</span>
+                      <span className="text-gray-500 text-sm">{tr("الحالة", "Status", "Statut")}</span>
                       <span className="flex items-center gap-1.5 text-green-400 text-sm font-semibold">
                         <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                        Active
+                        {tr("مُسجّلة", "Registered", "Enregistrée")}
                       </span>
                     </div>
                   </div>
@@ -489,20 +542,22 @@ function LookupInner() {
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                 <div className="relative flex flex-col md:flex-row items-center gap-4 p-6 md:p-8">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400/20 to-amber-500/10 border border-yellow-400/20 flex items-center justify-center shrink-0">
-                    <span className="text-2xl">📱</span>
+                    <Telescope className="w-6 h-6 text-yellow-400" />
                   </div>
-                  <div className="flex-1 text-center md:text-left">
-                    <h3 className="text-white font-bold text-lg mb-1">Find your star in the real sky</h3>
+                  <div className="flex-1 text-center md:text-start">
+                    <h3 className="text-white font-bold text-lg mb-1">{tr("شاهد نجمتك في السماء", "See your star in the sky", "Voyez votre étoile dans le ciel")}</h3>
                     <p className="text-gray-400 text-sm">
-                      Download the <span className="text-yellow-400 font-semibold">Star4you</span> app, enter code{" "}
-                      <span className="font-mono text-white bg-white/5 px-1.5 py-0.5 rounded">{result.registrationCode}</span>
-                      {" "}and point your phone at the sky to find your star using augmented reality.
+                      {tr(
+                        "افتح السماء ثلاثية الأبعاد، ابحث عن الكوكبة واكتشف موقع نجمتك كما تُرى من تونس.",
+                        "Open the 3D sky, look for the constellation and discover where your star sits, as seen from Tunisia.",
+                        "Ouvrez le ciel 3D, repérez la constellation et découvrez où se trouve votre étoile, vue depuis la Tunisie."
+                      )}
                     </p>
                   </div>
                   <div className="shrink-0">
-                    <div className="btn-luxury px-6 py-3 text-sm cursor-pointer">
-                      Get the App
-                    </div>
+                    <Link href="/sky-view" className="btn-luxury inline-block px-6 py-3 text-sm">
+                      {tr("السماء ثلاثية الأبعاد", "Open the 3D sky", "Ouvrir le ciel 3D")}
+                    </Link>
                   </div>
                 </div>
               </motion.div>
@@ -524,7 +579,7 @@ function LookupInner() {
             >
               <Telescope className="w-16 h-16 mx-auto mb-6 text-white/10" />
             </motion.div>
-            <p className="text-gray-600 text-sm">Enter your registration code above to locate your star</p>
+            <p className="text-gray-600 text-sm">{tr("أدخل رمزك أعلاه للعثور على نجمتك", "Enter your code above to find your star", "Saisissez votre code ci-dessus pour retrouver votre étoile")}</p>
             <motion.div
               animate={{ opacity: [0.3, 0.7, 0.3] }}
               transition={{ duration: 2, repeat: Infinity }}

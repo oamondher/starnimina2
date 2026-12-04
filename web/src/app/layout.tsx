@@ -28,8 +28,8 @@ const cormorant = Cormorant_Garamond({
 
 export const metadata: Metadata = {
   title: {
-    default: "Starnomina — Nommez une Étoile, Cadeau Inoubliable | Tunisie",
-    template: "%s | Starnomina",
+    default: "Star4you — Nommez une Étoile, Cadeau Inoubliable | Tunisie",
+    template: "%s | Star4you",
   },
   description:
     "Offrez le cadeau le plus unique : nommez une vraie étoile au nom de quelqu'un que vous aimez. Certificat 4K personnalisé, carte du ciel, coffret cadeau luxueux et application AR gratuite. Livraison en Tunisie, paiement à la livraison.",
@@ -50,24 +50,24 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Starnomina — Nommez une Étoile ✦ Cadeau Inoubliable",
+    title: "Star4you — Nommez une Étoile ✦ Cadeau Inoubliable",
     description: "Offrez une vraie étoile au nom de quelqu'un que vous aimez. Certificat 4K, coffret cadeau luxueux, livraison en Tunisie.",
     type: "website",
     url: "https://starnomina.com",
-    siteName: "Starnomina",
+    siteName: "Star4you",
     locale: "fr_FR",
     images: [
       {
         url: "/media/og-logo.jpg",
         width: 1536,
         height: 1024,
-        alt: "Starnomina - Coffret cadeau étoile personnalisé",
+        alt: "Star4you - Coffret cadeau étoile personnalisé",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Starnomina — Nommez une Étoile ✦",
+    title: "Star4you — Nommez une Étoile ✦",
     description: "Offrez le cadeau le plus unique : une vraie étoile au nom de quelqu'un que vous aimez.",
     images: ["/media/og-logo.jpg"],
   },
@@ -119,7 +119,7 @@ export default function RootLayout({
                 {
                   "@type": "Organization",
                   "@id": "https://starnomina.com/#organization",
-                  name: "Starnomina",
+                  name: "Star4you",
                   url: "https://starnomina.com",
                   logo: "https://starnomina.com/media/og-logo.jpg",
                   description: "Registre officiel de baptême d'étoiles en Tunisie. Nommez une étoile et offrez un cadeau inoubliable.",
@@ -135,7 +135,7 @@ export default function RootLayout({
                   "@type": "WebSite",
                   "@id": "https://starnomina.com/#website",
                   url: "https://starnomina.com",
-                  name: "Starnomina",
+                  name: "Star4you",
                   description: "Nommez une étoile — cadeau personnalisé unique",
                   publisher: { "@id": "https://starnomina.com/#organization" },
                   inLanguage: ["fr", "ar", "en"],
@@ -144,7 +144,7 @@ export default function RootLayout({
                   "@type": "Product",
                   name: "Baptême d'Étoile — Coffret Cadeau",
                   description: "Nommez une vraie étoile : certificat 4K personnalisé, carte du ciel, coffret cadeau luxueux et application AR gratuite.",
-                  brand: { "@type": "Brand", name: "Starnomina" },
+                  brand: { "@type": "Brand", name: "Star4you" },
                   offers: {
                     "@type": "AggregateOffer",
                     lowPrice: "49",

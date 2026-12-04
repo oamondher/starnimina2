@@ -6,11 +6,11 @@
 :root {
   --background: #020108;
   --foreground: #E8E6E3;
-  --gold-start: #CFAE5D;
-  --gold-end: #F5E6A8;
-  --gold-mid: #E2C97E;
-  --gold-glow: rgba(207, 174, 93, 0.35);
-  --gold-glow-strong: rgba(207, 174, 93, 0.55);
+  --gold-start: #D4AF37;
+  --gold-end: #F0D78C;
+  --gold-mid: #C8A25D;
+  --gold-glow: rgba(212, 175, 55, 0.35);
+  --gold-glow-strong: rgba(212, 175, 55, 0.55);
   --glass-bg: rgba(255, 255, 255, 0.04);
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-border-hover: rgba(255, 255, 255, 0.15);

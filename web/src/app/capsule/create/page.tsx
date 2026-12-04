@@ -1546,7 +1546,7 @@ export default function CapsuleCreate() {
                 className="text-xs tracking-[0.55em] uppercase mb-4 font-medium"
                 style={{ color: "#c9a84c", textShadow: "0 0 20px rgba(201,168,76,0.5)" }}
               >
-                STARNOMINA
+                STAR4YOU
               </div>
               <h1
                 className="font-playfair font-bold text-white leading-tight"
@@ -1706,7 +1706,7 @@ export default function CapsuleCreate() {
               className="fixed top-5 left-6 z-30 font-playfair font-bold text-lg"
               style={{ color: "#c9a84c", textShadow: "0 0 20px rgba(201,168,76,0.4)" }}
             >
-              Starnomina
+              Star4you
             </Link>
 
             <div className="relative min-h-screen w-full max-w-[1600px] mx-auto px-4 md:px-8 pt-16 md:pt-14 pb-36

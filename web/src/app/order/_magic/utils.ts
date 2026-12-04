@@ -416,6 +416,8 @@ export async function fetchAutoStar(opts: {
   packageId: string;
   constellation?: string | null;
   binary?: boolean;
+  /** Star ids to skip (already shown, or the 1st star of the binary package). */
+  excludeIds?: string[];
 }): Promise<AutoStar | null> {
   const params = new URLSearchParams({
     mode: "pick",
@@ -434,8 +436,11 @@ export async function fetchAutoStar(opts: {
       if (opts.constellation) return fetchAutoStar({ ...opts, constellation: null });
       return null;
     }
-    // Pick the brightest (first sorted by mag asc), skipping binary requirement quirks
-    return data.stars[0];
+    // Pick the brightest (first sorted by mag asc), never the excluded one
+    const skip = new Set(opts.excludeIds ?? []);
+    const pick = data.stars.find(s => !skip.has(s.id));
+    if (!pick && opts.constellation) return fetchAutoStar({ ...opts, constellation: null });
+    return pick ?? null;
   } catch {
     return null;
   }

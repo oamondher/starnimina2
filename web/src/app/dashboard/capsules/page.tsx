@@ -216,7 +216,7 @@ export default function CapsulePage() {
               <Star className="w-4 h-4 text-black fill-black" />
             </div>
             <div>
-              <div className="text-white font-bold text-[15px] tracking-wide leading-none">StarNomina</div>
+              <div className="text-white font-bold text-[15px] tracking-wide leading-none">Star4you</div>
               <div className="text-[#c9a84c]/50 text-[8px] tracking-[0.3em] uppercase leading-none mt-0.5">SANCTUAIRE</div>
             </div>
           </Link>

@@ -36,7 +36,7 @@ function Navbar() {
           <Star className="w-4 h-4 text-black fill-black" />
         </div>
         <div>
-          <div className="text-white font-bold text-sm tracking-wide leading-none">StarNomina</div>
+          <div className="text-white font-bold text-sm tracking-wide leading-none">Star4you</div>
           <div className="text-[#c9a84c]/40 text-[7px] tracking-[0.3em] uppercase leading-none mt-0.5">UN SOUVENIR ÉTERNEL</div>
         </div>
       </Link>
@@ -449,7 +449,7 @@ function Footer() {
                 <Star className="w-4 h-4 text-black fill-black" />
               </div>
               <div>
-                <div className="text-white font-bold text-sm leading-none">StarNomina</div>
+                <div className="text-white font-bold text-sm leading-none">Star4you</div>
                 <div className="text-[#c9a84c]/40 text-[7px] tracking-[0.3em] uppercase leading-none mt-0.5">UN SOUVENIR ÉTERNEL</div>
               </div>
             </Link>
@@ -492,7 +492,7 @@ function Footer() {
 
         {/* Bottom bar */}
         <div className="border-t border-white/[0.06] pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-gray-600 text-[11px]">© 2026 StarNomina. Tous droits réservés.</p>
+          <p className="text-gray-600 text-[11px]">© 2026 Star4you. Tous droits réservés.</p>
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1.5 text-gray-600 text-[11px]">
               <Shield className="w-3 h-3" /> Paiement sécurisé
