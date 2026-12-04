@@ -2,7 +2,7 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import { raToHMS, decToDMS, constellationFullName } from "@/lib/utils";
 
-import { type CertFrame, type CertBg, getCertBgSrc, occasionPhrase } from "@/lib/packages";
+import { type CertFrame, type CertBg, getCertBgSrc, occasionPhrase, ROYAL_INTRO_LINES } from "@/lib/packages";
 
 export type CertDesign = "classic" | "supernova" | "zodiac" | "cosmic" | "romantic" | "modern";
 export type CertOrientation = "portrait" | "landscape";
@@ -280,6 +280,12 @@ export default function CertificatePreview({
       const clrSh = () => { ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; };
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
+      /* ── 0. INTRO SENTENCE — drawn in code (no third-party registry name) ── */
+      ctx.font = `italic ${W * 0.0205}px 'Cormorant Garamond', 'Playfair Display', Georgia, serif`;
+      ctx.fillStyle = "rgba(219,199,130,0.88)";
+      ctx.fillText(ROYAL_INTRO_LINES[0], CX, H * 0.285);
+      ctx.fillText(ROYAL_INTRO_LINES[1], CX, H * 0.310);
+
       /* ══════════════════════════════════════════════════════════
        * MEASURED FROM TEMPLATE (cert-template-royal.png):
        *   Intro text ends: Y=31%
@@ -471,7 +477,7 @@ export default function CertificatePreview({
         ctx.globalAlpha = 0.5;
         ctx.font = `bold ${W * 0.016}px 'Helvetica Neue', sans-serif`;
         ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
-        ctx.fillText("PREVIEW \u2014 Purchase to receive your official certificate", CX, H * 0.968);
+        ctx.fillText("PREVIEW \u2014 Purchase to receive your certificate", CX, H * 0.968);
         ctx.restore();
       }
       return;
@@ -589,7 +595,7 @@ export default function CertificatePreview({
     ctx.font = `${W * 0.008}px Cinzel, 'Playfair Display', Georgia, serif`;
     ctx.fillStyle = hex2rgba(c.sub, 0.45);
     ctx.letterSpacing = "4px";
-    ctx.fillText("INTERNATIONAL STAR REGISTRY", CX, y);
+    ctx.fillText("STAR4YOU REGISTRY", CX, y);
     ctx.letterSpacing = "0px";
     clearShadow();
     } else {
@@ -898,7 +904,7 @@ export default function CertificatePreview({
 
     if (occasion) {
       const phrase = occasionPhrase(occasion, dedicatedTo);
-      const certText = `This is to certify that the star named above has been duly registered in the International Star Registry — ${phrase}.`;
+      const certText = `This is to certify that the star named above has been recorded in the Star4you Registry — ${phrase}.`;
       const certLines = wrapText(ctx, certText, W * 0.62);
       for (const line of certLines) {
         ctx.fillText(line, CX, y);
@@ -907,7 +913,7 @@ export default function CertificatePreview({
     } else {
       ctx.fillText("This is to certify that the star named above has been", CX, y);
       y += H * 0.020;
-      ctx.fillText("duly registered in the International Star Registry.", CX, y);
+      ctx.fillText("recorded in the Star4you Registry.", CX, y);
     }
     clearShadow();
 
@@ -1260,7 +1266,7 @@ export default function CertificatePreview({
       ctx.font = `bold ${W * 0.016}px 'Helvetica Neue', sans-serif`;
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
-      ctx.fillText("PREVIEW \u2014 Purchase to receive your official certificate", CX, H * 0.955);
+      ctx.fillText("PREVIEW \u2014 Purchase to receive your certificate", CX, H * 0.955);
       ctx.restore();
     }
 

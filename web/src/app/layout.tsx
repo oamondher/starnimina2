@@ -168,7 +168,7 @@ export default function RootLayout({
                       name: "Que signifie nommer une étoile ?",
                       acceptedAnswer: {
                         "@type": "Answer",
-                        text: "Quand vous nommez une étoile avec Starnomina, le nom choisi est enregistré de façon permanente dans notre registre mondial. L'étoile est un véritable objet astronomique du catalogue HYG v3.",
+                        text: "Quand vous nommez une étoile avec Star4you, le nom choisi est inscrit de façon permanente dans le Registre Star4you — un cadeau symbolique, non reconnu par l'Union astronomique internationale. L'étoile est un véritable objet astronomique du catalogue HYG v3.",
                       },
                     },
                     {
@@ -176,7 +176,7 @@ export default function RootLayout({
                       name: "Peut-on vraiment voir l'étoile dans le ciel ?",
                       acceptedAnswer: {
                         "@type": "Answer",
-                        text: "Oui ! Toutes nos étoiles sont visibles à l'œil nu (magnitude 6,5 ou plus brillante). Notre application gratuite vous guide vers sa position exacte.",
+                        text: "Oui ! Toutes nos étoiles sont visibles à l'œil nu (magnitude 6,5 ou plus brillante). Notre ciel 3D en ligne vous montre sa position exacte.",
                       },
                     },
                     {
@@ -184,7 +184,7 @@ export default function RootLayout({
                       name: "Quand recevrai-je mon cadeau ?",
                       acceptedAnswer: {
                         "@type": "Answer",
-                        text: "Le PDF numérique arrive en 20 minutes par e-mail. Le coffret cadeau physique est expédié le jour même et arrive sous 3-5 jours ouvrables en Tunisie.",
+                        text: "Le PDF numérique arrive en 20 minutes par e-mail. Le coffret cadeau physique est livré en 48h en Tunisie, avec paiement à la livraison.",
                       },
                     },
                   ],

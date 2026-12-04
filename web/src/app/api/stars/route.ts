@@ -66,8 +66,15 @@ export async function GET(req: NextRequest) {
 
     if (constellation) where.constellation = constellation;
 
-    // Prefer stars visible year-round from the observer latitude (circumpolar buffer)
-    if (!isNaN(lat)) {
+    // unnamed=1 → skip stars that already carry an official IAU proper name
+    // (Pollux, Deneb…): we never promise a famous star "registered to your name".
+    if (searchParams.get("unnamed") === "1") where.properName = null;
+
+    // Prefer stars visible year-round from the observer latitude (circumpolar buffer).
+    // Only when the caller really sent a latitude and did NOT ask for a specific
+    // constellation — otherwise zodiac constellations near the ecliptic (Sgr, Leo…)
+    // are filtered out entirely and every buyer falls back to the same bright star.
+    if (searchParams.has("lat") && !constellation && !isNaN(lat)) {
       const minDec = 90 - Math.abs(lat) - 15;
       where.dec = { gte: minDec };
     }

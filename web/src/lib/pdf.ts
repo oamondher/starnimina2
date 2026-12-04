@@ -2,7 +2,7 @@ import PDFDocument from "pdfkit";
 import path from "path";
 import fs from "fs";
 import type { Registration, Star } from "@prisma/client";
-import { occasionPhrase, getCertBgSrc } from "@/lib/packages";
+import { occasionPhrase, getCertBgSrc, ROYAL_INTRO_LINES } from "@/lib/packages";
 import { prisma } from "@/lib/prisma";
 
 type RegistrationWithStar = Registration & { star: Star; secondStar?: Star | null };
@@ -395,7 +395,7 @@ export async function generateCertificatePDF(
         info: {
           Title: `Star Certificate - ${reg.starName}`,
           Author: "Star4you",
-          Subject: "Official Star Registration Certificate",
+          Subject: "Star4you Star Registration Certificate",
         },
       });
 
@@ -460,7 +460,7 @@ export async function generateCertificatePDF(
       y += H * 0.018;
       doc.font("Helvetica").fontSize(W * 0.011)
         .fillColor(c.sub, 0.45)
-        .text("INTERNATIONAL STAR REGISTRY", 0, y, { align: "center", width: W, characterSpacing: 1 });
+        .text("STAR4YOU REGISTRY", 0, y, { align: "center", width: W, characterSpacing: 1 });
 
       // ═══ STAR NAME ═══
       y += H * 0.13;
@@ -563,13 +563,13 @@ export async function generateCertificatePDF(
       doc.font("Times-Italic").fontSize(W * 0.018)
         .fillColor("#ffffff", 0.7);
       if (isBinary) {
-        doc.text("This is to certify that the binary star system designated in the", 0, y, { align: "center", width: W });
+        doc.text("This is to certify that the binary star system described below", 0, y, { align: "center", width: W });
         y += H * 0.022;
-        doc.text("International Star Registry is hereby named as above.", 0, y, { align: "center", width: W });
+        doc.text("is recorded in the Star4you Registry under the name above.", 0, y, { align: "center", width: W });
       } else {
-        doc.text("This is to certify that the star designated in the", 0, y, { align: "center", width: W });
+        doc.text("This is to certify that the star described below", 0, y, { align: "center", width: W });
         y += H * 0.022;
-        doc.text("International Star Registry is hereby named as above.", 0, y, { align: "center", width: W });
+        doc.text("is recorded in the Star4you Registry under the name above.", 0, y, { align: "center", width: W });
       }
 
       // ═══ STELLAR COORDINATES — futuristic panel ═══
@@ -829,7 +829,7 @@ async function generateRoyalCertificatePDF(
         info: {
           Title: `Star Certificate - ${reg.starName}`,
           Author: "Star4you",
-          Subject: "Official Star Registration Certificate",
+          Subject: "Star4you Star Registration Certificate",
         },
       });
 
@@ -848,6 +848,15 @@ async function generateRoyalCertificatePDF(
         const bgGrad = doc.linearGradient(0, 0, 0, H);
         bgGrad.stop(0, "#0a0a14").stop(0.5, "#050510").stop(1, "#020208");
         doc.rect(0, 0, W, H).fill(bgGrad);
+      }
+
+      // 0. INTRO SENTENCE — drawn here (the template no longer carries it)
+      {
+        const fs0 = W * 0.0205;
+        doc.font("Times-Italic").fontSize(fs0).fillColor("#dbc782", 0.88);
+        doc.text(ROYAL_INTRO_LINES[0], 0, H * 0.285 - fs0 * 0.6, { align: "center", width: W, lineBreak: false });
+        doc.text(ROYAL_INTRO_LINES[1], 0, H * 0.310 - fs0 * 0.6, { align: "center", width: W, lineBreak: false });
+        doc.fillOpacity(1);
       }
 
       // ══════════════════════════════════════════════════════
@@ -963,7 +972,7 @@ async function generatePremiumCertificatePDF(
         info: {
           Title: `Premium Star Certificate - ${reg.starName}`,
           Author: "Star4you",
-          Subject: "Official Premium Star Registration Certificate",
+          Subject: "Star4you Premium Star Registration Certificate",
         },
       });
 
@@ -1043,9 +1052,9 @@ async function generatePremiumCertificatePDF(
 
       // ═══ 3. EMOTIONAL DESCRIPTION ═══
       doc.font("Times-Italic").fontSize(W * 0.017).fillColor("#ffffff", 0.55);
-      doc.text("This is to certify that the star designated in the", 0, y, { align: "center", width: W });
+      doc.text("This is to certify that the star described below", 0, y, { align: "center", width: W });
       y += H * 0.020;
-      doc.text("International Star Registry is hereby named as above.", 0, y, { align: "center", width: W });
+      doc.text("is recorded in the Star4you Registry under the name above.", 0, y, { align: "center", width: W });
       y += H * 0.035;
 
       // ── divider ──

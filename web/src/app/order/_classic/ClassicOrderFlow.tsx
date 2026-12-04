@@ -1188,7 +1188,7 @@ function OrderPageInner() {
         <div className="bg-white/5 rounded-xl p-4 border border-white/10">
           <div className="flex justify-between text-sm text-gray-400 mb-2">
             <span>{t(`pkg.${packageId}.name`)}</span>
-            <span className="line-through opacity-60">{formatPrice(pkg.originalPrice)}</span>
+            <span>{formatPrice(pkg.price)}</span>
           </div>
           {deliveryType === "digital" && (
             <div className="flex justify-between text-sm text-blue-400 mb-2">

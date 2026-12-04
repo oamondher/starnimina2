@@ -424,8 +424,8 @@ function ImmersiveSky({ isAr, lang }: { isAr: boolean; lang: string }) {
             {/* Observatory info bar — 3 instrument specs */}
             <div className="relative z-20 grid grid-cols-3 divide-x divide-white/[0.08] border-t border-[var(--gold-start)]/20 bg-[rgba(10,8,20,0.8)]">
               {[
-                { icon: Star, label: tr("2.4 مليون نجم حقيقي", "2.4M real stars", "2,4M étoiles réelles") },
-                { icon: Sparkles, label: tr("أبراج بالذكاء الاصطناعي", "AI constellations", "Constellations IA") },
+                { icon: Star, label: tr("أكثر من 8900 نجم حقيقي", "8,900+ real stars", "8 900+ étoiles réelles") },
+                { icon: Sparkles, label: tr("كوكبات مرسومة", "Illustrated constellations", "Constellations illustrées") },
                 { icon: Orbit, label: tr("تنقّل غامر", "Immersive navigation", "Navigation immersive") },
               ].map((s, i) => (
                 <div key={i} className="flex items-center justify-center gap-2 px-2 py-3.5 text-center">
@@ -464,6 +464,7 @@ export default function Home() {
   const heroY = useTransform(scrollYProgress, [0, 0.7], [0, isMobileRef.current ? 0 : 80]);
   const { t, lang, formatPrice, dir } = useI18n();
   const isAr = lang === "ar";
+  const tr = (ar: string, en: string, f: string) => (isAr ? ar : lang === "fr" ? f : en);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden vignette" dir={dir}>
@@ -895,9 +896,9 @@ export default function Home() {
 
             {/* Trust badges */}
             <div className="flex items-center justify-center gap-4 mt-2 flex-wrap">
-              <span className="text-gray-600 text-[10px] flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-emerald-500" /> Satisfait ou Remboursé</span>
-              <span className="text-gray-600 text-[10px] flex items-center gap-1"><Truck className="w-3 h-3 text-gray-500" /> Livraison mondiale</span>
-              <span className="text-gray-600 text-[10px] flex items-center gap-1"><Wallet className="w-3 h-3 text-gray-500" /> Paiement sécurisé</span>
+              <span className="text-gray-600 text-[10px] flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-emerald-500" /> {tr("الخلاص عند التوصيل", "Pay on delivery", "Paiement à la livraison")}</span>
+              <span className="text-gray-600 text-[10px] flex items-center gap-1"><Truck className="w-3 h-3 text-gray-500" /> {tr("توصيل 48 ساعة في تونس", "48h delivery in Tunisia", "Livraison 48h en Tunisie")}</span>
+              <span className="text-gray-600 text-[10px] flex items-center gap-1"><Wallet className="w-3 h-3 text-gray-500" /> {tr("PDF في 20 دقيقة", "PDF in 20 min", "PDF en 20 min")}</span>
             </div>
           </div>
         </div>

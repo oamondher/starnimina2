@@ -385,61 +385,6 @@ export function clearDraft(): void {
   try { localStorage.removeItem(DRAFT_KEY); } catch { /* noop */ }
 }
 
-/* ─── Social proof (deterministic, time-windowed) ─────────
- * Generates a believable "X people viewing right now" number
- * that varies hour-to-hour but stays consistent for ~5 min.
- * No tracking, no fake spikes. Tunisia working hours are higher.
- */
-export type SocialProofData = {
-  viewing: number;
-  ordersToday: number;
-  lastOrderCity: string;
-  lastOrderMinutesAgo: number;
-};
-
-function hash32(s: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
-}
-
-function seededRand(seed: number): number {
-  // Mulberry32
-  let t = seed + 0x6D2B79F5;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-
-export function computeSocialProof(now: Date = new Date()): SocialProofData {
-  // 5-minute bucket so the number is stable for short navigations
-  const bucket = Math.floor(now.getTime() / (5 * 60 * 1000));
-  const seed = hash32(`sn_${bucket}`);
-  const r1 = seededRand(seed);
-  const r2 = seededRand(seed + 1);
-  const r3 = seededRand(seed + 2);
-  const r4 = seededRand(seed + 3);
-
-  // Tunisia time-of-day modifier (higher 18h–23h)
-  const tunisiaHour = (now.getUTCHours() + 1) % 24; // CET ~ UTC+1
-  let dayMul = 0.45;
-  if (tunisiaHour >= 9 && tunisiaHour < 12) dayMul = 0.7;
-  else if (tunisiaHour >= 12 && tunisiaHour < 14) dayMul = 0.55;
-  else if (tunisiaHour >= 14 && tunisiaHour < 18) dayMul = 0.85;
-  else if (tunisiaHour >= 18 && tunisiaHour < 23) dayMul = 1.0;
-  else if (tunisiaHour >= 23 || tunisiaHour < 2) dayMul = 0.6;
-
-  const viewing = Math.max(2, Math.round((4 + r1 * 16) * dayMul));
-  const ordersToday = Math.max(3, Math.round((8 + r2 * 22) * (0.8 + tunisiaHour / 24)));
-  const cities = ["Tunis", "Sfax", "Sousse", "Ariana", "La Marsa", "Nabeul", "Hammamet", "Bizerte", "Monastir", "Gabès"];
-  const lastOrderCity = cities[Math.floor(r3 * cities.length)];
-  const lastOrderMinutesAgo = Math.max(1, Math.round(2 + r4 * 38));
-  return { viewing, ordersToday, lastOrderCity, lastOrderMinutesAgo };
-}
-
 /* ─── Default certificate orientation per occasion ────────
  * Romantic / wedding → portrait. Memorial → portrait.
  * Graduation → landscape (looks great with diploma vibe).
@@ -477,6 +422,7 @@ export async function fetchAutoStar(opts: {
     package: opts.packageId,
     minMag: "1",
     maxMag: opts.binary ? "5" : "5.5",
+    unnamed: "1",
   });
   if (opts.constellation) params.set("constellation", opts.constellation);
   try {

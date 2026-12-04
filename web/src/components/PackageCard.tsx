@@ -69,9 +69,7 @@ export default function PackageCard({ pkg, index: _index }: Props) {
         <h3 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-lg font-bold mb-1`}>{name}</h3>
         <p className="text-gray-400 text-xs">{tagline}</p>
         <div className="mt-3">
-          <span className="text-gray-500 line-through text-sm">{formatPrice(pkg.originalPrice)}</span>
           <div className="text-2xl font-bold text-yellow-400">{formatPrice(pkg.price)}</div>
-          <span className="text-emerald-400 text-xs font-semibold">{t("pkg.save")} {pkg.discount}</span>
         </div>
       </div>
 

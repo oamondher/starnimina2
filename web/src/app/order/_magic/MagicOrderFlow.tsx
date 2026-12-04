@@ -29,11 +29,10 @@ import { constellationFullName } from "@/lib/utils";
 
 import {
   type GiftContext, type ThemeKey, type AutoStar, type AddonKey, type AddonState,
-  type SocialProofData,
   THEMES, OCCASION_CHIPS, chipLabel, ADDONS,
   getOccasionMessage, zodiacForDate, defaultOrientation, defaultAddons, addonsTotal,
   isoToLongFr, maskTnPhone, isValidTnPhone, TN_CITIES, STARMAP_CITIES,
-  saveDraft, loadDraft, clearDraft, fetchAutoStar, computeSocialProof,
+  saveDraft, loadDraft, clearDraft, fetchAutoStar,
 } from "./utils";
 
 import ElegantCalendar from "@/components/ElegantCalendar";
@@ -153,14 +152,6 @@ export default function MagicOrderFlow() {
     return addonsTotal(filtered);
   }, [ctx.addons, deliveryType]);
   const finalPrice = getEffectivePrice(pkg.price, deliveryType) + premiumSurcharge + addonsSurcharge;
-
-  /* ─── Social proof (refresh every 60s) ──────────── */
-  const [socialProof, setSocialProof] = useState<SocialProofData | null>(null);
-  useEffect(() => {
-    setSocialProof(computeSocialProof());
-    const id = setInterval(() => setSocialProof(computeSocialProof()), 60_000);
-    return () => clearInterval(id);
-  }, []);
 
   /* ─── Draft restore on mount ────────────────────────── */
   useEffect(() => {
@@ -466,9 +457,6 @@ export default function MagicOrderFlow() {
             </button>
           </div>
         </div>
-
-        {/* ── Live social proof ── */}
-        {socialProof && <LiveSocialProof data={socialProof} />}
 
         {/* ── Step indicator (4 dots) ── */}
         <div className="flex items-center justify-center gap-3 md:gap-5 mb-6">
@@ -902,7 +890,7 @@ function Step2StarDesign({
                 <p className="text-xs text-gray-400 mt-0.5">
                   Constellation <strong className="text-gray-200">{autoStar.constellation ? constellationFullName(autoStar.constellation) : "—"}</strong>
                   {" · "}Magnitude <strong className="text-gray-200">{autoStar.mag.toFixed(2)}</strong>
-                  {autoStar.dist ? <> · {Math.round(autoStar.dist)} années-lumière</> : null}
+                  {autoStar.dist && autoStar.dist < 100000 ? <> · {Math.round(autoStar.dist * 3.2616).toLocaleString("fr-FR")} années-lumière</> : null}
                 </p>
               </div>
               <button
@@ -1366,10 +1354,6 @@ function Step3Delivery({
         <div className="space-y-1.5 text-sm">
           <div className="flex justify-between text-gray-300">
             <span>{pkg.name}</span>
-            <span className="line-through text-gray-500">{formatPrice(pkg.originalPrice)}</span>
-          </div>
-          <div className="flex justify-between text-gray-300">
-            <span>Prix promo</span>
             <span>{formatPrice(pkg.price)}</span>
           </div>
           {deliveryType === "digital" && (
@@ -1479,42 +1463,14 @@ function PaymentMethodPicker({
   );
 }
 
-function LiveSocialProof({ data }: { data: SocialProofData }) {
-  return (
-    <div className="mb-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-[11px]">
-      <div className="flex items-center gap-2 bg-emerald-500/8 border border-emerald-400/20 rounded-full px-3 py-1.5">
-        <span className="relative flex w-2 h-2">
-          <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75" />
-          <span className="relative inline-flex rounded-full w-2 h-2 bg-emerald-400" />
-        </span>
-        <span className="text-emerald-300">
-          <strong>{data.viewing}</strong> personnes regardent en ce moment
-        </span>
-      </div>
-      <div className="flex items-center gap-2 bg-yellow-400/5 border border-yellow-400/20 rounded-full px-3 py-1.5">
-        <span>🇹🇳</span>
-        <span className="text-yellow-200/80">
-          Dernière commande : <strong>{data.lastOrderCity}</strong> · il y a <strong>{data.lastOrderMinutesAgo} min</strong>
-        </span>
-      </div>
-      <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-1.5">
-        <span>📦</span>
-        <span className="text-gray-300">
-          <strong>{data.ordersToday}</strong> étoiles offertes aujourd&apos;hui
-        </span>
-      </div>
-    </div>
-  );
-}
-
 function TrustBar() {
   const items = [
     { icon: "🇹🇳", label: "Société tunisienne · Sfax" },
-    { icon: "⭐", label: "4,9/5 · 1 247 étoiles offertes" },
-    { icon: "🚚", label: "Livraison 48h" },
+    { icon: "📞", label: "Appel de confirmation sous 24h" },
+    { icon: "🚚", label: "Livraison 48h en Tunisie" },
     { icon: "💵", label: "Paiement à la livraison" },
     { icon: "🔒", label: "Données sécurisées" },
-    { icon: "🎁", label: "Satisfait ou remboursé 7j" },
+    { icon: "🎁", label: "Erreur de notre part ? Corrigée gratuitement" },
   ];
   return (
     <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">

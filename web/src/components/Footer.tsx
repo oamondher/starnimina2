@@ -149,17 +149,16 @@ export default function Footer() {
         {/* ── Bottom bar ── */}
         <div className="border-t border-white/[0.04] pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <p className="text-gray-600 text-sm">
-            © {new Date().getFullYear()} Starnomina. {t("footer.rights")}
+            © {new Date().getFullYear()} Star4you. {t("footer.rights")}
           </p>
 
           {/* Payment badges */}
           <div className="flex items-center gap-3 flex-wrap justify-center">
             <span className="text-gray-600 text-xs">{t("footer.payments")}</span>
             <div className="flex items-center gap-2">
-              <span className="bg-white/[0.04] border border-white/[0.08] text-white/70 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">Stripe</span>
-              <span className="bg-blue-600/10 border border-blue-500/15 text-blue-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">Visa</span>
-              <span className="bg-orange-600/10 border border-orange-500/15 text-orange-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">MC</span>
-              <span className="bg-blue-700/10 border border-blue-600/15 text-blue-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">PayPal</span>
+              <span className="bg-emerald-600/10 border border-emerald-500/15 text-emerald-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">{t("footer.cod")}</span>
+              <span className="bg-white/[0.04] border border-white/[0.08] text-white/70 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">Flouci</span>
+              <span className="bg-white/[0.04] border border-white/[0.08] text-white/70 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">{t("footer.transfer")}</span>
             </div>
           </div>
         </div>
