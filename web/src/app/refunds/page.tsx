@@ -118,7 +118,7 @@ const SECTIONS: Section[] = [
     content: {
       en: [
         "To request a refund, follow these steps:",
-        "• Send an email to contact@starnomina.tn with the subject line \"Refund Request\".",
+        "• Send an email to contact@starnomina.com with the subject line \"Refund Request\".",
         "• Include your order number (found in your confirmation email).",
         "• Describe the reason for your refund request in detail.",
         "• Include any relevant screenshots or documentation.",
@@ -126,7 +126,7 @@ const SECTIONS: Section[] = [
       ],
       fr: [
         "Pour demander un remboursement, suivez ces étapes :",
-        "• Envoyez un e-mail à contact@starnomina.tn avec l'objet « Demande de remboursement ».",
+        "• Envoyez un e-mail à contact@starnomina.com avec l'objet « Demande de remboursement ».",
         "• Incluez votre numéro de commande (trouvé dans votre e-mail de confirmation).",
         "• Décrivez en détail la raison de votre demande de remboursement.",
         "• Joignez toute capture d'écran ou documentation pertinente.",
@@ -134,7 +134,7 @@ const SECTIONS: Section[] = [
       ],
       ar: [
         "لطلب استرداد، اتبع هذه الخطوات:",
-        "• أرسل بريداً إلكترونياً إلى contact@starnomina.tn بعنوان \"طلب استرداد\".",
+        "• أرسل بريداً إلكترونياً إلى contact@starnomina.com بعنوان \"طلب استرداد\".",
         "• أرفق رقم طلبك (الموجود في بريد التأكيد الإلكتروني).",
         "• صف سبب طلب الاسترداد بالتفصيل.",
         "• أرفق أي لقطات شاشة أو وثائق ذات صلة.",
@@ -339,7 +339,7 @@ export default function RefundsPage() {
             }
           </p>
           <a
-            href="mailto:contact@starnomina.tn?subject=Refund%20Request"
+            href="mailto:contact@starnomina.com?subject=Refund%20Request"
             className="inline-flex items-center gap-2 mt-4 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3 rounded-full hover:shadow-[0_0_30px_rgba(251,191,36,0.3)] transition-all"
           >
             <Mail className="w-4 h-4" />

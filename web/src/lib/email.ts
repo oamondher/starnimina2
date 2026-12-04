@@ -102,7 +102,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
             <div style="font-size:11px;letter-spacing:12px;color:rgba(245,200,66,0.5);margin-bottom:16px;">âœ¦ âœ¦ âœ¦ âœ¦ âœ¦</div>
             <!-- Logo -->
             <div style="font-size:32px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">StarNomina</div>
-            <div style="font-size:12px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;">STARNOMINA.TN</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;">STARNOMINA.COM</div>
             <!-- Divider -->
             <div style="width:60px;height:2px;background:linear-gradient(90deg,transparent,#f5c842,transparent);margin:24px auto;"></div>
             <!-- Title -->
@@ -240,7 +240,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
                 Une question ? Contactez-nous sur<br>
                 <a href="https://www.instagram.com/StarNomina.tn" style="color:#f59e0b;text-decoration:none;font-weight:600;">ðŸ“¸ Instagram @StarNomina.tn</a>
                 &nbsp;Â·&nbsp;
-                <a href="mailto:contact@starnomina.tn" style="color:#f59e0b;text-decoration:none;font-weight:600;">âœ‰ï¸ contact@starnomina.tn</a>
+                <a href="mailto:contact@starnomina.com" style="color:#f59e0b;text-decoration:none;font-weight:600;">âœ‰ï¸ contact@starnomina.com</a>
               </div>
             </div>
           </td>

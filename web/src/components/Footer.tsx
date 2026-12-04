@@ -109,7 +109,7 @@ export default function Footer() {
 
             {/* Contact email */}
             <a
-              href="mailto:contact@starnomina.tn"
+              href="mailto:contact@starnomina.com"
               className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-yellow-400 transition-colors group"
             >
               <MailIcon className="w-4 h-4 group-hover:text-[var(--gold-mid)] transition-colors" />

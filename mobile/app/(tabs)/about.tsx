@@ -59,13 +59,13 @@ export default function MenuTab() {
     {
       icon: "email-outline" as const,
       label: t("about.contact"),
-      onPress: () => Linking.openURL("mailto:contact@starnomina.tn"),
+      onPress: () => Linking.openURL("mailto:contact@starnomina.com"),
     },
     {
       icon: "gift-outline" as const,
       label: t("about.gift"),
       desc: t("about.giftDesc"),
-      onPress: () => Linking.openURL("https://starnomina.tn"),
+      onPress: () => Linking.openURL("https://starnomina.com"),
     },
     {
       icon: "file-document-outline" as const,

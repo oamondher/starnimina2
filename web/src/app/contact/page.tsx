@@ -22,9 +22,9 @@ const CONTACT_METHODS: ContactMethod[] = [
   {
     icon: Mail,
     title: { en: "Email Us", fr: "Envoyez-nous un email", ar: "راسلنا" },
-    value: { en: "contact@starnomina.tn", fr: "contact@starnomina.tn", ar: "contact@starnomina.tn" },
+    value: { en: "contact@starnomina.com", fr: "contact@starnomina.com", ar: "contact@starnomina.com" },
     detail: { en: "We respond within 24–48 hours", fr: "Nous répondons sous 24 à 48 heures", ar: "نرد خلال 24-48 ساعة" },
-    href: "mailto:contact@starnomina.tn",
+    href: "mailto:contact@starnomina.com",
     color: "from-yellow-400/20 to-amber-400/10 border-yellow-400/20",
   },
   {
@@ -66,7 +66,7 @@ const FAQ_ITEMS = [
   },
   {
     q: { en: "How can I request a refund?", fr: "Comment demander un remboursement ?", ar: "كيف يمكنني طلب استرداد؟" },
-    a: { en: "Refund requests can be submitted within 14 days of purchase for eligible cases. Email us at contact@starnomina.tn with your order number.", fr: "Les demandes de remboursement peuvent être soumises dans les 14 jours suivant l'achat. Envoyez un e-mail à contact@starnomina.tn avec votre numéro de commande.", ar: "يمكن تقديم طلبات الاسترداد خلال 14 يوماً من الشراء للحالات المؤهلة. راسلنا على contact@starnomina.tn مع رقم طلبك." },
+    a: { en: "Refund requests can be submitted within 14 days of purchase for eligible cases. Email us at contact@starnomina.com with your order number.", fr: "Les demandes de remboursement peuvent être soumises dans les 14 jours suivant l'achat. Envoyez un e-mail à contact@starnomina.com avec votre numéro de commande.", ar: "يمكن تقديم طلبات الاسترداد خلال 14 يوماً من الشراء للحالات المؤهلة. راسلنا على contact@starnomina.com مع رقم طلبك." },
   },
 ];
 
@@ -85,7 +85,7 @@ function ContactForm({ l }: { l: "en" | "fr" | "ar" }) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Open mailto with form data
-    const mailtoUrl = `mailto:contact@starnomina.tn?subject=${encodeURIComponent(form.subject || "Star4you Contact")}&body=${encodeURIComponent(`Name: ${form.name}\nEmail: ${form.email}\n\n${form.message}`)}`;
+    const mailtoUrl = `mailto:contact@starnomina.com?subject=${encodeURIComponent(form.subject || "Star4you Contact")}&body=${encodeURIComponent(`Name: ${form.name}\nEmail: ${form.email}\n\n${form.message}`)}`;
     window.open(mailtoUrl, "_blank");
     setSent(true);
     setTimeout(() => setSent(false), 5000);

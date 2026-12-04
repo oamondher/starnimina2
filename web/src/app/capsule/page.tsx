@@ -482,7 +482,7 @@ function Footer() {
           <div>
             <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-4">Contact</h4>
             <ul className="space-y-2.5">
-              <li className="text-gray-500 text-xs">contact@starnomina.tn</li>
+              <li className="text-gray-500 text-xs">contact@starnomina.com</li>
               <li><Link href="/about" className="text-gray-500 text-xs hover:text-white transition-colors">À propos</Link></li>
               <li><Link href="#" className="text-gray-500 text-xs hover:text-white transition-colors">Mentions légales</Link></li>
               <li><Link href="#" className="text-gray-500 text-xs hover:text-white transition-colors">Politique de confidentialité</Link></li>

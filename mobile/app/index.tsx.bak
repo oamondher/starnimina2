@@ -29,7 +29,7 @@ canvas{display:block;position:absolute;top:0;left:0;right:0;bottom:0}
 <div class="overlay">
 <div class="title">Star<span>4you</span></div>
 <div class="subtitle">Give more than a gift… give a star</div>
-<div class="copyright">@ <a href="https://starnomina.tn/">starnomina.tn</a></div>
+<div class="copyright">@ <a href="https://starnomina.com/">starnomina.com</a></div>
 </div>
 <canvas id="c"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

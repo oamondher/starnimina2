@@ -788,10 +788,10 @@ export default function StarDashboardScreen({ navigation, route }: Props) {
             {/* Site URL */}
             <TouchableOpacity
               style={styles.siteUrl}
-              onPress={() => Linking.openURL("https://starnomina.tn")}
+              onPress={() => Linking.openURL("https://starnomina.com")}
               activeOpacity={0.7}
             >
-              <Text style={styles.siteUrlText}>🌐 starnomina.tn</Text>
+              <Text style={styles.siteUrlText}>🌐 starnomina.com</Text>
             </TouchableOpacity>
 
             <Text style={styles.copyright}>{t("app.copyright")}</Text>

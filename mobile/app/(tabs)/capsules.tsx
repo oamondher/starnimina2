@@ -167,7 +167,7 @@ export default function CapsulesScreen() {
             label={hasCapsules ? "Créer une nouvelle capsule" : "Créer ma capsule"}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-              Linking.openURL("https://starnomina.tn/capsule/create");
+              Linking.openURL("https://starnomina.com/capsule/create");
             }}
           />
         </Animated.View>

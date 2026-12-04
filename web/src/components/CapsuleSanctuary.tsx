@@ -572,7 +572,7 @@ function SanctuaryUI({
           Lien de partage
         </p>
         <p className="text-xs font-mono" style={{ color: "#c9a84c" }}>
-          starnomina.tn/capsule/open/{slug}
+          starnomina.com/capsule/open/{slug}
         </p>
       </div>
       {/* CTA */}

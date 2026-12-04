@@ -31,7 +31,7 @@ type Props = {
 /**
  * SkyViewScreen - Full WebGL sky engine via WebView
  *
- * Loads the exact same Three.js sky engine as the website (starnomina.tn)
+ * Loads the exact same Three.js sky engine as the website (starnomina.com)
  * through a dedicated /embed/sky route, ensuring pixel-perfect parity
  * between the mobile app and the web sky-view.
  */

@@ -30,9 +30,9 @@ function SuccessInner() {
     const tail = code.replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase();
     return `FRIEND-${tail}`;
   }, [code]);
-  const shareUrl = "https://starnomina.tn";
+  const shareUrl = "https://starnomina.com";
   const referralUrl = `${shareUrl}/order?ref=${referralCode}`;
-  const referralMessage = `✨ J'ai offert une étoile sur Starnomina.tn et c'est magique. Avec mon code ${referralCode} tu as -10 TND sur ta commande — ${referralUrl}`;
+  const referralMessage = `✨ J'ai offert une étoile sur Starnomina.com et c'est magique. Avec mon code ${referralCode} tu as -10 TND sur ta commande — ${referralUrl}`;
   const waShare = `https://wa.me/?text=${encodeURIComponent(referralMessage)}`;
   const fbShare = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralUrl)}`;
 

@@ -1233,7 +1233,7 @@ export default function CertificatePreview({
     const footY = H * 0.985;
     ctx.font = `${W * 0.006}px Cinzel, 'Playfair Display', Georgia, serif`;
     ctx.fillStyle = hex2rgba(c.dim, 0.3);
-    ctx.fillText("starnomina.tn  \u00B7  All rights reserved  \u00B7  \u00A9 " + new Date().getFullYear(), CX, footY);
+    ctx.fillText("starnomina.com  \u00B7  All rights reserved  \u00B7  \u00A9 " + new Date().getFullYear(), CX, footY);
     clearShadow();
 
     /* ═══ PREVIEW WATERMARK (unpaid only) ═══ */

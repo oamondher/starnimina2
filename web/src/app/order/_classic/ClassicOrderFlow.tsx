@@ -1073,7 +1073,7 @@ function OrderPageInner() {
                   <p className="text-sm font-mono text-yellow-400/60">SN-XXXXXX</p>
                 </div>
               </div>
-              <p className="text-[9px] text-gray-600 italic">starnomina.tn</p>
+              <p className="text-[9px] text-gray-600 italic">starnomina.com</p>
             </div>
           </div>
           <p className="text-center text-[10px] text-gray-600 mt-2">
@@ -1301,7 +1301,7 @@ function OrderPageInner() {
                       <p className="text-sm font-mono text-yellow-400/60">{registrationCode || "SN-XXXXXX"}</p>
                     </div>
                   </div>
-                  <p className="text-[9px] text-gray-600 italic">starnomina.tn</p>
+                  <p className="text-[9px] text-gray-600 italic">starnomina.com</p>
                 </div>
               </div>
             </motion.div>

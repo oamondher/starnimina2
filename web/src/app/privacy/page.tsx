@@ -166,7 +166,7 @@ const SECTIONS: Section[] = [
         "• Right to Deletion: Request deletion of your personal data, subject to legal retention requirements.",
         "• Right to Object: Object to the processing of your personal data for certain purposes.",
         "• Right to Data Portability: Receive your data in a structured, commonly used format.",
-        "To exercise any of these rights, please contact us at contact@starnomina.tn. We will respond within 30 days.",
+        "To exercise any of these rights, please contact us at contact@starnomina.com. We will respond within 30 days.",
       ],
       fr: [
         "Vous disposez des droits suivants concernant vos données personnelles :",
@@ -175,7 +175,7 @@ const SECTIONS: Section[] = [
         "• Droit à l'effacement : Demander la suppression de vos données personnelles, sous réserve des obligations légales de conservation.",
         "• Droit d'opposition : S'opposer au traitement de vos données personnelles à certaines fins.",
         "• Droit à la portabilité : Recevoir vos données dans un format structuré et couramment utilisé.",
-        "Pour exercer l'un de ces droits, contactez-nous à contact@starnomina.tn. Nous répondrons dans un délai de 30 jours.",
+        "Pour exercer l'un de ces droits, contactez-nous à contact@starnomina.com. Nous répondrons dans un délai de 30 jours.",
       ],
       ar: [
         "لديك الحقوق التالية فيما يتعلق ببياناتك الشخصية:",
@@ -184,7 +184,7 @@ const SECTIONS: Section[] = [
         "• حق الحذف: طلب حذف بياناتك الشخصية، مع مراعاة متطلبات الاحتفاظ القانونية.",
         "• حق الاعتراض: الاعتراض على معالجة بياناتك الشخصية لأغراض معينة.",
         "• حق نقل البيانات: استلام بياناتك في شكل منظم وشائع الاستخدام.",
-        "لممارسة أي من هذه الحقوق، تواصل معنا على contact@starnomina.tn. سنرد خلال 30 يوماً.",
+        "لممارسة أي من هذه الحقوق، تواصل معنا على contact@starnomina.com. سنرد خلال 30 يوماً.",
       ],
     },
   },
@@ -397,7 +397,7 @@ export default function PrivacyPage() {
               : "If you have any questions about our privacy policy, don't hesitate to reach out."}
           </p>
           <a
-            href="mailto:contact@starnomina.tn"
+            href="mailto:contact@starnomina.com"
             className="inline-flex items-center gap-2 mt-4 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold px-8 py-3 rounded-full hover:shadow-[0_0_30px_rgba(251,191,36,0.3)] transition-all"
           >
             <Mail className="w-4 h-4" />

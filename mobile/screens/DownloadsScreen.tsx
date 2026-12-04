@@ -311,7 +311,7 @@ export default function DownloadsScreen({ navigation, route }: Props) {
             </View>
 
             <View style={styles.certDivider} />
-            <Text style={styles.certFooter}>star4you.tn · © 2026 Star4you</Text>
+            <Text style={styles.certFooter}>starnomina.com · © 2026 Star4you</Text>
           </View>
         </LinearGradient>
       </ViewShot>
@@ -383,7 +383,7 @@ export default function DownloadsScreen({ navigation, route }: Props) {
 
           {/* Footer */}
           <View style={styles.mapFooter}>
-            <Text style={styles.mapFooterText}>⭐ Star4you · star4you.tn</Text>
+            <Text style={styles.mapFooterText}>⭐ Star4you · starnomina.com</Text>
           </View>
         </LinearGradient>
       </ViewShot>

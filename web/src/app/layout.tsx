@@ -40,20 +40,20 @@ export const metadata: Metadata = {
     "starnomina", "star4you", "name a star", "star certificate",
     "هدية نجمة", "تسمية نجمة", "هدية تونس",
   ],
-  metadataBase: new URL("https://starnomina.tn"),
+  metadataBase: new URL("https://starnomina.com"),
   alternates: {
-    canonical: "https://starnomina.tn",
+    canonical: "https://starnomina.com",
     languages: {
-      "fr": "https://starnomina.tn",
-      "en": "https://starnomina.tn",
-      "ar": "https://starnomina.tn",
+      "fr": "https://starnomina.com",
+      "en": "https://starnomina.com",
+      "ar": "https://starnomina.com",
     },
   },
   openGraph: {
     title: "Starnomina — Nommez une Étoile ✦ Cadeau Inoubliable",
     description: "Offrez une vraie étoile au nom de quelqu'un que vous aimez. Certificat 4K, coffret cadeau luxueux, livraison en Tunisie.",
     type: "website",
-    url: "https://starnomina.tn",
+    url: "https://starnomina.com",
     siteName: "Starnomina",
     locale: "fr_FR",
     images: [
@@ -118,14 +118,14 @@ export default function RootLayout({
               "@graph": [
                 {
                   "@type": "Organization",
-                  "@id": "https://starnomina.tn/#organization",
+                  "@id": "https://starnomina.com/#organization",
                   name: "Starnomina",
-                  url: "https://starnomina.tn",
-                  logo: "https://starnomina.tn/media/og-logo.jpg",
+                  url: "https://starnomina.com",
+                  logo: "https://starnomina.com/media/og-logo.jpg",
                   description: "Registre officiel de baptême d'étoiles en Tunisie. Nommez une étoile et offrez un cadeau inoubliable.",
                   contactPoint: {
                     "@type": "ContactPoint",
-                    email: "contact@starnomina.tn",
+                    email: "contact@starnomina.com",
                     contactType: "customer service",
                     availableLanguage: ["French", "Arabic", "English"],
                   },
@@ -133,11 +133,11 @@ export default function RootLayout({
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://starnomina.tn/#website",
-                  url: "https://starnomina.tn",
+                  "@id": "https://starnomina.com/#website",
+                  url: "https://starnomina.com",
                   name: "Starnomina",
                   description: "Nommez une étoile — cadeau personnalisé unique",
-                  publisher: { "@id": "https://starnomina.tn/#organization" },
+                  publisher: { "@id": "https://starnomina.com/#organization" },
                   inLanguage: ["fr", "ar", "en"],
                 },
                 {

@@ -229,7 +229,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "footer.rights": "All rights reserved.",
     "footer.followUs": "Follow Us",
     "footer.contactUs": "Get in Touch",
-    "footer.email": "contact@starnomina.tn",
+    "footer.email": "contact@starnomina.com",
     "footer.emailLabel": "Email Us",
     "footer.newsletter": "Subscribe to our newsletter for exclusive offers",
     "footer.newsletterPlaceholder": "Your email address",
@@ -543,7 +543,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codFarewellMehdi": "I'll see you soon with your star gift! Have your excitement ready.",
     "order.codFinalTitle": "Your Star is Registered!",
     "order.codFinalDesc": "Sami will call you at {phone} within 24 hours to confirm your delivery. Your star shines tonight!",
-    "order.codFinalNote": "Check your email for a confirmation. Look up your star anytime at starnomina.tn/lookup",
+    "order.codFinalNote": "Check your email for a confirmation. Look up your star anytime at starnomina.com/lookup",
 
     /* ─── Misc ─── */
     "lang.switch": "Français 🇫🇷",
@@ -1049,7 +1049,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "footer.rights": "جميع الحقوق محفوظة.",
     "footer.followUs": "تابعنا",
     "footer.contactUs": "تواصل معانا",
-    "footer.email": "contact@starnomina.tn",
+    "footer.email": "contact@starnomina.com",
     "footer.emailLabel": "راسلنا",
     "footer.newsletter": "اشترك في النشرة الإخبارية للعروض الحصرية",
     "footer.newsletterPlaceholder": "عنوان بريدك الإلكتروني",
@@ -1190,7 +1190,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codFarewellMehdi": "باش نشوفك قريب مع هدية نجمتك! جهّز الفرحة.",
     "order.codFinalTitle": "نجمتك تسجّلت!",
     "order.codFinalDesc": "سامي باش يتصل بيك على {phone} في أقل من 24 ساعة باش يأكد التوصيل. نجمتك تضوّي الليلة!",
-    "order.codFinalNote": "تفقّد إيميلك للتأكيد. تنجم تبحث على نجمتك في أي وقت على starnomina.tn/lookup",
+    "order.codFinalNote": "تفقّد إيميلك للتأكيد. تنجم تبحث على نجمتك في أي وقت على starnomina.com/lookup",
 
     /* ─── Step names ─── */
     "step.name": "الاسم",
@@ -1859,7 +1859,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "footer.rights": "Tous droits réservés.",
     "footer.followUs": "Suivez-nous",
     "footer.contactUs": "Nous Contacter",
-    "footer.email": "contact@starnomina.tn",
+    "footer.email": "contact@starnomina.com",
     "footer.emailLabel": "Écrivez-nous",
     "footer.newsletter": "Abonnez-vous à notre newsletter pour des offres exclusives",
     "footer.newsletterPlaceholder": "Votre adresse e-mail",
@@ -2163,7 +2163,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codFarewellMehdi": "À très bientôt avec votre étoile cadeau !",
     "order.codFinalTitle": "Votre Étoile est Enregistrée !",
     "order.codFinalDesc": "Sami vous appellera au {phone} sous 24 heures pour confirmer votre livraison. Votre étoile brille ce soir !",
-    "order.codFinalNote": "Vérifiez votre e-mail pour une confirmation. Consultez votre étoile sur starnomina.tn/lookup",
+    "order.codFinalNote": "Vérifiez votre e-mail pour une confirmation. Consultez votre étoile sur starnomina.com/lookup",
 
     /* ─── Misc ─── */
     "lang.switch": "العربية 🇹🇳",

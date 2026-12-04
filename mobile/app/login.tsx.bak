@@ -151,7 +151,7 @@ export default function LoginScreen() {
       {/* Footer */}
       <View style={s.footer}>
         <Text style={[s.footerText, { color: theme.textMuted }]}>{t("find.footer")}</Text>
-        <TouchableOpacity onPress={() => require("react-native").Linking.openURL("https://starnomina.tn")}>
+        <TouchableOpacity onPress={() => require("react-native").Linking.openURL("https://starnomina.com")}>
           <Text style={[s.footerLink, { color: theme.accent }]}>{t("find.footerLink")}</Text>
         </TouchableOpacity>
       </View>

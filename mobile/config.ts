@@ -11,5 +11,5 @@ import Constants from "expo-constants";
 const extra = Constants.expirationDate ? {} : (Constants.expoConfig?.extra ?? {});
 
 export const API_BASE: string = __DEV__
-  ? "https://starnomina.tn" // Use production API even in dev (works on real device + emulator)
-  : (extra as Record<string, string>).apiUrl ?? "https://starnomina.tn";
+  ? "https://starnomina.com" // Use production API even in dev (works on real device + emulator)
+  : (extra as Record<string, string>).apiUrl ?? "https://starnomina.com";

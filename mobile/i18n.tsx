@@ -13,7 +13,7 @@ const translations: Record<Lang, Record<string, string>> = {
     // ── App general ──
     "app.brand": "Star4you",
     "app.copyright": "© 2026 Star4you · Registre International d'Étoiles",
-    "app.site": "star4you.tn",
+    "app.site": "starnomina.com",
     "app.loading": "Chargement…",
     "app.retry": "Réessayer",
     "app.back": "Retour",
@@ -38,7 +38,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "about.constellations": "Constellations",
     "about.starFacts": "Faits étoiles",
     "about.gift": "Offrir une Étoile",
-    "about.giftDesc": "Visitez starnomina.tn pour offrir une étoile unique",
+    "about.giftDesc": "Visitez starnomina.com pour offrir une étoile unique",
     "about.madeIn": "Fait avec ❤️ en Tunisie",
     "about.registry": "Registre International d'Étoiles",
     "about.currentLang": "Français",
@@ -95,7 +95,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "find.errorNotFound": "Étoile non trouvée. Vérifiez votre code.",
     "find.errorConnection": "Impossible de se connecter. Vérifiez votre internet.",
     "find.footer": "Pas encore d'étoile ?",
-    "find.footerLink": "Offrez-en une sur star4you.tn",
+    "find.footerLink": "Offrez-en une sur starnomina.com",
 
     // ── Dashboard ──
     "dash.loading": "Localisation de votre étoile dans le cosmos…",
@@ -154,7 +154,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "dash.certCode": "Code",
     "dash.certCoords": "Coordonnées",
     "dash.certDate": "Enregistré le",
-    "dash.certFooter": "REGISTRE INTERNATIONAL D'ÉTOILES · STAR4YOU.TN",
+    "dash.certFooter": "REGISTRE INTERNATIONAL D'ÉTOILES · STARNOMINA.COM",
     "dash.skyView": "Trouver dans le Ciel",
     "dash.skyViewDesc": "Pointez votre téléphone et suivez le guide",
     "dash.star3d": "Vue 3D de l'Étoile",
@@ -212,7 +212,7 @@ const translations: Record<Lang, Record<string, string>> = {
 
     // ── Explore ──
     "explore.title": "✨ Explorer les Étoiles",
-    "explore.cta": "Offrez une étoile sur star4you.tn",
+    "explore.cta": "Offrez une étoile sur starnomina.com",
 
     // ── Language ──
     "lang.switch": "العربية",
@@ -221,7 +221,7 @@ const translations: Record<Lang, Record<string, string>> = {
   en: {
     "app.brand": "Star4you",
     "app.copyright": "© 2026 Star4you · International Star Registry",
-    "app.site": "star4you.tn",
+    "app.site": "starnomina.com",
     "app.loading": "Loading…",
     "app.retry": "Retry",
     "app.back": "Back",
@@ -246,7 +246,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "about.constellations": "Constellations",
     "about.starFacts": "Star Facts",
     "about.gift": "Gift a Star",
-    "about.giftDesc": "Visit starnomina.tn to gift a unique star",
+    "about.giftDesc": "Visit starnomina.com to gift a unique star",
     "about.madeIn": "Made with ❤️ in Tunisia",
     "about.registry": "International Star Registry",
     "about.currentLang": "English",
@@ -301,7 +301,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "find.errorNotFound": "Star not found. Check your code.",
     "find.errorConnection": "Could not connect. Check your internet.",
     "find.footer": "Don't have a star yet?",
-    "find.footerLink": "Gift one at star4you.tn",
+    "find.footerLink": "Gift one at starnomina.com",
 
     "dash.loading": "Locating your star in the cosmos…",
     "dash.notFound": "Could not load star data",
@@ -359,7 +359,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "dash.certCode": "Code",
     "dash.certCoords": "Coordinates",
     "dash.certDate": "Registered",
-    "dash.certFooter": "INTERNATIONAL STAR REGISTRY · STAR4YOU.TN",
+    "dash.certFooter": "INTERNATIONAL STAR REGISTRY · STARNOMINA.COM",
     "dash.skyView": "Find in Sky",
     "dash.skyViewDesc": "Point your phone and follow the guide",
     "dash.star3d": "3D Star View",
@@ -410,7 +410,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "ar.searching": "Searching for {star}…",
 
     "explore.title": "✨ Explore Stars",
-    "explore.cta": "Gift a star at star4you.tn",
+    "explore.cta": "Gift a star at starnomina.com",
 
     "lang.switch": "العربية",
   },
@@ -418,7 +418,7 @@ const translations: Record<Lang, Record<string, string>> = {
   ar: {
     "app.brand": "Star4you",
     "app.copyright": "© 2026 Star4you · السجل الدولي للنجوم",
-    "app.site": "star4you.tn",
+    "app.site": "starnomina.com",
     "app.loading": "جاري التحميل…",
     "app.retry": "إعادة المحاولة",
     "app.back": "رجوع",
@@ -443,7 +443,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "about.constellations": "أبراج",
     "about.starFacts": "حقائق النجوم",
     "about.gift": "أهدِ نجمة",
-    "about.giftDesc": "زُر starnomina.tn لإهداء نجمة فريدة",
+    "about.giftDesc": "زُر starnomina.com لإهداء نجمة فريدة",
     "about.madeIn": "صُنع بـ ❤️ في تونس",
     "about.registry": "السجل الدولي للنجوم",
     "about.currentLang": "العربية",
@@ -498,7 +498,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "find.errorNotFound": "النجمة غير موجودة. تحقق من الرمز.",
     "find.errorConnection": "تعذر الاتصال. تحقق من الإنترنت.",
     "find.footer": "ليس لديك نجمة بعد؟",
-    "find.footerLink": "أهدِ واحدة على star4you.tn",
+    "find.footerLink": "أهدِ واحدة على starnomina.com",
 
     "dash.loading": "جاري تحديد موقع نجمتك في الكون…",
     "dash.notFound": "تعذر تحميل بيانات النجمة",
@@ -556,7 +556,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "dash.certCode": "الرمز",
     "dash.certCoords": "الإحداثيات",
     "dash.certDate": "تاريخ التسجيل",
-    "dash.certFooter": "السجل الدولي للنجوم · STAR4YOU.TN",
+    "dash.certFooter": "السجل الدولي للنجوم · STARNOMINA.COM",
     "dash.skyView": "ابحث في السماء",
     "dash.skyViewDesc": "وجّه هاتفك واتّبع الدليل",
     "dash.star3d": "عرض النجمة ثلاثي الأبعاد",
@@ -607,7 +607,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "ar.searching": "جاري البحث عن {star}…",
 
     "explore.title": "✨ استكشف النجوم",
-    "explore.cta": "أهدِ نجمة على star4you.tn",
+    "explore.cta": "أهدِ نجمة على starnomina.com",
 
     "lang.switch": "Français",
   },
