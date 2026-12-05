@@ -34,7 +34,7 @@ export async function sendCapsuleLockConfirmationEmail(capsule: Capsule) {
 
         <tr><td style="background:linear-gradient(135deg,#0d0d2b,#111133 50%,#0d0d2b);border-radius:16px 16px 0 0;padding:48px 32px 32px;text-align:center;">
           <div style="font-size:11px;letter-spacing:12px;color:rgba(245,200,66,0.5);margin-bottom:16px;">✦ ✦ ✦</div>
-          <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">STAR4YOU</div>
+          <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">STARNOMINA</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;margin-bottom:28px;">CAPSULE TEMPORELLE</div>
           <img src="https://starnomina.com/capsule-locked.png" alt="Capsule scellée" width="160" style="display:block;margin:0 auto 24px;" onerror="this.style.display='none'" />
           <div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;">🔒 Votre capsule est scellée</div>
@@ -64,7 +64,7 @@ export async function sendCapsuleLockConfirmationEmail(capsule: Capsule) {
         </td></tr>
 
         <tr><td style="background:rgba(255,255,255,0.03);border-radius:0 0 16px 16px;padding:20px 32px;text-align:center;border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} Star4you · starnomina.com</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} StarNomina · starnomina.com</div>
         </td></tr>
 
       </table>
@@ -74,7 +74,7 @@ export async function sendCapsuleLockConfirmationEmail(capsule: Capsule) {
 </html>`;
 
   await transporter.sendMail({
-    from: `"Star4you ✦" <${process.env.SMTP_USER}>`,
+    from: `"StarNomina ✦" <${process.env.SMTP_USER}>`,
     to: capsule.recipientEmail,
     subject: `🔒 Capsule scellée — s'ouvre le ${openDate}`,
     html,
@@ -101,7 +101,7 @@ export async function sendCapsuleUnlockEmail(capsule: Capsule) {
 
         <tr><td style="background:linear-gradient(135deg,#0d0d2b,#1a0a3b 50%,#0d0d2b);border-radius:16px 16px 0 0;padding:48px 32px 32px;text-align:center;">
           <div style="font-size:11px;letter-spacing:12px;color:rgba(245,200,66,0.5);margin-bottom:16px;">✦ ✦ ✦</div>
-          <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">STAR4YOU</div>
+          <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">STARNOMINA</div>
           <div style="font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;margin-bottom:28px;">CAPSULE TEMPORELLE</div>
           <img src="https://starnomina.com/capsule-open.png" alt="Capsule ouverte" width="160" style="display:block;margin:0 auto 24px;" onerror="this.style.display='none'" />
           <div style="font-size:26px;font-weight:700;color:#fff;margin-bottom:8px;">✨ Le moment est arrivé</div>
@@ -129,7 +129,7 @@ export async function sendCapsuleUnlockEmail(capsule: Capsule) {
         </td></tr>
 
         <tr><td style="background:rgba(255,255,255,0.03);border-radius:0 0 16px 16px;padding:20px 32px;text-align:center;border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} Star4you · starnomina.com</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.25);">© ${new Date().getFullYear()} StarNomina · starnomina.com</div>
         </td></tr>
 
       </table>
@@ -139,7 +139,7 @@ export async function sendCapsuleUnlockEmail(capsule: Capsule) {
 </html>`;
 
   await transporter.sendMail({
-    from: `"Star4you ✦" <${process.env.SMTP_USER}>`,
+    from: `"StarNomina ✦" <${process.env.SMTP_USER}>`,
     to: capsule.recipientEmail,
     subject: `✨ ${capsule.senderName} vous a préparé une surprise — ouvrez votre capsule !`,
     html,
@@ -162,7 +162,7 @@ export async function sendCapsuleReminderEmail(capsule: Capsule) {
     <tr><td align="center">
       <table role="presentation" width="580" style="max-width:580px;width:100%;background:#0d0d24;border-radius:16px;border:1px solid rgba(255,255,255,0.08);">
         <tr><td style="padding:40px 32px;text-align:center;">
-          <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;margin-bottom:24px;">STAR4YOU</div>
+          <div style="font-size:30px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;margin-bottom:24px;">STARNOMINA</div>
           <div style="font-size:48px;margin-bottom:16px;">⏳</div>
           <div style="font-size:20px;font-weight:700;color:#fff;margin-bottom:8px;">Demain, votre capsule s'ouvre</div>
           <div style="font-size:15px;color:rgba(255,255,255,0.6);line-height:1.7;margin-bottom:24px;">
@@ -173,7 +173,7 @@ export async function sendCapsuleReminderEmail(capsule: Capsule) {
           <div style="font-size:13px;color:rgba(255,255,255,0.35);">Préparez-vous pour un moment inoubliable ✦</div>
         </td></tr>
         <tr><td style="padding:16px 32px 24px;text-align:center;border-top:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px;color:rgba(255,255,255,0.2);">© ${new Date().getFullYear()} Star4you · starnomina.com</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.2);">© ${new Date().getFullYear()} StarNomina · starnomina.com</div>
         </td></tr>
       </table>
     </td></tr>
@@ -182,7 +182,7 @@ export async function sendCapsuleReminderEmail(capsule: Capsule) {
 </html>`;
 
   await transporter.sendMail({
-    from: `"Star4you ✦" <${process.env.SMTP_USER}>`,
+    from: `"StarNomina ✦" <${process.env.SMTP_USER}>`,
     to: capsule.recipientEmail,
     subject: `⏳ Demain, votre capsule s'ouvre — de ${capsule.senderName}`,
     html,

@@ -1,8 +1,8 @@
 "use client";
 
 /* ─── Imports ─────────────────────────────────────────────────── */
-import { useState, useRef, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useRef, useMemo, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Lock, Mic, Square, RotateCcw, Sparkles, Check, ArrowRight,
@@ -1292,8 +1292,10 @@ function ParchmentLetter({
 /* ═══════════════════════════════════════════════════════════════
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════════ */
-export default function CapsuleCreate() {
+function CapsuleCreateInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const packageType = searchParams.get("package") || "essentielle";
   const [phase, setPhase] = useState<Phase>("story");
   const [studioStep, setStudioStep] = useState<StudioStep>(1);
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -1384,7 +1386,7 @@ export default function CapsuleCreate() {
       const res = await fetch("/api/capsules", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, recipientName, recipientEmail, senderName, opensAt }),
+        body: JSON.stringify({ title, recipientName, recipientEmail, senderName, opensAt, packageType }),
       });
       const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error ?? "Erreur");
@@ -1546,7 +1548,7 @@ export default function CapsuleCreate() {
                 className="text-xs tracking-[0.55em] uppercase mb-4 font-medium"
                 style={{ color: "#c9a84c", textShadow: "0 0 20px rgba(201,168,76,0.5)" }}
               >
-                STAR4YOU
+                STARNOMINA
               </div>
               <h1
                 className="font-playfair font-bold text-white leading-tight"
@@ -1706,7 +1708,7 @@ export default function CapsuleCreate() {
               className="fixed top-5 left-6 z-30 font-playfair font-bold text-lg"
               style={{ color: "#c9a84c", textShadow: "0 0 20px rgba(201,168,76,0.4)" }}
             >
-              Star4you
+              StarNomina
             </Link>
 
             <div className="relative min-h-screen w-full max-w-[1600px] mx-auto px-4 md:px-8 pt-16 md:pt-14 pb-36
@@ -2311,5 +2313,17 @@ export default function CapsuleCreate() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function CapsuleCreate() {
+  return (
+    <Suspense fallback={
+      <div className="fixed inset-0 bg-[#060312] flex items-center justify-center">
+        <Sparkles className="w-8 h-8 text-[#c9a84c] animate-spin" />
+      </div>
+    }>
+      <CapsuleCreateInner />
+    </Suspense>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 import { use, useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Image from "next/image";
+import NextImage from "next/image";
 import { Lock, Sparkles, Image as ImgIcon, Video, Mic, FileText, Star, X } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
@@ -140,7 +140,11 @@ export default function CapsuleOpenPage({ params }: OpenPageProps) {
       <div className="relative z-10 text-center px-6 max-w-md">
         <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1.2 }} className="relative w-56 h-56 mx-auto mb-10">
           <motion.div className="absolute inset-0 rounded-full" animate={{ scale: [1, 1.15, 1], opacity: [0.2, 0.5, 0.2] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} style={{ background: "radial-gradient(circle, rgba(107,63,160,0.3) 0%, transparent 70%)" }} />
-          <Image src="/capsule-locked.png" alt="Capsule scellée" fill className="object-contain drop-shadow-[0_0_50px_rgba(201,168,76,0.2)]" onError={() => {}} />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-28 h-28 rounded-full border-2 border-[#c9a84c]/30 flex items-center justify-center" style={{ background: "radial-gradient(circle, rgba(201,168,76,0.12) 0%, rgba(107,63,160,0.08) 60%, transparent 100%)" }}>
+              <Lock className="w-12 h-12 text-[#c9a84c]/70" />
+            </div>
+          </div>
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
           <p className="text-[#c9a84c] text-xs tracking-[0.4em] uppercase mb-4">{"\u2726"} Capsule scellée {"\u2726"}</p>
@@ -174,7 +178,11 @@ export default function CapsuleOpenPage({ params }: OpenPageProps) {
           ))}
           <motion.div className="relative w-full h-full" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: [0.7, 1.05, 1], opacity: 1 }} transition={{ duration: 1.5, times: [0, 0.7, 1] }}>
             <motion.div animate={{ rotate: [0, 3, -3, 1, -1, 0] }} transition={{ delay: 2.5, duration: 0.8 }} className="w-full h-full">
-              <Image src="/capsule-open.png" alt="" fill className="object-contain drop-shadow-[0_0_80px_rgba(201,168,76,0.5)]" onError={() => {}} />
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="w-32 h-32 rounded-full flex items-center justify-center" style={{ background: "radial-gradient(circle, rgba(201,168,76,0.25) 0%, rgba(107,63,160,0.15) 60%, transparent 100%)", boxShadow: "0 0 80px rgba(201,168,76,0.4)" }}>
+                  <Sparkles className="w-14 h-14 text-[#c9a84c]" />
+                </div>
+              </div>
             </motion.div>
           </motion.div>
         </motion.div>
@@ -229,7 +237,7 @@ export default function CapsuleOpenPage({ params }: OpenPageProps) {
           {activeMedia && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setActiveMedia(null)}>
               <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ type: "spring", stiffness: 300 }} className="relative max-w-4xl w-full max-h-[90vh]" onClick={e => e.stopPropagation()}>
-                {activeMedia.type === "photo" && activeMedia.filePath && <Image src={activeMedia.filePath} alt={activeMedia.title ?? ""} width={1200} height={800} className="w-full h-auto rounded-2xl shadow-2xl" />}
+                {activeMedia.type === "photo" && activeMedia.filePath && <NextImage src={activeMedia.filePath} alt={activeMedia.title ?? ""} width={1200} height={800} className="w-full h-auto rounded-2xl shadow-2xl" />}
                 {activeMedia.type === "video" && activeMedia.filePath && <video src={activeMedia.filePath} controls autoPlay className="w-full rounded-2xl shadow-2xl" />}
                 {activeMedia.type === "audio" && activeMedia.filePath && (
                   <div className="bg-[#0d0d24] border border-white/10 rounded-3xl p-10 text-center">
@@ -276,7 +284,7 @@ export default function CapsuleOpenPage({ params }: OpenPageProps) {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {photos.map((item, i) => item.filePath && (
                   <motion.button key={item.id} onClick={() => setActiveMedia(item)} initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="relative aspect-square rounded-2xl overflow-hidden group">
-                    <Image src={item.filePath} alt={item.title ?? ""} fill className="object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <NextImage src={item.filePath} alt={item.title ?? ""} fill className="object-cover group-hover:scale-105 transition-transform duration-700" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   </motion.button>
                 ))}
