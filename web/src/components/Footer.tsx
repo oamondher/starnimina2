@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
+import { useMemo } from "react";
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
       <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
       <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
@@ -38,10 +39,48 @@ function WhatsAppIcon({ className }: { className?: string }) {
 
 function MailIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="4" width="20" height="16" rx="2" />
       <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
     </svg>
+  );
+}
+
+function StarIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7L12 16.4 5.7 21l2.3-7L2 9.4h7.6z" />
+    </svg>
+  );
+}
+
+function FooterStars() {
+  const stars = useMemo(() =>
+    Array.from({ length: 40 }, (_, i) => ({
+      id: i,
+      x: (i * 2.5 + (i * 17) % 100) % 100,
+      y: (i * 3.7 + (i * 23) % 100) % 100,
+      size: 0.5 + (i % 3) * 0.5,
+      opacity: 0.15 + (i % 4) * 0.08,
+    })),
+  []);
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {stars.map(s => (
+        <div
+          key={s.id}
+          className="absolute rounded-full bg-white"
+          style={{
+            left: `${s.x}%`,
+            top: `${s.y}%`,
+            width: s.size,
+            height: s.size,
+            opacity: s.opacity,
+          }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -53,57 +92,163 @@ export default function Footer() {
       name: "Instagram",
       href: "https://www.instagram.com/star4you.tn?igsh=MWthcHkxZXVmcXN2dg==",
       icon: InstagramIcon,
-      hoverColor: "hover:text-pink-400 hover:border-pink-400/40 hover:bg-pink-400/10",
+      gradient: "from-pink-500/20 to-purple-500/20",
+      border: "hover:border-pink-400/40",
+      text: "hover:text-pink-400",
     },
     {
       name: "Facebook",
       href: "https://facebook.com/star4you",
       icon: FacebookIcon,
-      hoverColor: "hover:text-blue-400 hover:border-blue-400/40 hover:bg-blue-400/10",
+      gradient: "from-blue-500/20 to-blue-600/20",
+      border: "hover:border-blue-400/40",
+      text: "hover:text-blue-400",
     },
     {
       name: "TikTok",
       href: "https://www.tiktok.com/@star4you36?_r=1&_t=ZS-94w7KX8iHQ1",
       icon: TikTokIcon,
-      hoverColor: "hover:text-cyan-300 hover:border-cyan-300/40 hover:bg-cyan-300/10",
+      gradient: "from-cyan-500/20 to-teal-500/20",
+      border: "hover:border-cyan-300/40",
+      text: "hover:text-cyan-300",
     },
     {
       name: "WhatsApp",
       href: "https://wa.me/21658123456",
       icon: WhatsAppIcon,
-      hoverColor: "hover:text-emerald-400 hover:border-emerald-400/40 hover:bg-emerald-400/10",
+      gradient: "from-emerald-500/20 to-green-500/20",
+      border: "hover:border-emerald-400/40",
+      text: "hover:text-emerald-400",
+    },
+  ];
+
+  const navSections = [
+    {
+      title: t("footer.info"),
+      links: [
+        { href: "/about", label: t("footer.about") },
+        { href: "/star-map", label: t("footer.starMap") },
+        { href: "/lookup", label: t("footer.lookup") },
+        { href: "/capsule", label: "Capsule Temporelle" },
+        { href: "/sky-view", label: "Sky View" },
+      ],
+    },
+    {
+      title: t("footer.legal"),
+      links: [
+        { href: "/privacy", label: t("footer.privacy") },
+        { href: "/terms", label: t("footer.terms") },
+        { href: "/refunds", label: t("footer.refunds") },
+        { href: "/contact", label: t("footer.contact") },
+      ],
+    },
+    {
+      title: "Support",
+      links: [
+        { href: "/contact", label: "Centre d’aide" },
+        { href: "https://wa.me/21658123456", label: "WhatsApp", external: true },
+        { href: "/dashboard/capsules", label: "Mon compte" },
+      ],
     },
   ];
 
   return (
     <footer
-      className="relative z-10 border-t border-[var(--gold-start)]/[0.08] bg-gradient-to-b from-[#060B18]/95 via-[#080c1e]/98 to-[#040410] backdrop-blur-xl mt-8"
+      className="relative z-10 mt-8 overflow-hidden"
       dir={dir}
     >
-      {/* ── Decorative top border glow ── */}
-      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[var(--gold-start)]/30 to-transparent" />
-      <div className="absolute top-0 inset-x-0 h-12 bg-gradient-to-b from-[var(--gold-start)]/[0.03] to-transparent pointer-events-none" />
+      {/* ── Cosmic background ── */}
+      <div className="absolute inset-0" style={{
+        background: "linear-gradient(180deg, #030014 0%, #05001a 30%, #080020 60%, #030014 100%)",
+      }} />
+      <FooterStars />
 
-      <div className="max-w-6xl mx-auto px-4 pt-16 pb-8">
-        {/* ── Main grid ── */}
-        <div className="grid md:grid-cols-4 gap-10 mb-14">
-          {/* Brand + Social */}
-          <div className="md:col-span-1 space-y-5">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <span className="text-xl font-bold tracking-tight">
-                <span className="text-gold">Star</span><span className="text-white/90">Nomina</span>
+      {/* ── Nebula glow effects ── */}
+      <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full pointer-events-none" style={{
+        background: "radial-gradient(circle, rgba(107,63,160,0.08) 0%, transparent 70%)",
+        filter: "blur(60px)",
+      }} />
+      <div className="absolute bottom-0 right-1/4 w-80 h-80 rounded-full pointer-events-none" style={{
+        background: "radial-gradient(circle, rgba(201,168,76,0.06) 0%, transparent 70%)",
+        filter: "blur(50px)",
+      }} />
+
+      {/* ── Top separator — animated gold line ── */}
+      <div className="relative">
+        <div className="h-px w-full" style={{
+          background: "linear-gradient(90deg, transparent 0%, rgba(201,168,76,0.0) 10%, rgba(201,168,76,0.4) 30%, rgba(240,215,140,0.6) 50%, rgba(201,168,76,0.4) 70%, rgba(201,168,76,0.0) 90%, transparent 100%)",
+        }} />
+        <div className="absolute top-0 inset-x-0 h-20 pointer-events-none" style={{
+          background: "linear-gradient(180deg, rgba(201,168,76,0.04) 0%, transparent 100%)",
+        }} />
+      </div>
+
+      {/* ── CTA Banner ── */}
+      <div className="relative z-10 max-w-6xl mx-auto px-6 pt-16 pb-10">
+        <div className="relative rounded-2xl overflow-hidden mb-16" style={{
+          background: "linear-gradient(135deg, rgba(201,168,76,0.08) 0%, rgba(107,63,160,0.06) 50%, rgba(201,168,76,0.04) 100%)",
+        }}>
+          <div className="absolute inset-0 rounded-2xl" style={{
+            border: "1px solid rgba(201,168,76,0.15)",
+          }} />
+          <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full pointer-events-none" style={{
+            background: "radial-gradient(circle, rgba(201,168,76,0.1) 0%, transparent 70%)",
+          }} />
+          <div className="relative flex flex-col md:flex-row items-center justify-between gap-6 px-8 py-8">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{
+                background: "linear-gradient(135deg, rgba(201,168,76,0.15) 0%, rgba(201,168,76,0.05) 100%)",
+                border: "1px solid rgba(201,168,76,0.2)",
+              }}>
+                <StarIcon className="w-5 h-5 text-[#c9a84c]" />
+              </div>
+              <div>
+                <h3 className="text-white font-bold text-lg tracking-wide">Nommez votre étoile</h3>
+                <p className="text-gray-400 text-sm mt-0.5">Un cadeau unique inscrit dans l&apos;univers</p>
+              </div>
+            </div>
+            <Link
+              href="/#packages"
+              className="group relative px-8 py-3 rounded-xl text-sm font-bold text-black overflow-hidden transition-all duration-500 hover:scale-[1.03]"
+              style={{ background: "linear-gradient(135deg, #c9a84c 0%, #f0d78c 50%, #c9a84c 100%)" }}
+            >
+              <span className="relative z-10 flex items-center gap-2">
+                Découvrir les offres
+                <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
               </span>
             </Link>
-            <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
+          </div>
+        </div>
+
+        {/* ── Main grid ── */}
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-10 md:gap-8 mb-16">
+          {/* Brand column */}
+          <div className="col-span-2 md:col-span-4 space-y-6">
+            <Link href="/" className="inline-flex items-center gap-3 group">
+              <div className="relative w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden" style={{
+                background: "linear-gradient(135deg, rgba(201,168,76,0.15) 0%, rgba(107,63,160,0.1) 100%)",
+                border: "1px solid rgba(201,168,76,0.25)",
+              }}>
+                <StarIcon className="w-4 h-4 text-[#c9a84c]" />
+              </div>
+              <span className="text-2xl font-bold tracking-tight">
+                <span style={{ background: "linear-gradient(135deg, #c9a84c, #f0d78c)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Star</span>
+                <span className="text-white/90">Nomina</span>
+              </span>
+            </Link>
+
+            <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
               {t("footer.desc")}
             </p>
 
             {/* Social icons */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <div className="space-y-4">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-gray-600">
                 {t("footer.followUs")}
-              </h4>
-              <div className="flex items-center gap-2.5">
+              </p>
+              <div className="flex items-center gap-2">
                 {socialLinks.map((social) => (
                   <a
                     key={social.name}
@@ -111,84 +256,96 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.name}
-                    className={`w-10 h-10 rounded-xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl flex items-center justify-center text-gray-400 transition-all duration-300 hover:scale-110 ${social.hoverColor}`}
+                    className={`group/icon relative w-11 h-11 rounded-xl border border-white/[0.06] flex items-center justify-center text-gray-500 transition-all duration-500 hover:scale-110 hover:-translate-y-0.5 ${social.border} ${social.text}`}
+                    style={{ background: "rgba(255,255,255,0.02)" }}
                   >
-                    <social.icon className="w-[16px] h-[16px]" />
+                    <div className={`absolute inset-0 rounded-xl bg-gradient-to-br ${social.gradient} opacity-0 group-hover/icon:opacity-100 transition-opacity duration-500`} />
+                    <social.icon className="relative z-10 w-[17px] h-[17px]" />
                   </a>
                 ))}
               </div>
             </div>
 
             {/* Contact */}
-            <div className="space-y-2">
-              <a
-                href="mailto:contact@starnomina.com"
-                className="flex items-center gap-2 text-sm text-gray-400 hover:text-[var(--gold-mid)] transition-colors"
-              >
-                <MailIcon className="w-4 h-4" />
-                {t("footer.email")}
-              </a>
+            <a
+              href="mailto:contact@starnomina.com"
+              className="group inline-flex items-center gap-2.5 text-sm text-gray-500 hover:text-[#c9a84c] transition-all duration-300"
+            >
+              <div className="w-8 h-8 rounded-lg border border-white/[0.06] flex items-center justify-center group-hover:border-[#c9a84c]/30 transition-colors" style={{ background: "rgba(255,255,255,0.02)" }}>
+                <MailIcon className="w-3.5 h-3.5" />
+              </div>
+              <span>{t("footer.email")}</span>
+            </a>
+          </div>
+
+          {/* Nav columns */}
+          {navSections.map((section) => (
+            <div key={section.title} className="col-span-1 md:col-span-2 md:col-start-auto">
+              <h4 className="text-[10px] font-bold uppercase tracking-[0.25em] text-gray-400 mb-5 pb-2 border-b border-white/[0.04]">
+                {section.title}
+              </h4>
+              <ul className="space-y-3">
+                {section.links.map((link) => (
+                  <li key={link.href + link.label}>
+                    {"external" in link && link.external ? (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex items-center gap-2 text-[13px] text-gray-500 hover:text-white transition-all duration-300"
+                      >
+                        <span className="w-1 h-1 rounded-full bg-gray-700 group-hover:bg-[#c9a84c] group-hover:shadow-[0_0_6px_rgba(201,168,76,0.5)] transition-all duration-300" />
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={link.href}
+                        className="group flex items-center gap-2 text-[13px] text-gray-500 hover:text-white transition-all duration-300"
+                      >
+                        <span className="w-1 h-1 rounded-full bg-gray-700 group-hover:bg-[#c9a84c] group-hover:shadow-[0_0_6px_rgba(201,168,76,0.5)] transition-all duration-300" />
+                        {link.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-
-          {/* Products */}
-          <div>
-            <h4 className="font-semibold mb-4 text-white text-sm uppercase tracking-wider">
-              {t("footer.info")}
-            </h4>
-            <ul className="space-y-2.5 text-sm text-gray-400">
-              <li><Link href="/about" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.about")}</Link></li>
-              <li><Link href="/star-map" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.starMap")}</Link></li>
-              <li><Link href="/lookup" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.lookup")}</Link></li>
-              <li><Link href="/capsule" className="hover:text-[var(--gold-mid)] transition-colors duration-300">Capsule Temporelle</Link></li>
-              <li><Link href="/sky-view" className="hover:text-[var(--gold-mid)] transition-colors duration-300">Sky View</Link></li>
-            </ul>
-          </div>
-
-          {/* Legal */}
-          <div>
-            <h4 className="font-semibold mb-4 text-white text-sm uppercase tracking-wider">
-              {t("footer.legal")}
-            </h4>
-            <ul className="space-y-2.5 text-sm text-gray-400">
-              <li><Link href="/privacy" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.privacy")}</Link></li>
-              <li><Link href="/terms" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.terms")}</Link></li>
-              <li><Link href="/refunds" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.refunds")}</Link></li>
-              <li><Link href="/contact" className="hover:text-[var(--gold-mid)] transition-colors duration-300">{t("footer.contact")}</Link></li>
-            </ul>
-          </div>
-
-          {/* Support */}
-          <div>
-            <h4 className="font-semibold mb-4 text-white text-sm uppercase tracking-wider">
-              Support
-            </h4>
-            <ul className="space-y-2.5 text-sm text-gray-400">
-              <li><Link href="/contact" className="hover:text-[var(--gold-mid)] transition-colors duration-300">Centre d&apos;aide</Link></li>
-              <li>
-                <a href="https://wa.me/21658123456" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--gold-mid)] transition-colors duration-300">
-                  WhatsApp
-                </a>
-              </li>
-              <li><Link href="/dashboard/capsules" className="hover:text-[var(--gold-mid)] transition-colors duration-300">Mon compte</Link></li>
-            </ul>
-          </div>
+          ))}
         </div>
 
         {/* ── Bottom bar ── */}
-        <div className="border-t border-white/[0.04] pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <p className="text-gray-600 text-sm">
-            © {new Date().getFullYear()} StarNomina. {t("footer.rights")}
-          </p>
+        <div className="relative">
+          <div className="h-px w-full mb-8" style={{
+            background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.04) 20%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.04) 80%, transparent 100%)",
+          }} />
 
-          {/* Payment badges */}
-          <div className="flex items-center gap-3 flex-wrap justify-center">
-            <span className="text-gray-600 text-xs">{t("footer.payments")}</span>
-            <div className="flex items-center gap-2">
-              <span className="bg-emerald-600/10 border border-emerald-500/15 text-emerald-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">{t("footer.cod")}</span>
-              <span className="bg-white/[0.04] border border-white/[0.08] text-white/70 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">Flouci</span>
-              <span className="bg-orange-500/10 border border-orange-500/15 text-orange-300/80 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">D17</span>
-              <span className="bg-white/[0.04] border border-white/[0.08] text-white/70 text-xs px-3 py-1.5 rounded-lg font-medium backdrop-blur-sm">{t("footer.transfer")}</span>
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8">
+            <div className="flex items-center gap-3">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
+              <p className="text-gray-600 text-xs tracking-wide">
+                © {new Date().getFullYear()} StarNomina. {t("footer.rights")}
+              </p>
+            </div>
+
+            {/* Payment methods */}
+            <div className="flex items-center gap-4">
+              <span className="text-gray-700 text-[10px] uppercase tracking-widest">{t("footer.payments")}</span>
+              <div className="flex items-center gap-1.5">
+                {[
+                  { label: t("footer.cod"), style: { background: "rgba(16,185,129,0.06)", borderColor: "rgba(16,185,129,0.15)", color: "rgba(110,231,183,0.8)" } },
+                  { label: "Flouci", style: { background: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.6)" } },
+                  { label: "D17", style: { background: "rgba(249,115,22,0.06)", borderColor: "rgba(249,115,22,0.15)", color: "rgba(253,186,116,0.8)" } },
+                  { label: t("footer.transfer"), style: { background: "rgba(255,255,255,0.03)", borderColor: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.6)" } },
+                ].map((pm) => (
+                  <span
+                    key={pm.label}
+                    className="text-[11px] px-3 py-1 rounded-md font-medium border"
+                    style={pm.style}
+                  >
+                    {pm.label}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </div>
