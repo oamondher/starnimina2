@@ -939,7 +939,7 @@ function Step2StarDesign({
               </div>
             )}
             <p className="text-[11px] text-gray-500 mt-3 italic">
-              ✓ Visible à l&apos;œil nu · ✓ Disponible · ✓ Enregistrée à votre nom au registre Star4you
+              ✓ Visible à l&apos;œil nu · ✓ Disponible · ✓ Enregistrée à votre nom au registre StarNomina
             </p>
           </div>
         ) : (

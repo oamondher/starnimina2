@@ -62,7 +62,7 @@ const FAQ_ITEMS = [
   },
   {
     q: { en: "Is this an official astronomical registration?", fr: "Est-ce un enregistrement astronomique officiel ?", ar: "هل هذا تسجيل فلكي رسمي؟" },
-    a: { en: "Star4you provides a symbolic, commemorative naming experience. It is not recognized by the IAU. The star coordinates are real and based on the HYG/Hipparcos astronomical catalog.", fr: "Star4you offre une expérience symbolique et commémorative. Elle n'est pas reconnue par l'UAI. Les coordonnées sont réelles et basées sur le catalogue HYG/Hipparcos.", ar: "Star4you تقدم تجربة تسمية رمزية وتذكارية. ليست معترف بها من الاتحاد الفلكي الدولي. الإحداثيات حقيقية ومبنية على كتالوج HYG/Hipparcos." },
+    a: { en: "StarNomina provides a symbolic, commemorative naming experience. It is not recognized by the IAU. The star coordinates are real and based on the HYG/Hipparcos astronomical catalog.", fr: "StarNomina offre une expérience symbolique et commémorative. Elle n'est pas reconnue par l'UAI. Les coordonnées sont réelles et basées sur le catalogue HYG/Hipparcos.", ar: "StarNomina تقدم تجربة تسمية رمزية وتذكارية. ليست معترف بها من الاتحاد الفلكي الدولي. الإحداثيات حقيقية ومبنية على كتالوج HYG/Hipparcos." },
   },
   {
     q: { en: "How can I request a refund?", fr: "Comment demander un remboursement ?", ar: "كيف يمكنني طلب استرداد؟" },
@@ -85,7 +85,7 @@ function ContactForm({ l }: { l: "en" | "fr" | "ar" }) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Open mailto with form data
-    const mailtoUrl = `mailto:contact@starnomina.com?subject=${encodeURIComponent(form.subject || "Star4you Contact")}&body=${encodeURIComponent(`Name: ${form.name}\nEmail: ${form.email}\n\n${form.message}`)}`;
+    const mailtoUrl = `mailto:contact@starnomina.com?subject=${encodeURIComponent(form.subject || "StarNomina Contact")}&body=${encodeURIComponent(`Name: ${form.name}\nEmail: ${form.email}\n\n${form.message}`)}`;
     window.open(mailtoUrl, "_blank");
     setSent(true);
     setTimeout(() => setSent(false), 5000);

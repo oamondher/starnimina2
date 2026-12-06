@@ -237,7 +237,7 @@ function LookupInner() {
         >
           <div className="inline-flex items-center gap-2 glass-panel rounded-full px-4 py-1.5 text-xs text-white/50 tracking-widest uppercase mb-6">
             <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            {tr("سجل النجوم Star4you", "Star4you Registry", "Registre Star4you")}
+            {tr("سجل النجوم StarNomina", "StarNomina Registry", "Registre StarNomina")}
           </div>
           <h1 className="font-playfair text-3xl md:text-4xl font-bold mb-4 text-gold">
             {tr("ابحث عن نجمتك", "Find your star", "Retrouvez votre étoile")}

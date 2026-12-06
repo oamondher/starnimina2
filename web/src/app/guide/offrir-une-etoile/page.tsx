@@ -60,7 +60,7 @@ const articleJsonLd = {
       inLanguage: "fr",
       datePublished: PUBLISHED,
       dateModified: PUBLISHED,
-      image: `${SITE_URL}/media/og-logo.jpg`,
+      image: `${SITE_URL}/media/og-starnomina.jpg`,
       author: { "@type": "Organization", name: BRAND, url: SITE_URL },
       publisher: { "@id": `${SITE_URL}/#organization` },
       mainEntityOfPage: `${SITE_URL}${PATH}`,

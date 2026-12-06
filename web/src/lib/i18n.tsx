@@ -2,7 +2,7 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from "react";
 
 /* ================================================================
-   i18n system for Star4you
+   i18n system for StarNomina
    Supports: French ("fr"), English ("en") and Arabic – Tunisian accent ("ar")
    ================================================================ */
 
@@ -38,9 +38,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.account": "My Account",
 
     /* ─── Home Hero ─── */
-    "hero.badge1": "The Star4you Star Registry",
-    "hero.badge2": "500,000+ Happy Customers",
-    "hero.badge3": "150 Countries",
+    "hero.badge1": "The StarNomina Star Registry",
     "hero.title1": "Gift a Star…",
     "hero.title2": "and Create an Eternal Memory ✦",
     "hero.subtitle": "A unique experience to <cert>name a star</cert> and <ar>find it in the sky tonight</ar>.",
@@ -69,10 +67,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.tryWebDesc": "While we ship the iOS & Android apps, the full 3D sky is already live in your browser.",
 
     /* ─── Stats ─── */
-    "stats.customers": "Happy Customers",
-    "stats.reviews": "5-Star Reviews",
-    "stats.experience": "Years Experience",
-    "stats.countries": "Countries Served",
 
     /* ─── How It Works ─── */
     "hiw.label": "Simple & Magical",
@@ -86,13 +80,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "hiw.step3.desc": "They receive a luxury gift box + our free app that guides them directly to their star in the sky. Pure magic.",
 
     /* ─── Why Us ─── */
-    "why.label": "Why Choose Star4you",
+    "why.label": "Why Choose StarNomina",
     "why.title": "Not Just a Gift — An Experience",
     "why.subtitle": "Every star is real, every moment is personal, and the memory lasts forever",
     "why.visible.title": "Real Stars, Really There",
     "why.visible.desc": "Every star in our catalog is a real celestial object — visible every clear night from wherever you are, all year round.",
     "why.registry.title": "Named Forever",
-    "why.registry.desc": "Your star's name is permanently recorded in the Star4you Registry. Look it up anytime, from anywhere.",
+    "why.registry.desc": "Your star's name is permanently recorded in the StarNomina Registry. Look it up anytime, from anywhere.",
     "why.delivery.title": "Gift-Ready in Hours",
     "why.delivery.desc": "Digital PDF in 20 minutes. Luxury gift box delivered within 48h in Tunisia. Pay on delivery — no risk.",
     "why.ar.title": "See It in the Sky",
@@ -123,7 +117,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "pkg.feat.brightest": "Among the brightest & largest available",
     "pkg.feat.naked": "Visible to the naked eye",
     "pkg.feat.giftSet": "Premium gift box, ready to offer",
-    "pkg.feat.registry": "Entry in the Star4you Registry",
+    "pkg.feat.registry": "Entry in the StarNomina Registry",
     "pkg.feat.online": "Lifetime online access to your registration",
     "pkg.feat.skyView": "Live 3D Sky View — web app, no install",
     "pkg.feat.factsheet": "Detailed fact sheet about your star",
@@ -137,23 +131,8 @@ const translations: Record<Lang, Record<string, string>> = {
     "social.codDesc": "You only pay when the gift is in your hands",
     "social.refund": "Refund within 14 days",
     "social.refundDesc": "For eligible cases — any error on our side is fixed",
-    "social.satisfactionRateNew": "Customer satisfaction",
-    "social.lastDeliveries": "Recent deliveries",
     "social.local": "100% Tunisian, made with care",
     // Translated reviews (subset — names stay)
-    "rev.amira.content": "My husband literally cried when he opened it. The certificate is gorgeous and we found the star with the app that night — magical. Best gift I have ever given.",
-    "rev.amira.occasion": "Anniversary",
-    "rev.yassine.content": "Ordered for my fiancée — the gift box arrived perfectly packaged. She framed the certificate immediately. The COD option made it so easy.",
-    "rev.yassine.occasion": "Engagement",
-    "rev.nour.content": "Got this for my baby girl's birth. A star with her name. The star map with her exact birth date is now on our wall. So precious.",
-    "rev.nour.occasion": "New baby",
-    "rev.rania.content": "I was skeptical at first, but the quality exceeded my expectations. They called to confirm and delivered the next day. 100% recommend.",
-    "rev.rania.occasion": "Birthday",
-    "rev.mohamed.content": "I named a star for my late father. The certificate hangs in our living room. Every night I look up and feel close to him again.",
-    "rev.mohamed.occasion": "In memory of",
-    "rev.sarra.content": "Super easy to order, paid on delivery. The whole family gathered to find the star with the app. Unforgettable night!",
-    "rev.sarra.occasion": "Wedding",
-    "rev.verified": "Verified buyer",
 
     /* ─── What's Included ─── */
     "incl.label": "What's in the Box",
@@ -181,9 +160,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.googlePlay": "Google Play",
 
     /* ─── Reviews ─── */
-    "reviews.label": "Real Stories, Real Tears of Joy",
-    "reviews.title": "See What Our Customers Say",
-    "reviews.subtitle": "Real Tunisian customers, real reactions — stories that move",
 
     /* ─── CTA ─── */
     "cta.title": "Someone You Love Deserves a Star",
@@ -195,7 +171,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.label": "Got Questions?",
     "faq.title": "Frequently Asked Questions",
     "faq.q1": "What does it mean to \"name a star\"?",
-    "faq.a1": "When you name a star with Star4you, your chosen name is permanently recorded in the Star4you Registry — a global searchable database. The star is a real astronomical object from the HYG v3 catalog. While star naming is symbolic (no scientific body assigns ownership of stars), your star's name lives forever in our registry, your certificate, and our app — making it a deeply personal and meaningful gift.",
+    "faq.a1": "When you name a star with StarNomina, your chosen name is permanently recorded in the StarNomina Registry — a global searchable database. The star is a real astronomical object from the HYG v3 catalog. While star naming is symbolic (no scientific body assigns ownership of stars), your star's name lives forever in our registry, your certificate, and our app — making it a deeply personal and meaningful gift.",
     "faq.q2": "Can I personalize the certificate?",
     "faq.a2": "Absolutely! Customize everything — the star's name, a personal dedication, a heartfelt message, a meaningful date, and your choice of four stunning 4K certificate designs — Classic Gold, Modern Dark, Romantic Rose, or Cosmic Blue.",
     "faq.q3": "When will I receive my gift?",
@@ -203,16 +179,15 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.q4": "Can the star actually be seen in the sky?",
     "faq.a4": "Yes! All our stars are visible with the naked eye (magnitude 6.5 or brighter). We specifically select stars visible from your location year-round, so you can find yours any clear night.",
     "faq.q5": "How do I find my star in the sky?",
-    "faq.a5": "Use the free Star4you App! Enter your registration code and our augmented reality feature guides your phone directly to your star — anytime, anywhere on Earth. You can also use our interactive Stellarium-quality 3D sky viewer on the web.",
+    "faq.a5": "Use the free StarNomina App! Enter your registration code and our augmented reality feature guides your phone directly to your star — anytime, anywhere on Earth. You can also use our interactive Stellarium-quality 3D sky viewer on the web.",
     "faq.q6": "Is this an official astronomical designation?",
-    "faq.a6": "Star naming through Star4you is a symbolic gift — it's not recognized by the International Astronomical Union (IAU), which is the only body that officially names celestial objects. However, your star is a real astronomical object, permanently recorded in our registry, and comes with a beautiful personalized gift set. It's the emotion, the experience, and the memory that make it priceless.",
+    "faq.a6": "Star naming through StarNomina is a symbolic gift — it's not recognized by the International Astronomical Union (IAU), which is the only body that officially names celestial objects. However, your star is a real astronomical object, permanently recorded in our registry, and comes with a beautiful personalized gift set. It's the emotion, the experience, and the memory that make it priceless.",
     "faq.q7": "Is it a good gift? What do people think?",
-    "faq.a7": "Star naming is one of the most emotional gifts you can give. We've had thousands of customers tell us their loved ones cried happy tears when they opened the gift box. It's perfect for birthdays, anniversaries, weddings, memorials, new babies — any moment you want to make unforgettable.",
     "faq.q8": "What if something isn't right?",
     "faq.a8": "You pay only when you receive the gift box. If we made an error (name, date, coordinates), we fix it at no cost. Refunds are possible within 14 days for eligible cases — technical issue, duplicate order, order not delivered, or an error we cannot correct. Details in our refund policy.",
 
     /* ─── Footer ─── */
-    "footer.desc": "The Star4you star-naming registry. Gift the universe — name a star after someone special.",
+    "footer.desc": "The StarNomina star-naming registry. Gift the universe — name a star after someone special.",
     "footer.packages": "Packages",
     "footer.info": "Information",
     "footer.legal": "Legal & Support",
@@ -518,7 +493,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── COD Storytelling — Chat dialogue ─── */
     "order.codStoryTitle": "Your Star Gift Journey",
     "order.codStoryIntro": "Meet the team that will bring your star to life",
-    "order.chat1Sami": "Hi! I'm Sami, your star specialist. I'll personally register \"{star}\" in the Star4you Registry — forever, and searchable anytime.",
+    "order.chat1Sami": "Hi! I'm Sami, your star specialist. I'll personally register \"{star}\" in the StarNomina Registry — forever, and searchable anytime.",
     "order.chat2Nour": "Hello! I'm Nour, the gift artisan. I'll handcraft your premium set — a 4K certificate, personalized star map, and factsheet, all beautifully packaged.",
     "order.chat3Sami": "Once you place your order, I'll call you personally within 24 hours to confirm everything and answer any questions.",
     "order.chat4You": "That sounds amazing! I'd love that.",
@@ -531,7 +506,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codAnimTitle": "The team is working on your star…",
     "order.codDoneTitle": "Your Star Gift is Ready!",
     "order.codAnim1": "Registering your star…",
-    "order.codAnim1Desc": "Sami is recording your star name in the Star4you Registry.",
+    "order.codAnim1Desc": "Sami is recording your star name in the StarNomina Registry.",
     "order.codAnim2": "Crafting your gift set…",
     "order.codAnim2Desc": "Nour is preparing your 4K certificate and handcrafted star map.",
     "order.codAnim3": "Packaging with care…",
@@ -581,12 +556,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "emotion.cta": "Give This Gift Now ★",
 
     /* ─── Social Proof Section ─── */
-    "social.subtitle": "Join 500+ happy customers across Tunisia and the world",
-    "social.deliveredBadge": "✓ Delivered",
-    "social.verifiedBuyer": "Verified Buyer",
-    "social.satisfactionRate": "Satisfaction Rate",
-    "social.starsNamed": "Stars Named",
-    "social.countriesServed": "Countries",
 
     /* ─── Star Map Gallery ─── */
     "gallery.label": "Real Orders",
@@ -619,7 +588,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "unbox.vid3.desc": "Certificate, star map, and keepsake card",
 
     /* ─── Auth ─── */
-    "auth.signInTitle": "Sign in to Star4you",
+    "auth.signInTitle": "Sign in to StarNomina",
     "auth.signInDesc": "Track your orders, view certificates, and manage your stars",
     "auth.continueGoogle": "Continue with Google",
     "auth.errorLinked": "This email is already linked to another account.",
@@ -661,7 +630,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "skyv.step2Title": "Receive Your Gift Set",
     "skyv.step2Desc": "A beautifully crafted box arrives with your personalized certificate, star map, and registration code.",
     "skyv.step3Title": "Scan the QR Code",
-    "skyv.step3Desc": "Open the Star4you app, scan the QR on your certificate, and your star is instantly linked to your phone.",
+    "skyv.step3Desc": "Open the StarNomina app, scan the QR on your certificate, and your star is instantly linked to your phone.",
     "skyv.step4Title": "See Your Star in the Sky",
     "skyv.step4Desc": "Point your phone at the night sky and watch your named star appear — glowing, real, and yours forever.",
     "skyv.wowLabel": "The Magic Moment",
@@ -781,7 +750,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── Video Showcase ─── */
     "showcase.label": "See It in Action",
     "showcase.title": "Experience the Magic",
-    "showcase.subtitle": "Watch how Star4you brings the universe closer — from naming to finding your star",
+    "showcase.subtitle": "Watch how StarNomina brings the universe closer — from naming to finding your star",
     "showcase.v1.title": "Name Your Star",
     "showcase.v1.desc": "Choose from 8,900+ real stars and personalize your certificate",
     "showcase.v2.title": "Find It in the Sky",
@@ -830,7 +799,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "col.guaranteeDesc": "Any error on our side is corrected free of charge. Refunds are possible within 14 days for eligible cases, as described in our refund policy.",
     "col.shipTitle": "Fast Shipment",
     "col.shipDesc": "Your gift box is delivered within 48h in Tunisia. Digital documents arrive by email within 20 minutes.",
-    "col.reviewsTitle": "Loved by Thousands",
     "col.ctaTitle": "Ready to Name a Star?",
     "col.ctaSubtitle": "Choose your package and give a gift that shines forever in the night sky.",
     "col.ctaButton": "Choose a Package",
@@ -863,9 +831,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.account": "حسابي",
 
     /* ─── Home Hero ─── */
-    "hero.badge1": "سجل Star4you للنجوم",
-    "hero.badge2": "أكثر من 500,000 عميل سعيد",
-    "hero.badge3": "150 دولة",
+    "hero.badge1": "سجل StarNomina للنجوم",
     "hero.title1": "اهدي نجمة…",
     "hero.title2": "واصنع ذكرى أبدية ✦",
     "hero.subtitle": "تجربة فريدة باش <cert>تسمّي نجمة</cert> و <ar>تلقاها في السما الليلة</ar>.",
@@ -894,10 +860,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.tryWebDesc": "بريشة ما نطلقو تطبيقات iOS و Android، السما الكاملة 3D ديجا متاعنا في المتصفّح.",
 
     /* ─── Stats ─── */
-    "stats.customers": "عملاء سعيدين",
-    "stats.reviews": "تقييمات 5 نجوم",
-    "stats.experience": "سنوات خبرة",
-    "stats.countries": "دولة نخدموها",
 
     /* ─── How It Works ─── */
     "hiw.label": "بسيط و ساحر",
@@ -911,13 +873,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "hiw.step3.desc": "يحصلو على صندوق هدية فاخر + تطبيقتنا المجانية توريهم نجمتهم في السما. سحر حقيقي.",
 
     /* ─── Why Us ─── */
-    "why.label": "علاش Star4you",
+    "why.label": "علاش StarNomina",
     "why.title": "موش مجرد هدية — تجربة",
     "why.subtitle": "كل نجمة حقيقية، كل لحظة شخصية، والذكرى تدوم للأبد",
     "why.visible.title": "نجوم حقيقية، موجودة بالحق",
     "why.visible.desc": "كل نجمة في الكتالوج متاعنا جرم سماوي حقيقي — تبان كل ليلة صافية من أي بلاصة كنت.",
     "why.registry.title": "مسمّاة للأبد",
-    "why.registry.desc": "اسم نجمتك مسجّل بشكل دائم في سجل Star4you. ابحث عليها في أي وقت، من أي بلاصة.",
+    "why.registry.desc": "اسم نجمتك مسجّل بشكل دائم في سجل StarNomina. ابحث عليها في أي وقت، من أي بلاصة.",
     "why.delivery.title": "هدية جاهزة في ساعات",
     "why.delivery.desc": "PDF رقمي في 20 دقيقة. صندوق هدية فاخر يوصل في 48 ساعة في تونس. الخلاص عند التوصيل — بلا مخاطرة.",
     "why.ar.title": "شوفها في السما",
@@ -947,7 +909,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "pkg.feat.brightest": "من ألمع وأكبر النجوم المتوفرة",
     "pkg.feat.naked": "تلقاها بالعين المجرّدة",
     "pkg.feat.giftSet": "صندوق هدية فاخر، جاهز للإهداء",
-    "pkg.feat.registry": "تسجيل في سجل Star4you",
+    "pkg.feat.registry": "تسجيل في سجل StarNomina",
     "pkg.feat.online": "وصول مدى الحياة عبر الإنترنت",
     "pkg.feat.skyView": "Sky View ثلاثي الأبعاد — بلا تنزيل",
     "pkg.feat.factsheet": "ورقة معلومات على نجمتك",
@@ -960,22 +922,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "social.codDesc": "تخلّص كي توصلك الهدية",
     "social.refund": "استرجاع في 14 يوم",
     "social.refundDesc": "للحالات المؤهلة — أي غلطة من عندنا نصلحوها",
-    "social.satisfactionRateNew": "رضا العملاء",
-    "social.lastDeliveries": "آخر التوصيلات",
     "social.local": "100% تونسي · مصنوع بحب",
-    "rev.amira.content": "راجلي بكى فللا لمّا حلّها. الشهادة فريجيدو، ولقينا النجمة بالتطبيقة في الليلة — سحر. أفضل هدية أهديتها في حياتي.",
-    "rev.amira.occasion": "عيد زواج",
-    "rev.yassine.content": "طلبتها لخطيبتي — الصندوق وصل متغلّف بطريقة رائعة. علّقت الشهادة في لحظتها. الخلاص عند التوصيل سهّل الدنيا.",
-    "rev.yassine.occasion": "خطوبة",
-    "rev.nour.content": "أخذتها لوليدتي الجديدة. نجمة باسمها. خريطة السما بتاريخ ولادتها توّا على الحيط. غالية.",
-    "rev.nour.occasion": "مولود جديد",
-    "rev.rania.content": "كنت متردّدة في البداية، أمّا الجودة فاقت توقّعاتي. عيّطو ليّ باش يأكّدو ووصلت في غدوة. ننصح بيها 100%.",
-    "rev.rania.occasion": "عيد ميلاد",
-    "rev.mohamed.content": "سمّيت نجمة على اسم بويا اللي فات. الشهادة معلّقة في الصالة. كل ليلة نتطلّع للسما ونحسّ بيه قريب.",
-    "rev.mohamed.occasion": "في ذكرى",
-    "rev.sarra.content": "سهلة في الطلب، خلّصت عند التوصيل. العائلة كلّها جربات التطبيقة باش تلقّى النجمة. ليلة لا تُنسى!",
-    "rev.sarra.occasion": "عرس",
-    "rev.verified": "مشتري موثّق",
 
     /* ─── What's Included ─── */
     "incl.label": "كل شي تحتاجو",
@@ -1003,9 +950,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.googlePlay": "Google Play",
 
     /* ─── Reviews ─── */
-    "reviews.label": "قصص حقيقية، دموع فرحة",
-    "reviews.title": "شنو يقولو عملاؤنا",
-    "reviews.subtitle": "عملاء تونسيين حقيقيين، ردّة فعل حقيقية — قصص تحرّك القلب",
 
     /* ─── CTA ─── */
     "cta.title": "شخص تحبّو يستاهل نجمة",
@@ -1017,7 +961,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.label": "عندك أسئلة؟",
     "faq.title": "أسئلة شائعة",
     "faq.q1": "شنية معناها \"تسمّي نجمة\"؟",
-    "faq.a1": "كي تسمّي نجمة مع Star4you، الاسم اللي اخترتو يتسجّل بشكل دائم في سجل Star4you — قاعدة بيانات عالمية قابلة للبحث. النجمة جرم فلكي حقيقي من كتالوج HYG v3. تسمية النجوم رمزية (ما فماش هيئة علمية تملّك النجوم) لكن اسم نجمتك يعيش للأبد في السجل، الشهادة، والتطبيقة — هدية شخصية ومعنوية بزاف.",
+    "faq.a1": "كي تسمّي نجمة مع StarNomina، الاسم اللي اخترتو يتسجّل بشكل دائم في سجل StarNomina — قاعدة بيانات عالمية قابلة للبحث. النجمة جرم فلكي حقيقي من كتالوج HYG v3. تسمية النجوم رمزية (ما فماش هيئة علمية تملّك النجوم) لكن اسم نجمتك يعيش للأبد في السجل، الشهادة، والتطبيقة — هدية شخصية ومعنوية بزاف.",
     "faq.q2": "ننجم نخصّص الشهادة؟",
     "faq.a2": "أكيد! خصّص كل شي — اسم النجمة، إهداء شخصي، رسالة من القلب، تاريخ مهم، واختار من أربع تصاميم شهادات 4K خيالية.",
     "faq.q3": "وقتاش نحصل على الهدية؟",
@@ -1025,16 +969,15 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.q4": "النجمة تتبان في السما بالحق؟",
     "faq.a4": "إي! كل نجومنا تتبان بالعين المجردة (قدر 6.5 ولا أقل). نختارو نجوم تتبان من موقعك طول العام، باش تلقاها أي ليلة صافية.",
     "faq.q5": "كيفاش نلقى نجمتي في السما؟",
-    "faq.a5": "استعمل تطبيقة Star4you المجانية! ادخل كود التسجيل والواقع المعزز يوجّه تليفونك مباشرة لنجمتك — أي وقت، من أي بلاصة في الدنيا.",
+    "faq.a5": "استعمل تطبيقة StarNomina المجانية! ادخل كود التسجيل والواقع المعزز يوجّه تليفونك مباشرة لنجمتك — أي وقت، من أي بلاصة في الدنيا.",
     "faq.q6": "هل هذا تسمية فلكية رسمية؟",
-    "faq.a6": "تسمية النجوم مع Star4you هي هدية رمزية — ما هيش معترفة من الاتحاد الفلكي الدولي (IAU). لكن النجمة حقيقية، مسجلة بشكل دائم، وتجي مع طقم هدايا فاخر. الإحساس، التجربة، والذكرى — هوما اللي ما يتقدّروش بثمن.",
+    "faq.a6": "تسمية النجوم مع StarNomina هي هدية رمزية — ما هيش معترفة من الاتحاد الفلكي الدولي (IAU). لكن النجمة حقيقية، مسجلة بشكل دائم، وتجي مع طقم هدايا فاخر. الإحساس، التجربة، والذكرى — هوما اللي ما يتقدّروش بثمن.",
     "faq.q7": "هل هي هدية باهية؟ شنية يقولو الناس؟",
-    "faq.a7": "تسمية النجوم من أكثر الهدايا عاطفية. آلاف العملاء قالولنا اللي أهدوهم بكاو فرحة كي فتحو الصندوق. مثالية لأعياد الميلاد، الذكريات، الأعراس، واللحظات اللي تحب تخليها لا تتنسا.",
     "faq.q8": "شنوّة نعمل كان فما مشكلة؟",
     "faq.a8": "ما تخلّص كان كي تستلم الصندوق. كان غلطنا (الاسم، التاريخ، الإحداثيات) نصلحوها ببلاش. الاسترجاع ممكن في 14 يوم للحالات المؤهلة — مشكلة تقنية، طلب مكرر، طلب ما وصلش، ولا غلطة ما نجموش نصلحوها. التفاصيل في سياسة الاسترجاع.",
 
     /* ─── Footer ─── */
-    "footer.desc": "سجل Star4you لتسمية النجوم. اهدي الكون — سمّي نجمة باسم شخص مميز.",
+    "footer.desc": "سجل StarNomina لتسمية النجوم. اهدي الكون — سمّي نجمة باسم شخص مميز.",
     "footer.packages": "الباقات",
     "footer.info": "معلومات",
     "footer.legal": "قانوني و دعم",
@@ -1167,7 +1110,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── COD Storytelling — Chat dialogue (AR) ─── */
     "order.codStoryTitle": "رحلة هدية نجمتك",
     "order.codStoryIntro": "تعرّف على الفريق اللي باش يحقّقلك نجمتك",
-    "order.chat1Sami": "أهلا! أنا سامي، متخصص النجوم متاعك. باش نسجّل \"{star}\" شخصيًا في سجل Star4you — للأبد، ويتنجم يتبحث فيه في أي وقت.",
+    "order.chat1Sami": "أهلا! أنا سامي، متخصص النجوم متاعك. باش نسجّل \"{star}\" شخصيًا في سجل StarNomina — للأبد، ويتنجم يتبحث فيه في أي وقت.",
     "order.chat2Nour": "أهلا! أنا نور، حرفيّة الهدايا. باش نصنعلك مجموعة فاخرة — شهادة 4K، خريطة نجوم مخصصة، ومعلومات النجمة، الكل معلّب بعناية.",
     "order.chat3Sami": "كيف ما تعمل الطلبية، باش نتصلّ بيك شخصياً في أقل من 24 ساعة باش نأكّد كل شيء ونجاوب على أي سؤال.",
     "order.chat4You": "ياسر يجنن! نحب هكاكة.",
@@ -1180,7 +1123,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codAnimTitle": "الفريق يخدم على نجمتك…",
     "order.codDoneTitle": "هدية نجمتك جاهزة!",
     "order.codAnim1": "جاري تسجيل نجمتك…",
-    "order.codAnim1Desc": "سامي يسجّل اسم نجمتك في سجل Star4you.",
+    "order.codAnim1Desc": "سامي يسجّل اسم نجمتك في سجل StarNomina.",
     "order.codAnim2": "جاري تحضير مجموعة الهدايا…",
     "order.codAnim2Desc": "نور تحضّر الشهادة 4K وخريطة النجوم المصنوعة باليد.",
     "order.codAnim3": "جاري التعليب بعناية…",
@@ -1394,12 +1337,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "emotion.cta": "اهدي هالهدية توّا ★",
 
     /* ─── Social Proof Section ─── */
-    "social.subtitle": "انضم لأكثر من 500 عميل سعيد في تونس والعالم",
-    "social.deliveredBadge": "✓ تم التوصيل",
-    "social.verifiedBuyer": "مشتري موثق",
-    "social.satisfactionRate": "نسبة الرضا",
-    "social.starsNamed": "نجمة مسمّاة",
-    "social.countriesServed": "دولة",
 
     /* ─── Star Map Gallery (AR) ─── */
     "gallery.label": "طلبيات حقيقية",
@@ -1432,7 +1369,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "unbox.vid3.desc": "شهادة، خريطة نجوم، وبطاقة تذكارية",
 
     /* ─── Auth (AR) ─── */
-    "auth.signInTitle": "ادخل لحسابك في Star4you",
+    "auth.signInTitle": "ادخل لحسابك في StarNomina",
     "auth.signInDesc": "تابع طلبياتك، شوف الشهادات، وأدير نجومك",
     "auth.continueGoogle": "واصل بحساب Google",
     "auth.errorLinked": "هالإيميل مربوط بحساب آخر.",
@@ -1475,7 +1412,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "skyv.step2Title": "استلم طقم الهدية",
     "skyv.step2Desc": "توصلك علبة أنيقة فيها الشهادة المخصصة، خريطة النجوم، ورمز التسجيل.",
     "skyv.step3Title": "اسكاني الـ QR",
-    "skyv.step3Desc": "افتح تطبيقة Star4you، اسكاني الـ QR اللي على الشهادة، ونجمتك تتربط بتيليفونك فورا.",
+    "skyv.step3Desc": "افتح تطبيقة StarNomina، اسكاني الـ QR اللي على الشهادة، ونجمتك تتربط بتيليفونك فورا.",
     "skyv.step4Title": "شوف نجمتك في السما",
     "skyv.step4Desc": "ارفع تيليفونك للسما وشوف نجمتك تظهر — تضوّي، حقيقية، وملكك للأبد.",
     "skyv.wowLabel": "لحظة WOW",
@@ -1594,7 +1531,7 @@ const translations: Record<Lang, Record<string, string>> = {
 
     "showcase.label": "شوف كيفاش تخدم",
     "showcase.title": "عيش التجربة",
-    "showcase.subtitle": "شوف كيفاش Star4you تقرّبلك الكون — من التسمية حتى تلقى نجمتك",
+    "showcase.subtitle": "شوف كيفاش StarNomina تقرّبلك الكون — من التسمية حتى تلقى نجمتك",
     "showcase.v1.title": "سمّي نجمتك",
     "showcase.v1.desc": "اختار من أكثر من 8,900 نجمة حقيقية وخصّص شهادتك",
     "showcase.v2.title": "لقاها في السما",
@@ -1643,7 +1580,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "col.guaranteeDesc": "أي غلطة من عندنا نصلحوها ببلاش. الاسترجاع ممكن في 14 يوم للحالات المؤهلة، كيما مكتوب في سياسة الاسترجاع.",
     "col.shipTitle": "توصيل سريع",
     "col.shipDesc": "صندوق الهدية يوصل في 48 ساعة في تونس. الوثائق الرقمية توصل بالإيمايل في 20 دقيقة.",
-    "col.reviewsTitle": "محبوبة من الآلاف",
     "col.ctaTitle": "مستعد تسمّي نجمة؟",
     "col.ctaSubtitle": "اختار الباقة متاعك واهدي هدية تضوّي للأبد في سما الليل.",
     "col.ctaButton": "اختار باقة",
@@ -1676,9 +1612,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "nav.account": "Mon Compte",
 
     /* ─── Home Hero ─── */
-    "hero.badge1": "Le Registre d'Étoiles Star4you",
-    "hero.badge2": "Plus de 500 000 clients satisfaits",
-    "hero.badge3": "150 pays",
+    "hero.badge1": "Le Registre d'Étoiles StarNomina",
     "hero.title1": "Offrez une étoile…",
     "hero.title2": "et créez un souvenir éternel ✦",
     "hero.subtitle": "Une expérience unique pour <cert>nommer une étoile</cert> et <ar>la retrouver dans le ciel</ar>.",
@@ -1707,10 +1641,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.tryWebDesc": "En attendant les apps iOS & Android, tout le ciel 3D est déjà en ligne dans votre navigateur.",
 
     /* ─── Stats ─── */
-    "stats.customers": "Clients Satisfaits",
-    "stats.reviews": "Avis 5 Étoiles",
-    "stats.experience": "Années d'Expérience",
-    "stats.countries": "Pays Desservis",
 
     /* ─── How It Works ─── */
     "hiw.label": "Simple & Magique",
@@ -1724,13 +1654,13 @@ const translations: Record<Lang, Record<string, string>> = {
     "hiw.step3.desc": "Ils reçoivent un coffret cadeau luxueux + notre application gratuite qui les guide directement vers leur étoile dans le ciel. Magique.",
 
     /* ─── Why Us ─── */
-    "why.label": "Pourquoi Star4you",
+    "why.label": "Pourquoi StarNomina",
     "why.title": "Pas Juste un Cadeau — Une Expérience",
     "why.subtitle": "Chaque étoile est réelle, chaque moment est personnel, et le souvenir dure pour toujours",
     "why.visible.title": "De Vraies Étoiles, Vraiment Là",
     "why.visible.desc": "Chaque étoile de notre catalogue est un véritable objet céleste — visible chaque nuit claire, où que vous soyez, toute l'année.",
     "why.registry.title": "Nommée pour Toujours",
-    "why.registry.desc": "Le nom de votre étoile est enregistré de façon permanente dans le Registre Star4you. Consultez-le à tout moment, de n'importe où.",
+    "why.registry.desc": "Le nom de votre étoile est enregistré de façon permanente dans le Registre StarNomina. Consultez-le à tout moment, de n'importe où.",
     "why.delivery.title": "Prêt à Offrir en Quelques Heures",
     "why.delivery.desc": "PDF numérique en 20 minutes. Coffret cadeau livré en 48h en Tunisie. Paiement à la livraison — aucun risque.",
     "why.ar.title": "Voyez-la dans le Ciel",
@@ -1759,7 +1689,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "pkg.feat.brightest": "Parmi les étoiles les plus brillantes et les plus grandes disponibles",
     "pkg.feat.naked": "Visible à l'œil nu",
     "pkg.feat.giftSet": "Coffret cadeau premium, prêt à offrir",
-    "pkg.feat.registry": "Inscription au Registre Star4you",
+    "pkg.feat.registry": "Inscription au Registre StarNomina",
     "pkg.feat.online": "Accès en ligne à vie à votre enregistrement",
     "pkg.feat.skyView": "Sky View 3D en direct — application web, sans installation",
     "pkg.feat.factsheet": "Fiche détaillée sur votre étoile",
@@ -1772,22 +1702,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "social.codDesc": "Vous payez seulement quand le cadeau est entre vos mains",
     "social.refund": "Remboursement sous 14 jours",
     "social.refundDesc": "Cas éligibles — toute erreur de notre part est corrigée",
-    "social.satisfactionRateNew": "Satisfaction client",
-    "social.lastDeliveries": "Livraisons récentes",
     "social.local": "100% Tunisien, fait avec soin",
-    "rev.amira.content": "Mon mari a littéralement pleuré en l'ouvrant. Le certificat est magnifique et nous avons trouvé l'étoile avec l'application le soir même — magique. Le plus beau cadeau que j'aie jamais offert.",
-    "rev.amira.occasion": "Anniversaire de mariage",
-    "rev.yassine.content": "Commandé pour ma fiancée — le coffret est arrivé parfaitement emballé. Elle a encadré le certificat immédiatement. Le paiement à la livraison a tout simplifié.",
-    "rev.yassine.occasion": "Fiançailles",
-    "rev.nour.content": "Pris pour la naissance de ma petite fille. Une étoile à son nom. La carte du ciel avec sa date de naissance exacte est maintenant sur notre mur. Si précieux.",
-    "rev.nour.occasion": "Naissance",
-    "rev.rania.content": "J'étais sceptique au début, mais la qualité a dépassé mes attentes. Ils ont appelé pour confirmer et livré le lendemain. Je recommande à 100%.",
-    "rev.rania.occasion": "Anniversaire",
-    "rev.mohamed.content": "J'ai nommé une étoile pour mon père décédé. Le certificat est dans notre salon. Chaque soir, je lève les yeux et je me sens proche de lui.",
-    "rev.mohamed.occasion": "En sa mémoire",
-    "rev.sarra.content": "Très simple à commander, payé à la livraison. Toute la famille s'est réunie pour trouver l'étoile avec l'application. Une nuit inoubliable !",
-    "rev.sarra.occasion": "Mariage",
-    "rev.verified": "Acheteur vérifié",
 
     /* ─── What's Included ─── */
     "incl.label": "Ce qu'il y a dans le Coffret",
@@ -1815,9 +1730,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "app.googlePlay": "Google Play",
 
     /* ─── Reviews ─── */
-    "reviews.label": "Avis Clients",
-    "reviews.title": "Ils l'ont Offert. Ils Racontent.",
-    "reviews.subtitle": "De vraies réactions, de vraies émotions — Tunisie et monde entier.",
 
     /* ─── CTA ─── */
     "cta.title": "Quelqu'un que Vous Aimez Mérite une Étoile",
@@ -1829,7 +1741,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.label": "Des Questions ?",
     "faq.title": "Questions Fréquemment Posées",
     "faq.q1": "Que signifie \"nommer une étoile\" ?",
-    "faq.a1": "Quand vous nommez une étoile avec Star4you, le nom que vous avez choisi est enregistré de façon permanente dans le Registre Star4you — une base de données mondiale consultable. L'étoile est un véritable objet astronomique du catalogue HYG v3. Bien que le baptême d'étoiles soit symbolique, le nom de votre étoile vit pour toujours dans notre registre, votre certificat et notre application — ce qui en fait un cadeau profondément personnel et significatif.",
+    "faq.a1": "Quand vous nommez une étoile avec StarNomina, le nom que vous avez choisi est enregistré de façon permanente dans le Registre StarNomina — une base de données mondiale consultable. L'étoile est un véritable objet astronomique du catalogue HYG v3. Bien que le baptême d'étoiles soit symbolique, le nom de votre étoile vit pour toujours dans notre registre, votre certificat et notre application — ce qui en fait un cadeau profondément personnel et significatif.",
     "faq.q2": "Puis-je personnaliser le certificat ?",
     "faq.a2": "Absolument ! Personnalisez tout — le nom de l'étoile, une dédicace personnelle, un message sincère, une date significative, et votre choix parmi quatre superbes designs de certificats 4K.",
     "faq.q3": "Quand recevrai-je mon cadeau ?",
@@ -1837,16 +1749,15 @@ const translations: Record<Lang, Record<string, string>> = {
     "faq.q4": "Peut-on vraiment voir l'étoile dans le ciel ?",
     "faq.a4": "Oui ! Toutes nos étoiles sont visibles à l'œil nu (magnitude 6,5 ou plus brillante). Nous sélectionnons des étoiles visibles depuis votre emplacement toute l'année.",
     "faq.q5": "Comment trouver mon étoile dans le ciel ?",
-    "faq.a5": "Utilisez l'application gratuite Star4you ! Entrez votre code d'enregistrement et notre fonctionnalité de réalité augmentée guide votre téléphone directement vers votre étoile — à tout moment, n'importe où sur Terre.",
+    "faq.a5": "Utilisez l'application gratuite StarNomina ! Entrez votre code d'enregistrement et notre fonctionnalité de réalité augmentée guide votre téléphone directement vers votre étoile — à tout moment, n'importe où sur Terre.",
     "faq.q6": "Est-ce une désignation astronomique officielle ?",
-    "faq.a6": "Le baptême d'étoiles avec Star4you est un cadeau symbolique — il n'est pas reconnu par l'UAI. Cependant, votre étoile est un véritable objet astronomique, enregistré de façon permanente dans notre registre. C'est l'émotion, l'expérience et le souvenir qui le rendent inestimable.",
+    "faq.a6": "Le baptême d'étoiles avec StarNomina est un cadeau symbolique — il n'est pas reconnu par l'UAI. Cependant, votre étoile est un véritable objet astronomique, enregistré de façon permanente dans notre registre. C'est l'émotion, l'expérience et le souvenir qui le rendent inestimable.",
     "faq.q7": "Est-ce un bon cadeau ?",
-    "faq.a7": "Le baptême d'étoiles est l'un des cadeaux les plus émouvants que vous puissiez offrir. Des milliers de clients nous ont dit que leurs proches ont pleuré de joie en ouvrant le coffret. Parfait pour les anniversaires, mariages, naissances — tout moment que vous voulez rendre inoubliable.",
     "faq.q8": "Et si quelque chose ne va pas ?",
     "faq.a8": "Vous ne payez qu'à la réception du coffret. Si nous avons fait une erreur (nom, date, coordonnées), nous la corrigeons gratuitement. Un remboursement est possible sous 14 jours dans les cas éligibles — problème technique, commande en double, commande non livrée ou erreur que nous ne pouvons pas corriger. Détails dans notre politique de remboursement.",
 
     /* ─── Footer ─── */
-    "footer.desc": "Le registre Star4you de baptême d'étoiles. Offrez l'univers — nommez une étoile pour quelqu'un de spécial.",
+    "footer.desc": "Le registre StarNomina de baptême d'étoiles. Offrez l'univers — nommez une étoile pour quelqu'un de spécial.",
     "footer.packages": "Forfaits",
     "footer.info": "Informations",
     "footer.legal": "Juridique & Support",
@@ -2142,7 +2053,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.charYouRole": "Propriétaire de l'Étoile",
     "order.codStoryTitle": "Le Voyage de Votre Étoile Cadeau",
     "order.codStoryIntro": "Découvrez l'équipe qui donnera vie à votre étoile",
-    "order.chat1Sami": "Bonjour ! Je suis Sami, votre spécialiste étoiles. Je vais personnellement enregistrer « {star} » dans le Registre Star4you — pour toujours.",
+    "order.chat1Sami": "Bonjour ! Je suis Sami, votre spécialiste étoiles. Je vais personnellement enregistrer « {star} » dans le Registre StarNomina — pour toujours.",
     "order.chat2Nour": "Bonjour ! Je suis Nour, l'artisane cadeaux. Je vais confectionner votre coffret premium — certificat 4K, carte du ciel et fiche info.",
     "order.chat3Sami": "Dès que vous passez votre commande, je vous appelle personnellement sous 24 heures pour tout confirmer.",
     "order.chat4You": "C'est formidable ! J'adorerais ça.",
@@ -2155,7 +2066,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "order.codAnimTitle": "L'équipe travaille sur votre étoile…",
     "order.codDoneTitle": "Votre Étoile Cadeau est Prête !",
     "order.codAnim1": "Enregistrement de votre étoile…",
-    "order.codAnim1Desc": "Sami enregistre le nom de votre étoile dans le Registre Star4you.",
+    "order.codAnim1Desc": "Sami enregistre le nom de votre étoile dans le Registre StarNomina.",
     "order.codAnim2": "Confection de votre coffret cadeau…",
     "order.codAnim2Desc": "Nour prépare votre certificat 4K et votre carte du ciel.",
     "order.codAnim3": "Emballage avec soin…",
@@ -2205,12 +2116,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "emotion.cta": "Offrir ce Cadeau ★",
 
     /* ─── Social Proof Section ─── */
-    "social.subtitle": "Rejoignez plus de 500 clients satisfaits en Tunisie et dans le monde",
-    "social.deliveredBadge": "✓ Livré",
-    "social.verifiedBuyer": "Acheteur Vérifié",
-    "social.satisfactionRate": "Taux de Satisfaction",
-    "social.starsNamed": "Étoiles Nommées",
-    "social.countriesServed": "Pays",
 
     /* ─── Star Map Gallery ─── */
     "gallery.label": "Commandes Réelles",
@@ -2243,7 +2148,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "unbox.vid3.desc": "Certificat, carte du ciel et carte souvenir",
 
     /* ─── Auth ─── */
-    "auth.signInTitle": "Connectez-vous à Star4you",
+    "auth.signInTitle": "Connectez-vous à StarNomina",
     "auth.signInDesc": "Suivez vos commandes, consultez vos certificats et gérez vos étoiles",
     "auth.continueGoogle": "Continuer avec Google",
     "auth.errorLinked": "Cet e-mail est déjà lié à un autre compte.",
@@ -2285,7 +2190,7 @@ const translations: Record<Lang, Record<string, string>> = {
     "skyv.step2Title": "Recevez Votre Coffret Cadeau",
     "skyv.step2Desc": "Un magnifique coffret arrive avec votre certificat personnalisé et votre carte du ciel.",
     "skyv.step3Title": "Scannez le QR Code",
-    "skyv.step3Desc": "Ouvrez l'application Star4you, scannez le QR de votre certificat, et votre étoile est liée à votre téléphone.",
+    "skyv.step3Desc": "Ouvrez l'application StarNomina, scannez le QR de votre certificat, et votre étoile est liée à votre téléphone.",
     "skyv.step4Title": "Voyez Votre Étoile dans le Ciel",
     "skyv.step4Desc": "Pointez votre téléphone vers le ciel et regardez votre étoile apparaître — brillante, réelle et vôtre pour toujours.",
     "skyv.wowLabel": "Le Moment Magique",
@@ -2405,7 +2310,7 @@ const translations: Record<Lang, Record<string, string>> = {
     /* ─── Video Showcase ─── */
     "showcase.label": "Voyez en Action",
     "showcase.title": "Vivez la Magie",
-    "showcase.subtitle": "Découvrez comment Star4you rapproche l'univers",
+    "showcase.subtitle": "Découvrez comment StarNomina rapproche l'univers",
     "showcase.v1.title": "Nommez Votre Étoile",
     "showcase.v1.desc": "Choisissez parmi plus de 8 900 étoiles réelles et personnalisez votre certificat",
     "showcase.v2.title": "Trouvez-la dans le Ciel",
@@ -2454,7 +2359,6 @@ const translations: Record<Lang, Record<string, string>> = {
     "col.guaranteeDesc": "Toute erreur de notre part est corrigée gratuitement. Remboursement possible sous 14 jours pour les cas éligibles décrits dans notre politique de remboursement.",
     "col.shipTitle": "Expédition Rapide",
     "col.shipDesc": "Votre coffret est livré en 48h en Tunisie. Les documents numériques arrivent par e-mail en 20 minutes.",
-    "col.reviewsTitle": "Adoré par des Milliers",
     "col.ctaTitle": "Prêt à Nommer une Étoile ?",
     "col.ctaSubtitle": "Choisissez votre forfait et offrez un cadeau qui brille pour toujours.",
     "col.ctaButton": "Choisir un Forfait",

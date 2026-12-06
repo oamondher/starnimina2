@@ -22,14 +22,14 @@ const SECTIONS: Section[] = [
     titleEn: "1. Introduction & Acceptance",
     titleAr: "1. المقدمة والقبول",
     contentEn: [
-      "Welcome to Star4you (\"starnomina.com\"). By accessing or using our website, mobile application, or any of our services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please do not use our services.",
-      "Star4you reserves the right to update or modify these terms at any time without prior notice. Continued use of our services after changes constitutes acceptance of the revised terms.",
-      "These terms constitute a legally binding agreement between you (\"Customer\", \"User\") and Star4you (\"Company\", \"We\", \"Us\").",
+      "Welcome to StarNomina (\"starnomina.com\"). By accessing or using our website, mobile application, or any of our services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please do not use our services.",
+      "StarNomina reserves the right to update or modify these terms at any time without prior notice. Continued use of our services after changes constitutes acceptance of the revised terms.",
+      "These terms constitute a legally binding agreement between you (\"Customer\", \"User\") and StarNomina (\"Company\", \"We\", \"Us\").",
     ],
     contentAr: [
-      "مرحبًا بك في Star4you (\"starnomina.com\"). باستخدامك لموقعنا الإلكتروني أو تطبيقنا أو أي من خدماتنا، فإنك توافق على الالتزام بهذه الشروط والأحكام. إذا كنت لا توافق على أي جزء من هذه الشروط، يرجى عدم استخدام خدماتنا.",
-      "تحتفظ Star4you بالحق في تحديث أو تعديل هذه الشروط في أي وقت دون إشعار مسبق. يعتبر استمرار استخدام خدماتنا بعد التعديلات قبولاً للشروط المعدّلة.",
-      "تشكل هذه الشروط اتفاقية ملزمة قانونيًا بينك (\"العميل\"، \"المستخدم\") وبين Star4you (\"الشركة\"، \"نحن\").",
+      "مرحبًا بك في StarNomina (\"starnomina.com\"). باستخدامك لموقعنا الإلكتروني أو تطبيقنا أو أي من خدماتنا، فإنك توافق على الالتزام بهذه الشروط والأحكام. إذا كنت لا توافق على أي جزء من هذه الشروط، يرجى عدم استخدام خدماتنا.",
+      "تحتفظ StarNomina بالحق في تحديث أو تعديل هذه الشروط في أي وقت دون إشعار مسبق. يعتبر استمرار استخدام خدماتنا بعد التعديلات قبولاً للشروط المعدّلة.",
+      "تشكل هذه الشروط اتفاقية ملزمة قانونيًا بينك (\"العميل\"، \"المستخدم\") وبين StarNomina (\"الشركة\"، \"نحن\").",
     ],
   },
   {
@@ -37,16 +37,16 @@ const SECTIONS: Section[] = [
     titleEn: "2. Nature of the Service",
     titleAr: "2. طبيعة الخدمة",
     contentEn: [
-      "Star4you provides a symbolic star-naming experience that allows customers to associate a personal name or message with a real star in our private registry. This is a commemorative and sentimental service intended as a unique, meaningful gift.",
+      "StarNomina provides a symbolic star-naming experience that allows customers to associate a personal name or message with a real star in our private registry. This is a commemorative and sentimental service intended as a unique, meaningful gift.",
       "Important Disclaimer: This service does NOT constitute an official astronomical registration recognized by the International Astronomical Union (IAU) or any governmental body. No legal ownership of celestial bodies is granted, claimed, or implied.",
       "The star coordinates (Right Ascension, Declination) provided are based on real astronomical catalog data (HYG / Hipparcos) and are accurate for educational and observational purposes.",
-      "Each named star is unique within the Star4you registry — no two customers will be assigned the same star.",
+      "Each named star is unique within the StarNomina registry — no two customers will be assigned the same star.",
     ],
     contentAr: [
-      "تقدم Star4you تجربة رمزية لتسمية النجوم تتيح للعملاء ربط اسم شخصي أو رسالة بنجمة حقيقية في سجلنا الخاص. هذه خدمة تذكارية وعاطفية مصممة كهدية فريدة وذات معنى.",
+      "تقدم StarNomina تجربة رمزية لتسمية النجوم تتيح للعملاء ربط اسم شخصي أو رسالة بنجمة حقيقية في سجلنا الخاص. هذه خدمة تذكارية وعاطفية مصممة كهدية فريدة وذات معنى.",
       "تنبيه مهم: هذه الخدمة لا تمثل تسجيلاً فلكيًا رسميًا معترفًا به من قبل الاتحاد الفلكي الدولي (IAU) أو أي جهة حكومية. لا يتم منح أو الادعاء بأي ملكية قانونية للأجرام السماوية.",
       "إحداثيات النجوم المقدمة (المطلع المستقيم، الميل) مبنية على بيانات كتالوج فلكي حقيقية (HYG / Hipparcos) ودقيقة لأغراض تعليمية ورصدية.",
-      "كل نجمة مسماة فريدة داخل سجل Star4you — لن يتم تخصيص نفس النجمة لعميلين مختلفين.",
+      "كل نجمة مسماة فريدة داخل سجل StarNomina — لن يتم تخصيص نفس النجمة لعميلين مختلفين.",
     ],
   },
   {
@@ -57,8 +57,8 @@ const SECTIONS: Section[] = [
       "Upon purchase, customers receive the following based on their selected package:",
       "• Digital Star Certificate — A beautifully designed personalized certificate with the star's name, coordinates, constellation, and registration date.",
       "• Interactive Star Map — A digital map showing your star's exact position in the night sky.",
-      "• Star Registry Entry — Permanent entry in the Star4you private database, searchable via our website and mobile app.",
-      "• Mobile App Access — Full access to our Star4you mobile application including AR Star Finder, 3D Star View, Sky View, star facts, and personalized notifications.",
+      "• Star Registry Entry — Permanent entry in the StarNomina private database, searchable via our website and mobile app.",
+      "• Mobile App Access — Full access to our StarNomina mobile application including AR Star Finder, 3D Star View, Sky View, star facts, and personalized notifications.",
       "• Star Card — A shareable digital card for social media.",
       "All deliverables are digital products delivered electronically. Physical items (if included in certain packages) will be shipped to the provided address.",
     ],
@@ -66,8 +66,8 @@ const SECTIONS: Section[] = [
       "عند الشراء، يحصل العملاء على التالي بناءً على الباقة المختارة:",
       "• شهادة نجمة رقمية — شهادة مخصصة بتصميم أنيق تحتوي على اسم النجمة وإحداثياتها والكوكبة وتاريخ التسجيل.",
       "• خريطة نجوم تفاعلية — خريطة رقمية توضح الموقع الدقيق لنجمتك في سماء الليل.",
-      "• تسجيل في سجل النجوم — إدخال دائم في قاعدة بيانات Star4you الخاصة، قابل للبحث عبر موقعنا وتطبيقنا.",
-      "• الوصول لتطبيق الهاتف — وصول كامل لتطبيق Star4you بما في ذلك مكتشف النجوم بالواقع المعزز، العرض ثلاثي الأبعاد، عرض السماء، حقائق النجوم، والإشعارات المخصصة.",
+      "• تسجيل في سجل النجوم — إدخال دائم في قاعدة بيانات StarNomina الخاصة، قابل للبحث عبر موقعنا وتطبيقنا.",
+      "• الوصول لتطبيق الهاتف — وصول كامل لتطبيق StarNomina بما في ذلك مكتشف النجوم بالواقع المعزز، العرض ثلاثي الأبعاد، عرض السماء، حقائق النجوم، والإشعارات المخصصة.",
       "• بطاقة نجمة — بطاقة رقمية قابلة للمشاركة على وسائل التواصل الاجتماعي.",
       "جميع المنتجات رقمية ويتم تسليمها إلكترونيًا. العناصر المادية (إن وجدت في بعض الباقات) يتم شحنها للعنوان المقدم.",
     ],
@@ -78,13 +78,13 @@ const SECTIONS: Section[] = [
     titleAr: "4. الأسعار والدفع",
     contentEn: [
       "All prices are displayed in Tunisian Dinar (TND) and include applicable taxes unless stated otherwise.",
-      "Payments are processed securely via Stripe, supporting Visa, Mastercard, and other major payment methods. Star4you does not store your credit card information.",
+      "Payments are processed securely via Stripe, supporting Visa, Mastercard, and other major payment methods. StarNomina does not store your credit card information.",
       "Your order is confirmed only after successful payment processing. A confirmation email with your registration details will be sent to the provided email address.",
       "Prices are subject to change without prior notice. However, any price changes will not affect orders that have already been confirmed and paid.",
     ],
     contentAr: [
       "جميع الأسعار معروضة بالدينار التونسي (TND) وتشمل الضرائب المطبقة ما لم يُذكر خلاف ذلك.",
-      "تتم معالجة المدفوعات بشكل آمن عبر Stripe، مع دعم Visa وMastercard وطرق الدفع الرئيسية الأخرى. لا تقوم Star4you بتخزين معلومات بطاقتك الائتمانية.",
+      "تتم معالجة المدفوعات بشكل آمن عبر Stripe، مع دعم Visa وMastercard وطرق الدفع الرئيسية الأخرى. لا تقوم StarNomina بتخزين معلومات بطاقتك الائتمانية.",
       "يتم تأكيد طلبك فقط بعد معالجة الدفع بنجاح. سيتم إرسال بريد إلكتروني لتأكيد التسجيل مع تفاصيل التسجيل إلى عنوان البريد الإلكتروني المقدم.",
       "الأسعار قابلة للتغيير دون إشعار مسبق. ومع ذلك، لن تؤثر تغييرات الأسعار على الطلبات التي تم تأكيدها ودفعها بالفعل.",
     ],
@@ -140,14 +140,14 @@ const SECTIONS: Section[] = [
     titleEn: "7. Intellectual Property",
     titleAr: "7. الملكية الفكرية",
     contentEn: [
-      "All content on starnomina.com — including but not limited to website design, graphics, logos, star certificates, star maps, mobile application, animations, and text — is the intellectual property of Star4you and is protected by applicable copyright and trademark laws.",
+      "All content on starnomina.com — including but not limited to website design, graphics, logos, star certificates, star maps, mobile application, animations, and text — is the intellectual property of StarNomina and is protected by applicable copyright and trademark laws.",
       "Customers receive a personal, non-transferable license to use their purchased certificates and star maps for personal, non-commercial purposes.",
-      "You may not reproduce, distribute, modify, or create derivative works from any Star4you content without prior written consent.",
+      "You may not reproduce, distribute, modify, or create derivative works from any StarNomina content without prior written consent.",
     ],
     contentAr: [
-      "جميع المحتويات على starnomina.com — بما في ذلك على سبيل المثال لا الحصر تصميم الموقع والرسومات والشعارات وشهادات النجوم وخرائط النجوم والتطبيق والرسوم المتحركة والنصوص — هي ملكية فكرية لـ Star4you ومحمية بموجب قوانين حقوق الملكية الفكرية والعلامات التجارية المعمول بها.",
+      "جميع المحتويات على starnomina.com — بما في ذلك على سبيل المثال لا الحصر تصميم الموقع والرسومات والشعارات وشهادات النجوم وخرائط النجوم والتطبيق والرسوم المتحركة والنصوص — هي ملكية فكرية لـ StarNomina ومحمية بموجب قوانين حقوق الملكية الفكرية والعلامات التجارية المعمول بها.",
       "يحصل العملاء على ترخيص شخصي غير قابل للتحويل لاستخدام شهاداتهم وخرائط النجوم المشتراة لأغراض شخصية غير تجارية.",
-      "لا يجوز لك إعادة إنتاج أو توزيع أو تعديل أو إنشاء أعمال مشتقة من أي محتوى Star4you دون موافقة خطية مسبقة.",
+      "لا يجوز لك إعادة إنتاج أو توزيع أو تعديل أو إنشاء أعمال مشتقة من أي محتوى StarNomina دون موافقة خطية مسبقة.",
     ],
   },
   {
@@ -155,18 +155,18 @@ const SECTIONS: Section[] = [
     titleEn: "8. Limitation of Liability",
     titleAr: "8. حدود المسؤولية",
     contentEn: [
-      "Star4you provides its services \"as is\" and \"as available\" without warranties of any kind, either express or implied.",
+      "StarNomina provides its services \"as is\" and \"as available\" without warranties of any kind, either express or implied.",
       "We shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of or inability to use our services.",
-      "Star4you is not responsible for:",
+      "StarNomina is not responsible for:",
       "• Weather conditions or light pollution preventing star observation.",
       "• Third-party app store policies affecting mobile app availability.",
       "• Interruptions in service due to maintenance, updates, or factors beyond our control.",
       "Our total liability for any claim shall not exceed the amount you paid for the specific service giving rise to the claim.",
     ],
     contentAr: [
-      "تقدم Star4you خدماتها \"كما هي\" و\"كما هي متاحة\" دون أي ضمانات من أي نوع، صريحة أو ضمنية.",
+      "تقدم StarNomina خدماتها \"كما هي\" و\"كما هي متاحة\" دون أي ضمانات من أي نوع، صريحة أو ضمنية.",
       "لن نكون مسؤولين عن أي أضرار غير مباشرة أو عرضية أو خاصة أو تبعية أو عقابية ناتجة عن استخدامك أو عدم قدرتك على استخدام خدماتنا.",
-      "Star4you غير مسؤولة عن:",
+      "StarNomina غير مسؤولة عن:",
       "• الظروف الجوية أو التلوث الضوئي الذي يمنع رصد النجوم.",
       "• سياسات متاجر التطبيقات التابعة لجهات خارجية تؤثر على توفر التطبيق.",
       "• انقطاع الخدمة بسبب الصيانة أو التحديثات أو عوامل خارجة عن سيطرتنا.",
@@ -178,13 +178,13 @@ const SECTIONS: Section[] = [
     titleEn: "9. Mobile Application",
     titleAr: "9. تطبيق الهاتف",
     contentEn: [
-      "The Star4you mobile application is provided as a companion tool for star-naming customers. By using the app, you also agree to these terms.",
+      "The StarNomina mobile application is provided as a companion tool for star-naming customers. By using the app, you also agree to these terms.",
       "The app requires certain device permissions (camera, location, notifications) to provide features like AR Star Finder, Sky View, and personalized notifications. These permissions are optional and can be managed through your device settings.",
       "Push notifications, when enabled, deliver personalized motivational and informational messages. You can disable notifications at any time from the app or your device settings.",
       "We may update the app periodically to add features, fix bugs, or improve performance. Continued use after updates constitutes acceptance of any changes.",
     ],
     contentAr: [
-      "يتم توفير تطبيق Star4you كأداة مرافقة لعملاء تسمية النجوم. باستخدامك للتطبيق، فإنك توافق أيضًا على هذه الشروط.",
+      "يتم توفير تطبيق StarNomina كأداة مرافقة لعملاء تسمية النجوم. باستخدامك للتطبيق، فإنك توافق أيضًا على هذه الشروط.",
       "يتطلب التطبيق بعض أذونات الجهاز (الكاميرا، الموقع، الإشعارات) لتوفير ميزات مثل مكتشف النجوم بالواقع المعزز وعرض السماء والإشعارات المخصصة. هذه الأذونات اختيارية ويمكن إدارتها من إعدادات جهازك.",
       "الإشعارات، عند تفعيلها، تقدم رسائل تحفيزية ومعلوماتية مخصصة. يمكنك تعطيل الإشعارات في أي وقت من التطبيق أو إعدادات جهازك.",
       "قد نقوم بتحديث التطبيق بشكل دوري لإضافة ميزات أو إصلاح أخطاء أو تحسين الأداء. استمرار الاستخدام بعد التحديثات يعتبر قبولاً لأي تغييرات.",
@@ -213,14 +213,14 @@ const SECTIONS: Section[] = [
       "For any questions, concerns, or requests regarding these Terms & Conditions, please contact us:",
       "📧 Email: contact@starnomina.com",
       "🌐 Website: https://starnomina.com",
-      "📱 App: Star4you (coming soon to Google Play)",
+      "📱 App: StarNomina (coming soon to Google Play)",
       "We aim to respond to all inquiries within 24-48 hours during business days.",
     ],
     contentAr: [
       "لأي استفسارات أو مخاوف أو طلبات بخصوص هذه الشروط والأحكام، يرجى التواصل معنا:",
       "📧 البريد الإلكتروني: contact@starnomina.com",
       "🌐 الموقع: https://starnomina.com",
-      "📱 التطبيق: Star4you (قريبًا على Google Play)",
+      "📱 التطبيق: StarNomina (قريبًا على Google Play)",
       "نهدف للرد على جميع الاستفسارات خلال 24-48 ساعة خلال أيام العمل.",
     ],
   },
@@ -261,8 +261,8 @@ export default function TermsPage() {
           </h1>
           <p className="text-gray-400 max-w-2xl mx-auto text-lg leading-relaxed">
             {isAr
-              ? "يرجى قراءة هذه الشروط بعناية قبل استخدام خدمات Star4you. باستخدامك لخدماتنا، فإنك توافق على الالتزام بهذه الشروط والأحكام."
-              : "Please read these terms carefully before using Star4you services. By using our services, you agree to be bound by these Terms & Conditions."
+              ? "يرجى قراءة هذه الشروط بعناية قبل استخدام خدمات StarNomina. باستخدامك لخدماتنا، فإنك توافق على الالتزام بهذه الشروط والأحكام."
+              : "Please read these terms carefully before using StarNomina services. By using our services, you agree to be bound by these Terms & Conditions."
             }
           </p>
           <p className="text-gray-500 text-sm mt-4">
@@ -290,8 +290,8 @@ export default function TermsPage() {
               </h3>
               <p className={`text-gray-300 leading-relaxed ${isAr ? "font-[var(--font-arabic)]" : ""}`}>
                 {isAr
-                  ? "خدمة Star4you هي تجربة رمزية تتيح للعميل ربط اسم بنجمة بطريقة تذكارية. هذه الخدمة لا تمثل تسجيلاً فلكيًا رسميًا معترفًا به من الاتحاد الفلكي الدولي ولا تمنح أي ملكية قانونية للنجوم. الإحداثيات المقدمة مبنية على بيانات فلكية حقيقية لأغراض تعليمية وتجريبية. الشهادة والمنتجات المقدمة هي عناصر تذكارية."
-                  : "Star4you is a symbolic star-naming experience that allows customers to associate a name with a star in a commemorative way. This service does NOT represent an official astronomical registration recognized by the International Astronomical Union (IAU) and does not grant any legal ownership of stars. The coordinates provided are based on real astronomical data for educational and experiential purposes. The certificate and products provided are souvenir items."
+                  ? "خدمة StarNomina هي تجربة رمزية تتيح للعميل ربط اسم بنجمة بطريقة تذكارية. هذه الخدمة لا تمثل تسجيلاً فلكيًا رسميًا معترفًا به من الاتحاد الفلكي الدولي ولا تمنح أي ملكية قانونية للنجوم. الإحداثيات المقدمة مبنية على بيانات فلكية حقيقية لأغراض تعليمية وتجريبية. الشهادة والمنتجات المقدمة هي عناصر تذكارية."
+                  : "StarNomina is a symbolic star-naming experience that allows customers to associate a name with a star in a commemorative way. This service does NOT represent an official astronomical registration recognized by the International Astronomical Union (IAU) and does not grant any legal ownership of stars. The coordinates provided are based on real astronomical data for educational and experiential purposes. The certificate and products provided are souvenir items."
                 }
               </p>
             </div>
@@ -358,7 +358,7 @@ export default function TermsPage() {
             <Scale className="w-8 h-8 text-yellow-400" />
           </div>
           <h3 className="text-2xl font-bold font-playfair text-white">
-            {isAr ? "بإستخدامك لخدمات Star4you، فإنك توافق على هذه الشروط" : "By using Star4you services, you agree to these terms"}
+            {isAr ? "بإستخدامك لخدمات StarNomina، فإنك توافق على هذه الشروط" : "By using StarNomina services, you agree to these terms"}
           </h3>
           <p className="text-gray-400 max-w-lg mx-auto">
             {isAr

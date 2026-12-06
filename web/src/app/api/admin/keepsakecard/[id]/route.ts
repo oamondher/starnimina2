@@ -31,7 +31,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="Star4you-KeepsakeCard-${registration.registrationCode}.pdf"`,
+        "Content-Disposition": `attachment; filename="StarNomina-KeepsakeCard-${registration.registrationCode}.pdf"`,
         "Content-Length": pdfBuffer.length.toString(),
       },
     });

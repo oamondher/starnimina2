@@ -158,7 +158,7 @@ function AuthContent() {
               <Star className="w-4 h-4 text-black fill-black" />
             </div>
             <div>
-              <div className="text-white font-bold text-base">Star4you</div>
+              <div className="text-white font-bold text-base">StarNomina</div>
               <div className="text-[#c9a84c]/60 text-[8px] tracking-[0.3em] uppercase">Mémoires éternelles</div>
             </div>
           </div>
@@ -225,7 +225,7 @@ function AuthContent() {
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#c9a84c] to-[#f0b429] flex items-center justify-center">
                 <Star className="w-4 h-4 text-black fill-black" />
               </div>
-              <span className="text-white font-bold">Star4you</span>
+              <span className="text-white font-bold">StarNomina</span>
             </div>
 
             <AnimatePresence mode="wait">
@@ -253,7 +253,7 @@ function AuthContent() {
                 <motion.div key="signup" variants={slideVariants} initial="enter" animate="center" exit="exit">
                   <div className="text-center mb-7">
                     <h1 className="text-white text-2xl font-bold mb-1">Créer un compte</h1>
-                    <p className="text-gray-500 text-sm">Rejoignez l&apos;univers Star4you</p>
+                    <p className="text-gray-500 text-sm">Rejoignez l&apos;univers StarNomina</p>
                   </div>
 
                   {errorMsg && (
@@ -341,7 +341,7 @@ function AuthContent() {
                 <motion.div key="login" variants={slideVariants} initial="enter" animate="center" exit="exit">
                   <div className="text-center mb-7">
                     <h1 className="text-white text-2xl font-bold mb-1">Bon retour</h1>
-                    <p className="text-gray-500 text-sm">Accédez à votre espace Star4you</p>
+                    <p className="text-gray-500 text-sm">Accédez à votre espace StarNomina</p>
                   </div>
 
                   {errorMsg && (

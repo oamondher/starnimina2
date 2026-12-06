@@ -50,9 +50,9 @@ const VALUES: Value[] = [
     icon: Globe,
     title: { en: "Made in Tunisia", fr: "Fabriqué en Tunisie", ar: "صنع في تونس" },
     desc: {
-      en: "Proudly designed and built in Tunisia. We bring a piece of Tunisian innovation to the stars — serving customers worldwide with heart and passion.",
-      fr: "Conçu et construit avec fierté en Tunisie. Nous apportons une part d'innovation tunisienne aux étoiles — au service de clients du monde entier.",
-      ar: "صمم وبُني بفخر في تونس. نحمل جزءاً من الابتكار التونسي إلى النجوم — نخدم عملاء حول العالم بشغف.",
+      en: "Proudly designed and built in Tunisia. We bring a piece of Tunisian innovation to the stars — serving our customers with heart and passion.",
+      fr: "Conçu et construit avec fierté en Tunisie. Nous apportons une part d'innovation tunisienne aux étoiles — au service de nos clients, avec passion.",
+      ar: "صمم وبُني بفخر في تونس. نحمل جزءاً من الابتكار التونسي إلى النجوم — نخدم عملاءنا بشغف.",
     },
     gradient: "from-emerald-500/20 to-green-500/10",
   },
@@ -72,19 +72,19 @@ const STORY: StorySection[] = [
     title: { en: "Our Story", fr: "Notre histoire", ar: "قصتنا" },
     content: {
       en: [
-        "Star4you was born from a simple yet powerful idea: what if you could give someone a real star in the night sky?",
+        "StarNomina was born from a simple yet powerful idea: what if you could give someone a real star in the night sky?",
         "Founded in Tunisia in 2025, we set out to create the most beautiful and meaningful star-naming experience in the world. Not just a name on a database — but a complete celestial journey with immersive technology, stunning visuals, and genuine emotion.",
-        "What started as a passion project has grown into a platform used by thousands of people across the globe to celebrate love, honor memories, and mark life's most special moments.",
+        "Every star we name carries a story: a love to celebrate, a memory to honor, or one of life's most special moments.",
       ],
       fr: [
-        "Star4you est né d'une idée simple mais puissante : et si vous pouviez offrir à quelqu'un une vraie étoile dans le ciel nocturne ?",
+        "StarNomina est né d'une idée simple mais puissante : et si vous pouviez offrir à quelqu'un une vraie étoile dans le ciel nocturne ?",
         "Fondé en Tunisie en 2025, nous nous sommes lancés pour créer l'expérience de nomination d'étoiles la plus belle et significative au monde. Pas seulement un nom dans une base de données — mais un voyage céleste complet avec une technologie immersive, des visuels époustouflants et une émotion authentique.",
-        "Ce qui a commencé comme un projet passionnel est devenu une plateforme utilisée par des milliers de personnes à travers le monde pour célébrer l'amour, honorer des souvenirs et marquer les moments les plus spéciaux de la vie.",
+        "Chaque étoile que nous nommons porte une histoire : un amour à célébrer, un souvenir à honorer, ou l'un des moments les plus précieux de la vie.",
       ],
       ar: [
-        "Star4you ولدت من فكرة بسيطة لكنها قوية: ماذا لو استطعت أن تهدي شخصاً نجمة حقيقية في سماء الليل؟",
+        "StarNomina ولدت من فكرة بسيطة لكنها قوية: ماذا لو استطعت أن تهدي شخصاً نجمة حقيقية في سماء الليل؟",
         "تأسست في تونس عام 2025، وانطلقنا لنصنع أجمل وأعمق تجربة تسمية نجوم في العالم. ليس مجرد اسم في قاعدة بيانات — بل رحلة سماوية كاملة بتكنولوجيا غامرة ومرئيات مذهلة ومشاعر حقيقية.",
-        "ما بدأ كمشروع شغف نما ليصبح منصة يستخدمها آلاف الأشخاص حول العالم للاحتفال بالحب وتكريم الذكريات وتخليد أجمل لحظات الحياة.",
+        "كل نجمة نسمّيها تحمل قصة: حب نحتفل به، ذكرى نكرّمها، أو لحظة من أجمل لحظات الحياة.",
       ],
     },
   },
@@ -94,15 +94,15 @@ const STORY: StorySection[] = [
     content: {
       en: [
         "We believe every person deserves to have their name written in the stars. Our mission is to make the cosmos personal — connecting people to the universe through technology, art, and emotion.",
-        "We combine real astronomical data with cutting-edge 3D visualization, augmented reality, and thoughtful design to turn star-naming into an unforgettable experience that goes far beyond a simple certificate.",
+        "We combine real astronomical data with cutting-edge 3D visualization and thoughtful design to turn star-naming into an unforgettable experience that goes far beyond a simple certificate.",
       ],
       fr: [
         "Nous croyons que chaque personne mérite d'avoir son nom écrit dans les étoiles. Notre mission est de rendre le cosmos personnel — en connectant les gens à l'univers à travers la technologie, l'art et l'émotion.",
-        "Nous combinons de vraies données astronomiques avec une visualisation 3D de pointe, la réalité augmentée et un design réfléchi pour transformer la nomination d'étoiles en une expérience inoubliable.",
+        "Nous combinons de vraies données astronomiques avec une visualisation 3D de pointe et un design réfléchi pour transformer la nomination d'étoiles en une expérience inoubliable.",
       ],
       ar: [
         "نؤمن أن كل شخص يستحق أن يُكتب اسمه في النجوم. مهمتنا جعل الكون شخصياً — ربط الناس بالكون من خلال التكنولوجيا والفن والمشاعر.",
-        "نجمع بين بيانات فلكية حقيقية وتصور ثلاثي الأبعاد متطور والواقع المعزز وتصميم مدروس لتحويل تسمية النجوم إلى تجربة لا تُنسى تتجاوز مجرد شهادة.",
+        "نجمع بين بيانات فلكية حقيقية وتصور ثلاثي الأبعاد متطور وتصميم مدروس لتحويل تسمية النجوم إلى تجربة لا تُنسى تتجاوز مجرد شهادة.",
       ],
     },
   },
@@ -112,17 +112,17 @@ const STORY: StorySection[] = [
     content: {
       en: [
         "We're more than a service — we're a growing community of dreamers, lovers, families, and explorers who look up at the night sky and see something personal shining back.",
-        "From birthdays in Tunis to weddings in Paris, from memorials in Dubai to graduations in Montreal — Star4you stars shine across every continent and in countless hearts.",
+        "Birthdays, weddings, births, memorials: every occasion deserves a star that someone can look up to.",
         "Join our community on Instagram, Facebook, and TikTok to share your star stories and see how others are gifting the universe.",
       ],
       fr: [
         "Nous sommes plus qu'un service — nous sommes une communauté de rêveurs, d'amoureux, de familles et d'explorateurs qui lèvent les yeux vers le ciel nocturne et y voient quelque chose de personnel.",
-        "Des anniversaires à Tunis aux mariages à Paris, des commémorations à Dubaï aux remises de diplômes à Montréal — les étoiles Star4you brillent sur tous les continents.",
+        "Anniversaires, mariages, naissances, hommages : chaque occasion mérite une étoile vers laquelle lever les yeux.",
         "Rejoignez notre communauté sur Instagram, Facebook et TikTok pour partager vos histoires d'étoiles.",
       ],
       ar: [
         "نحن أكثر من خدمة — نحن مجتمع متنامٍ من الحالمين والعشاق والعائلات والمستكشفين الذين ينظرون إلى السماء ويرون شيئاً شخصياً يلمع لهم.",
-        "من أعياد الميلاد في تونس إلى حفلات الزفاف في باريس، من التكريمات في دبي إلى حفلات التخرج في مونتريال — نجوم Star4you تلمع في كل قارة وفي قلوب لا تُحصى.",
+        "أعياد الميلاد، الأعراس، المواليد، الذكرى: كل مناسبة تستاهل نجمة نرفعو ليها عينينا.",
         "انضم لمجتمعنا على إنستغرام وفيسبوك وتيكتوك لمشاركة قصص نجمتك ورؤية كيف يهدي الآخرون الكون.",
       ],
     },
@@ -132,9 +132,9 @@ const STORY: StorySection[] = [
 /* ─────────── STATS ─────────── */
 
 const STATS = [
-  { value: "10,000+", label: { en: "Stars Named", fr: "Étoiles nommées", ar: "نجمة مسماة" } },
-  { value: "50+", label: { en: "Countries", fr: "Pays", ar: "دولة" } },
-  { value: "98%", label: { en: "Happy Customers", fr: "Clients satisfaits", ar: "عملاء سعداء" } },
+  { value: "HYG", label: { en: "Real star catalogue", fr: "Catalogue d'étoiles réelles", ar: "كتالوج نجوم حقيقية" } },
+  { value: "6.5", label: { en: "Max magnitude, naked-eye", fr: "Magnitude max, à l'œil nu", ar: "أقصى قدر، بالعين المجردة" } },
+  { value: "48h", label: { en: "Delivery in Tunisia", fr: "Livraison en Tunisie", ar: "توصيل في تونس" } },
   { value: "24/7", label: { en: "Sky Access", fr: "Accès au ciel", ar: "وصول للسماء" } },
 ];
 
@@ -145,9 +145,9 @@ export default function AboutPage() {
   const l = lang === "ar" ? "ar" : lang === "fr" ? "fr" : "en";
 
   const hero = {
-    en: { badge: "Our Story", title: "About Star4you", subtitle: "We connect people to the universe — one star at a time. A Tunisian startup on a mission to make the cosmos personal." },
-    fr: { badge: "Notre histoire", title: "À Propos de Star4you", subtitle: "Nous connectons les gens à l'univers — une étoile à la fois. Une startup tunisienne en mission pour rendre le cosmos personnel." },
-    ar: { badge: "قصتنا", title: "عن Star4you", subtitle: "نربط الناس بالكون — نجمة واحدة في كل مرة. شركة تونسية ناشئة في مهمة لجعل الكون شخصياً." },
+    en: { badge: "Our Story", title: "About StarNomina", subtitle: "We connect people to the universe — one star at a time. A Tunisian startup on a mission to make the cosmos personal." },
+    fr: { badge: "Notre histoire", title: "À Propos de StarNomina", subtitle: "Nous connectons les gens à l'univers — une étoile à la fois. Une startup tunisienne en mission pour rendre le cosmos personnel." },
+    ar: { badge: "قصتنا", title: "عن StarNomina", subtitle: "نربط الناس بالكون — نجمة واحدة في كل مرة. شركة تونسية ناشئة في مهمة لجعل الكون شخصياً." },
   };
 
   return (
@@ -278,7 +278,7 @@ export default function AboutPage() {
             <Shield className="w-8 h-8 text-yellow-400" />
           </div>
           <h3 className="text-2xl font-bold font-playfair text-white">
-            {l === "ar" ? "انضم لآلاف الذين أهدوا نجمة" : l === "fr" ? "Rejoignez des milliers qui ont offert une étoile" : "Join thousands who gifted a star"}
+            {l === "ar" ? "اهدي نجمة لشخص عزيز" : l === "fr" ? "Offrez une étoile à quelqu'un qui compte" : "Gift a star to someone who matters"}
           </h3>
           <p className="text-gray-400 max-w-md mx-auto">
             {l === "ar" ? "ابدأ رحلتك السماوية اليوم وسمِّ نجمة لشخص مميز." : l === "fr" ? "Commencez votre voyage céleste aujourd'hui et nommez une étoile pour quelqu'un de spécial." : "Start your celestial journey today and name a star for someone special."}

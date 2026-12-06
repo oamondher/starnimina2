@@ -51,7 +51,7 @@ export default function AdminLoginPage() {
             <ShieldCheck className="w-8 h-8 text-yellow-400" />
           </div>
           <h1 className="font-playfair text-2xl font-bold text-white">Admin Portal</h1>
-          <p className="text-gray-500 text-sm mt-1">Star4you Management Console</p>
+          <p className="text-gray-500 text-sm mt-1">StarNomina Management Console</p>
         </div>
 
         <form onSubmit={handleLogin} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">

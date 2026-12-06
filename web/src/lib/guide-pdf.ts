@@ -3,7 +3,7 @@ import path from "path";
 import fs from "fs";
 
 /* ════════════════════════════════════════════════════════════
-   Star4you  ·  Premium Star Guide  ·  3-Page A5
+   StarNomina  ·  Premium Star Guide  ·  3-Page A5
    Super-creative, editorial, luxury feel.
    ──────────────────────────────────────────────────────────── */
 
@@ -114,7 +114,7 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
       const doc = new PDFDocument({
         size: [W, H],
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
-        info: { Title: "Your Journey to the Stars", Author: "Star4you", Subject: "Star Guide" },
+        info: { Title: "Your Journey to the Stars", Author: "StarNomina", Subject: "Star Guide" },
       });
       const chunks: Buffer[] = [];
       doc.on("data", (c: Buffer) => chunks.push(c));
@@ -183,7 +183,7 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
       y += 26;
 
       const steps = [
-        { n: "1", t: "Download Star4you", d: "Free on iOS & Android. Scan the QR code on the back or search \u201CStar4you\u201D." },
+        { n: "1", t: "Download StarNomina", d: "Free on iOS & Android. Scan the QR code on the back or search \u201CStarNomina\u201D." },
         { n: "2", t: "Enter Your Code", d: "Use the registration code from your certificate to unlock your star." },
         { n: "3", t: "Point & Discover", d: "Hold your phone to the sky \u2014 AR guides you directly to your star in real time." },
       ];
@@ -367,8 +367,8 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
 
       doc.font("Helvetica").fontSize(7.8).fillColor(TX, 0.7);
       doc.text(
-        "Star4you offers a symbolic and commemorative star-naming experience. " +
-        "Your star is recorded in the Star4you Registry \u2014 a private catalog maintained by our company. " +
+        "StarNomina offers a symbolic and commemorative star-naming experience. " +
+        "Your star is recorded in the StarNomina Registry \u2014 a private catalog maintained by our company. " +
         "This designation is not recognized by the International Astronomical Union (IAU) or any official scientific body." +
         "\n\n" +
         "Your star\u2019s coordinates are real. Its light is real. The emotion is entirely real. " +
@@ -412,7 +412,7 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
 
       y += qrSz + 16;
       doc.font("Helvetica").fontSize(7.5).fillColor(TS, 0.55);
-      doc.text("Download the Star4you App", 0, y, { align: "center", width: W });
+      doc.text("Download the StarNomina App", 0, y, { align: "center", width: W });
       y += 12;
       doc.font("Helvetica").fontSize(6.5).fillColor(TD, 0.4);
       doc.text("Available on iOS & Android", 0, y, { align: "center", width: W });
@@ -431,7 +431,7 @@ export async function generateStarGuidePDF(): Promise<Buffer> {
         doc.opacity(0.6).image(logo, CX - 12, H - 52, { width: 24 }).opacity(1);
       }
       doc.font("Helvetica").fontSize(4.5).fillColor(TD, 0.25);
-      doc.text(`\u00A9 ${new Date().getFullYear()} Star4you  \u2022  starnomina.com  \u2022  All rights reserved`, 0, H - 22, { align: "center", width: W });
+      doc.text(`\u00A9 ${new Date().getFullYear()} StarNomina  \u2022  starnomina.com  \u2022  All rights reserved`, 0, H - 22, { align: "center", width: W });
 
       doc.end();
     } catch (err) {

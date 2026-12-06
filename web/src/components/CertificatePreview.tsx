@@ -589,13 +589,13 @@ export default function CertificatePreview({
     setShadow(12);
     ctx.font = `bold ${W * 0.024}px Georgia, 'Playfair Display', serif`;
     ctx.fillStyle = hex2rgba(c.accent, 0.85);
-    ctx.fillText("★  Star4you  ★", CX, y);
+    ctx.fillText("★  StarNomina  ★", CX, y);
 
     y += H * 0.015;
     ctx.font = `${W * 0.008}px Cinzel, 'Playfair Display', Georgia, serif`;
     ctx.fillStyle = hex2rgba(c.sub, 0.45);
     ctx.letterSpacing = "4px";
-    ctx.fillText("STAR4YOU REGISTRY", CX, y);
+    ctx.fillText("STARNOMINA REGISTRY", CX, y);
     ctx.letterSpacing = "0px";
     clearShadow();
     } else {
@@ -904,7 +904,7 @@ export default function CertificatePreview({
 
     if (occasion) {
       const phrase = occasionPhrase(occasion, dedicatedTo);
-      const certText = `This is to certify that the star named above has been recorded in the Star4you Registry — ${phrase}.`;
+      const certText = `This is to certify that the star named above has been recorded in the StarNomina Registry — ${phrase}.`;
       const certLines = wrapText(ctx, certText, W * 0.62);
       for (const line of certLines) {
         ctx.fillText(line, CX, y);
@@ -913,7 +913,7 @@ export default function CertificatePreview({
     } else {
       ctx.fillText("This is to certify that the star named above has been", CX, y);
       y += H * 0.020;
-      ctx.fillText("recorded in the Star4you Registry.", CX, y);
+      ctx.fillText("recorded in the StarNomina Registry.", CX, y);
     }
     clearShadow();
 
@@ -1150,7 +1150,7 @@ export default function CertificatePreview({
     ctx.font = `italic ${W * 0.008}px Georgia, serif`;
     ctx.fillStyle = hex2rgba(c.dim, 0.4);
     ctx.textAlign = "center";
-    ctx.fillText("Authorized by the Star4you Registry", CX, sigLineY + H * 0.010);
+    ctx.fillText("Authorized by the StarNomina Registry", CX, sigLineY + H * 0.010);
 
     /* ── FOOTER: date + code at the very bottom ── */
     let botY = H * 0.925;

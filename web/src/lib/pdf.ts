@@ -394,8 +394,8 @@ export async function generateCertificatePDF(
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
         info: {
           Title: `Star Certificate - ${reg.starName}`,
-          Author: "Star4you",
-          Subject: "Star4you Star Registration Certificate",
+          Author: "StarNomina",
+          Subject: "StarNomina Star Registration Certificate",
         },
       });
 
@@ -455,12 +455,12 @@ export async function generateCertificatePDF(
       y += H * 0.035;
       doc.font("Times-Bold").fontSize(W * 0.032)
         .fillColor(c.accent, 0.85)
-        .text("★ Star4you ★", 0, y, { align: "center", width: W });
+        .text("★ StarNomina ★", 0, y, { align: "center", width: W });
 
       y += H * 0.018;
       doc.font("Helvetica").fontSize(W * 0.011)
         .fillColor(c.sub, 0.45)
-        .text("STAR4YOU REGISTRY", 0, y, { align: "center", width: W, characterSpacing: 1 });
+        .text("STARNOMINA REGISTRY", 0, y, { align: "center", width: W, characterSpacing: 1 });
 
       // ═══ STAR NAME ═══
       y += H * 0.13;
@@ -565,11 +565,11 @@ export async function generateCertificatePDF(
       if (isBinary) {
         doc.text("This is to certify that the binary star system described below", 0, y, { align: "center", width: W });
         y += H * 0.022;
-        doc.text("is recorded in the Star4you Registry under the name above.", 0, y, { align: "center", width: W });
+        doc.text("is recorded in the StarNomina Registry under the name above.", 0, y, { align: "center", width: W });
       } else {
         doc.text("This is to certify that the star described below", 0, y, { align: "center", width: W });
         y += H * 0.022;
-        doc.text("is recorded in the Star4you Registry under the name above.", 0, y, { align: "center", width: W });
+        doc.text("is recorded in the StarNomina Registry under the name above.", 0, y, { align: "center", width: W });
       }
 
       // ═══ STELLAR COORDINATES — futuristic panel ═══
@@ -754,7 +754,7 @@ export async function generateCertificatePDF(
 
       doc.font("Times-Italic").fontSize(W * 0.01)
         .fillColor("#666666", 0.5)
-        .text("Authorized by the Star4you Registry", 0, sigLineY + H * 0.008, { align: "center", width: W });
+        .text("Authorized by the StarNomina Registry", 0, sigLineY + H * 0.008, { align: "center", width: W });
 
       // ═══ FOOTER: date + code at the very bottom ═══
       let botY = H * 0.915;
@@ -799,7 +799,7 @@ export async function generateCertificatePDF(
    ✓ "This is to certify that the star..." intro text
    ✓ "✦ STELLAR COORDINATES" title + labels (RIGHT ASCENSION, DECLINATION, MAGNITUDE, CONSTELLATION, DISTANCE)
    ✓ Compass seal (bottom-left)
-   ✓ Signature + "Star4You Observatory" (bottom-right)
+   ✓ Signature + "StarNomina Observatory" (bottom-right)
    ✓ QR code (bottom-right corner)
    ✓ Registration code box frame (bottom-center)
    ✓ Ornamental corners and border
@@ -828,8 +828,8 @@ async function generateRoyalCertificatePDF(
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
         info: {
           Title: `Star Certificate - ${reg.starName}`,
-          Author: "Star4you",
-          Subject: "Star4you Star Registration Certificate",
+          Author: "StarNomina",
+          Subject: "StarNomina Star Registration Certificate",
         },
       });
 
@@ -971,8 +971,8 @@ async function generatePremiumCertificatePDF(
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
         info: {
           Title: `Premium Star Certificate - ${reg.starName}`,
-          Author: "Star4you",
-          Subject: "Star4you Premium Star Registration Certificate",
+          Author: "StarNomina",
+          Subject: "StarNomina Premium Star Registration Certificate",
         },
       });
 
@@ -1054,7 +1054,7 @@ async function generatePremiumCertificatePDF(
       doc.font("Times-Italic").fontSize(W * 0.017).fillColor("#ffffff", 0.55);
       doc.text("This is to certify that the star described below", 0, y, { align: "center", width: W });
       y += H * 0.020;
-      doc.text("is recorded in the Star4you Registry under the name above.", 0, y, { align: "center", width: W });
+      doc.text("is recorded in the StarNomina Registry under the name above.", 0, y, { align: "center", width: W });
       y += H * 0.035;
 
       // ── divider ──
@@ -1212,7 +1212,7 @@ export async function generateStarMapPDF(reg: RegistrationWithStar): Promise<Buf
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
         info: {
           Title: `Star Map - ${reg.starName}`,
-          Author: "Star4you",
+          Author: "StarNomina",
           Subject: "Personalized Star Location Map",
         },
       });
@@ -1350,7 +1350,7 @@ export async function generateBinaryCardPDF(reg: RegistrationWithStar): Promise<
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
         info: {
           Title: `Binary Star Card - ${reg.starName} & ${reg.secondStarName}`,
-          Author: "Star4you",
+          Author: "StarNomina",
           Subject: "Binary Star Premium Keepsake Card",
         },
       });
@@ -1502,7 +1502,7 @@ export async function generateBinaryCardPDF(reg: RegistrationWithStar): Promise<
       doc.font("Courier-Bold").fontSize(8).fillColor(goldDim)
         .text(reg.registrationCode, 0, botY + 26, { align: "center", width: W });
       doc.font("Helvetica").fontSize(5).fillColor("#555555")
-        .text(`\u00A9 ${new Date().getFullYear()} Star4you  \u2014  Two stars, one love, forever in the cosmos`, 0, botY + 38, { align: "center", width: W });
+        .text(`\u00A9 ${new Date().getFullYear()} StarNomina  \u2014  Two stars, one love, forever in the cosmos`, 0, botY + 38, { align: "center", width: W });
 
       doc.end();
     } catch (err) {
@@ -1535,7 +1535,7 @@ export async function generateKeepsakeCardPDF(reg: RegistrationWithStar): Promis
           Title: isBinary
             ? `Binary Star Card - ${reg.starName} & ${reg.secondStarName}`
             : `Star Keepsake Card - ${reg.starName}`,
-          Author: "Star4you",
+          Author: "StarNomina",
           Subject: "Premium Keepsake Card",
         },
       });
@@ -1794,7 +1794,7 @@ export async function generateKeepsakeCardPDF(reg: RegistrationWithStar): Promis
         ? "Two stars, one love, forever in the cosmos"
         : "A name written in the stars, forever yours";
       doc.font("Helvetica").fontSize(5).fillColor("#555555")
-        .text(`\u00A9 ${new Date().getFullYear()} Star4you  \u2014  ${footerMsg}`, 0, botY + 38, { align: "center", width: W });
+        .text(`\u00A9 ${new Date().getFullYear()} StarNomina  \u2014  ${footerMsg}`, 0, botY + 38, { align: "center", width: W });
 
       doc.end();
     } catch (err) {

@@ -24,7 +24,7 @@ const SECTIONS: Section[] = [
     },
     content: {
       en: [
-        "When you use Star4you, we collect the following types of information:",
+        "When you use StarNomina, we collect the following types of information:",
         "• Personal Information: Name, email address, and shipping address (if applicable) provided during the order process.",
         "• Star Registration Data: The star name, dedication message, occasion, and recipient details you provide when naming a star.",
         "• Payment Information: Processed securely by Stripe. We never see, store, or have access to your full credit card details.",
@@ -32,7 +32,7 @@ const SECTIONS: Section[] = [
         "• Communication Data: Information you provide when contacting our support team.",
       ],
       fr: [
-        "Lorsque vous utilisez Star4you, nous collectons les types d'informations suivants :",
+        "Lorsque vous utilisez StarNomina, nous collectons les types d'informations suivants :",
         "• Informations personnelles : Nom, adresse e-mail et adresse de livraison (le cas échéant) fournis lors du processus de commande.",
         "• Données d'enregistrement stellaire : Le nom de l'étoile, le message de dédicace, l'occasion et les détails du destinataire que vous fournissez lors de la nomination d'une étoile.",
         "• Informations de paiement : Traitées de manière sécurisée par Stripe. Nous ne voyons, ne stockons et n'avons jamais accès aux détails complets de votre carte de crédit.",
@@ -40,7 +40,7 @@ const SECTIONS: Section[] = [
         "• Données de communication : Informations que vous fournissez lorsque vous contactez notre équipe de support.",
       ],
       ar: [
-        "عند استخدامك لـ Star4you، نقوم بجمع أنواع المعلومات التالية:",
+        "عند استخدامك لـ StarNomina، نقوم بجمع أنواع المعلومات التالية:",
         "• المعلومات الشخصية: الاسم، عنوان البريد الإلكتروني، وعنوان الشحن (إن وجد) المقدمة أثناء عملية الطلب.",
         "• بيانات تسجيل النجمة: اسم النجمة، رسالة الإهداء، المناسبة، وتفاصيل المستلم التي تقدمها عند تسمية نجمة.",
         "• معلومات الدفع: تتم معالجتها بأمان عبر Stripe. لا نرى أو نخزن أو نملك وصولاً لتفاصيل بطاقتك الائتمانية الكاملة أبداً.",
@@ -229,7 +229,7 @@ const SECTIONS: Section[] = [
     content: {
       en: [
         "We retain your data for different periods depending on its purpose:",
-        "• Star Registry Data: Stored permanently as part of the Star4you registry — this is a core feature of the service.",
+        "• Star Registry Data: Stored permanently as part of the StarNomina registry — this is a core feature of the service.",
         "• Account Data: Retained as long as your account is active or as needed to provide services.",
         "• Payment Records: Retained for legal and accounting purposes as required by Tunisian law.",
         "• Usage Analytics: Retained in anonymized form for up to 24 months.",
@@ -237,7 +237,7 @@ const SECTIONS: Section[] = [
       ],
       fr: [
         "Nous conservons vos données pour différentes durées selon leur finalité :",
-        "• Données du registre stellaire : Stockées de manière permanente dans le registre Star4you — c'est une fonctionnalité essentielle du service.",
+        "• Données du registre stellaire : Stockées de manière permanente dans le registre StarNomina — c'est une fonctionnalité essentielle du service.",
         "• Données de compte : Conservées tant que votre compte est actif ou aussi longtemps que nécessaire pour fournir les services.",
         "• Relevés de paiement : Conservés à des fins juridiques et comptables conformément à la loi tunisienne.",
         "• Analyses d'utilisation : Conservées sous forme anonymisée pendant 24 mois maximum.",
@@ -245,7 +245,7 @@ const SECTIONS: Section[] = [
       ],
       ar: [
         "نحتفظ ببياناتك لفترات مختلفة حسب الغرض:",
-        "• بيانات سجل النجوم: مخزنة بشكل دائم كجزء من سجل Star4you — هذه ميزة أساسية في الخدمة.",
+        "• بيانات سجل النجوم: مخزنة بشكل دائم كجزء من سجل StarNomina — هذه ميزة أساسية في الخدمة.",
         "• بيانات الحساب: محفوظة طالما حسابك نشط أو حسب الحاجة لتقديم الخدمات.",
         "• سجلات الدفع: محفوظة لأغراض قانونية ومحاسبية وفقاً للقانون التونسي.",
         "• تحليلات الاستخدام: محفوظة بشكل مجهول لمدة تصل إلى 24 شهراً.",
@@ -264,19 +264,19 @@ const SECTIONS: Section[] = [
       en: [
         "We may update this Privacy Policy from time to time to reflect changes in our practices or legal requirements.",
         "When we make significant changes, we will notify users through a prominent notice on our website.",
-        "Your continued use of Star4you after any changes indicates your acceptance of the updated Privacy Policy.",
+        "Your continued use of StarNomina after any changes indicates your acceptance of the updated Privacy Policy.",
         "We encourage you to review this page periodically for the latest information on our privacy practices.",
       ],
       fr: [
         "Nous pouvons mettre à jour cette politique de confidentialité de temps en temps pour refléter les changements dans nos pratiques ou les exigences légales.",
         "Lorsque nous apportons des modifications importantes, nous informerons les utilisateurs par un avis visible sur notre site web.",
-        "Votre utilisation continue de Star4you après toute modification indique votre acceptation de la politique de confidentialité mise à jour.",
+        "Votre utilisation continue de StarNomina après toute modification indique votre acceptation de la politique de confidentialité mise à jour.",
         "Nous vous encourageons à consulter cette page régulièrement pour les dernières informations sur nos pratiques de confidentialité.",
       ],
       ar: [
         "قد نحدّث سياسة الخصوصية هذه من وقت لآخر لتعكس التغييرات في ممارساتنا أو المتطلبات القانونية.",
         "عند إجراء تغييرات جوهرية، سنخطر المستخدمين من خلال إشعار بارز على موقعنا.",
-        "استمرار استخدامك لـ Star4you بعد أي تغييرات يشير إلى قبولك لسياسة الخصوصية المحدّثة.",
+        "استمرار استخدامك لـ StarNomina بعد أي تغييرات يشير إلى قبولك لسياسة الخصوصية المحدّثة.",
         "نشجعك على مراجعة هذه الصفحة بشكل دوري للاطلاع على أحدث المعلومات حول ممارسات الخصوصية لدينا.",
       ],
     },

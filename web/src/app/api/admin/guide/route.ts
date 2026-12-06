@@ -15,7 +15,7 @@ export async function GET() {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="Star4you-Guide.pdf"`,
+        "Content-Disposition": `attachment; filename="StarNomina-Guide.pdf"`,
         "Content-Length": pdfBuffer.length.toString(),
       },
     });

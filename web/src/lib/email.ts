@@ -35,7 +35,7 @@ export async function sendOTPEmail(email: string, otp: string, name: string) {
   <!-- Header -->
   <tr><td style="background:linear-gradient(135deg,#0d0d2b,#111133);border-radius:16px 16px 0 0;padding:36px 32px 20px;text-align:center;">
     <div style="font-size:10px;letter-spacing:10px;color:rgba(245,200,66,0.4);margin-bottom:12px;">✦ ✦ ✦</div>
-    <div style="font-size:28px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;">STAR4YOU</div>
+    <div style="font-size:28px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;">STARNOMINA</div>
     <div style="width:50px;height:2px;background:linear-gradient(90deg,transparent,#f5c842,transparent);margin:16px auto;"></div>
     <div style="color:rgba(255,255,255,0.6);font-size:13px;letter-spacing:1px;">Vérification de votre compte</div>
   </td></tr>
@@ -43,7 +43,7 @@ export async function sendOTPEmail(email: string, otp: string, name: string) {
   <tr><td style="background:#0a0a1a;padding:36px 32px;border-left:1px solid rgba(255,255,255,0.04);border-right:1px solid rgba(255,255,255,0.04);">
     <p style="color:#fff;font-size:16px;margin:0 0 8px;">Bonjour ${name},</p>
     <p style="color:rgba(255,255,255,0.6);font-size:14px;margin:0 0 28px;line-height:1.6;">
-      Voici votre code de vérification pour finaliser la création de votre compte Star4you.
+      Voici votre code de vérification pour finaliser la création de votre compte StarNomina.
     </p>
     <!-- OTP Code -->
     <div style="text-align:center;margin:0 0 28px;">
@@ -62,16 +62,16 @@ export async function sendOTPEmail(email: string, otp: string, name: string) {
   </td></tr>
   <!-- Footer -->
   <tr><td style="background:#080816;border-radius:0 0 16px 16px;padding:20px 32px;text-align:center;border-left:1px solid rgba(255,255,255,0.04);border-right:1px solid rgba(255,255,255,0.04);border-bottom:1px solid rgba(255,255,255,0.04);">
-    <p style="color:rgba(255,255,255,0.2);font-size:10px;margin:0;">© ${year} Star4you — starnomina.com</p>
+    <p style="color:rgba(255,255,255,0.2);font-size:10px;margin:0;">© ${year} StarNomina — starnomina.com</p>
   </td></tr>
 </table>
 </td></tr></table>
 </body></html>`;
 
   await transporter.sendMail({
-    from: `"Star4you" <${process.env.SMTP_USER}>`,
+    from: `"StarNomina" <${process.env.SMTP_USER}>`,
     to: email,
-    subject: `${otp} — Code de vérification Star4you`,
+    subject: `${otp} — Code de vérification StarNomina`,
     html,
   });
 }
@@ -93,7 +93,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Commande Confirmée — Star4you</title>
+  <title>Commande Confirmée — StarNomina</title>
 </head>
 <body style="margin:0;padding:0;background-color:#06060f;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <!-- Outer wrapper -->
@@ -107,7 +107,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
             <!-- Stars decoration -->
             <div style="font-size:11px;letter-spacing:12px;color:rgba(245,200,66,0.5);margin-bottom:16px;">✦ ✦ ✦ ✦ ✦</div>
             <!-- Logo -->
-            <div style="font-size:32px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">Star4you</div>
+            <div style="font-size:32px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;">StarNomina</div>
             <div style="font-size:12px;color:rgba(255,255,255,0.4);letter-spacing:6px;margin-top:4px;">STARNOMINA.COM</div>
             <!-- Divider -->
             <div style="width:60px;height:2px;background:linear-gradient(90deg,transparent,#f5c842,transparent);margin:24px auto;"></div>
@@ -257,8 +257,8 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
           <td style="background:linear-gradient(135deg,#0d0d2b,#111133);border-radius:0 0 16px 16px;padding:24px 32px;text-align:center;">
             <div style="font-size:11px;letter-spacing:8px;color:rgba(245,200,66,0.4);margin-bottom:8px;">✦ ✦ ✦</div>
             <div style="font-size:11px;color:rgba(255,255,255,0.3);line-height:1.6;">
-              © ${year} Star4you · starnomina.com<br>
-              Votre étoile est enregistrée pour toujours dans le registre Star4you.
+              © ${year} StarNomina · starnomina.com<br>
+              Votre étoile est enregistrée pour toujours dans le registre StarNomina.
             </div>
           </td>
         </tr>
@@ -270,9 +270,9 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
 </html>`;
 
   await transporter.sendMail({
-    from: `"Star4you" <${process.env.SMTP_USER}>`,
+    from: `"StarNomina" <${process.env.SMTP_USER}>`,
     to: reg.buyerEmail,
-    subject: `⭐ Commande Confirmée — "${reg.starName}" | Star4you`,
+    subject: `⭐ Commande Confirmée — "${reg.starName}" | StarNomina`,
     html,
   });
 }
@@ -315,7 +315,7 @@ export async function sendCertificateEmail(
 <body>
   <div class="container">
     <div class="header">
-      <div class="logo">★ STAR4YOU</div>
+      <div class="logo">★ STARNOMINA</div>
       <span class="star-icon">📜</span>
       <h1>Your Certificate & Star Map</h1>
       <p class="subtitle">${reg.buyerName}, your documents are attached to this email.</p>
@@ -356,8 +356,8 @@ export async function sendCertificateEmail(
       Find your star in our 3D sky at <strong>starnomina.com/sky-view</strong>.
     </p>
     <div class="footer">
-      <p>© ${new Date().getFullYear()} Star4you. All rights reserved.</p>
-      <p>Your star is registered forever in the Star4you registry.</p>
+      <p>© ${new Date().getFullYear()} StarNomina. All rights reserved.</p>
+      <p>Your star is registered forever in the StarNomina registry.</p>
     </div>
   </div>
 </body>
@@ -366,19 +366,19 @@ export async function sendCertificateEmail(
   // Build attachment list
   const attachments: { filename: string; content: Buffer; contentType: string }[] = [];
   if (certificatePdf) {
-    attachments.push({ filename: `Star4you-Certificate-${reg.registrationCode}.pdf`, content: certificatePdf, contentType: "application/pdf" });
+    attachments.push({ filename: `StarNomina-Certificate-${reg.registrationCode}.pdf`, content: certificatePdf, contentType: "application/pdf" });
   }
   if (starMapPdf) {
-    attachments.push({ filename: `Star4you-StarMap-${reg.registrationCode}.pdf`, content: starMapPdf, contentType: "application/pdf" });
+    attachments.push({ filename: `StarNomina-StarMap-${reg.registrationCode}.pdf`, content: starMapPdf, contentType: "application/pdf" });
   }
   if (binaryCardPdf) {
-    attachments.push({ filename: `Star4you-KeepsakeCard-${reg.registrationCode}.pdf`, content: binaryCardPdf, contentType: "application/pdf" });
+    attachments.push({ filename: `StarNomina-KeepsakeCard-${reg.registrationCode}.pdf`, content: binaryCardPdf, contentType: "application/pdf" });
   }
 
   await transporter.sendMail({
-    from: `"Star4you" <${process.env.SMTP_USER}>`,
+    from: `"StarNomina" <${process.env.SMTP_USER}>`,
     to: reg.buyerEmail,
-    subject: `📜 Votre Certificat & Star Map — "${reg.starName}" | Star4you`,
+    subject: `📜 Votre Certificat & Star Map — "${reg.starName}" | StarNomina`,
     html,
     attachments,
   });
@@ -408,7 +408,7 @@ export async function sendAdminNewOrderEmail(reg: RegistrationWithStar) {
         <!-- Header -->
         <tr>
           <td style="background:linear-gradient(135deg,#0d0d2b,#111133);border-radius:12px 12px 0 0;padding:28px 24px;text-align:center;">
-            <div style="font-size:24px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;">Star4you</div>
+            <div style="font-size:24px;font-weight:700;background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;">StarNomina</div>
             <div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,#f5c842,transparent);margin:16px auto;"></div>
             <div style="font-size:20px;font-weight:700;color:#fff;">🔔 Nouvelle Commande !</div>
           </td>
@@ -497,7 +497,7 @@ export async function sendAdminNewOrderEmail(reg: RegistrationWithStar) {
         <!-- Footer -->
         <tr>
           <td style="background:#0a0a20;border-radius:0 0 12px 12px;padding:16px;text-align:center;">
-            <span style="color:rgba(255,255,255,0.3);font-size:12px;">Star4you Admin — starnomina.com</span>
+            <span style="color:rgba(255,255,255,0.3);font-size:12px;">StarNomina Admin — starnomina.com</span>
           </td>
         </tr>
       </table>
@@ -507,7 +507,7 @@ export async function sendAdminNewOrderEmail(reg: RegistrationWithStar) {
 </html>`;
 
   await transporter.sendMail({
-    from: `"Star4you" <${process.env.SMTP_USER}>`,
+    from: `"StarNomina" <${process.env.SMTP_USER}>`,
     to: adminEmail,
     subject: `🔔 Nouvelle commande — ${reg.starName} (${pkgLabel}) — ${reg.buyerName}`,
     html,

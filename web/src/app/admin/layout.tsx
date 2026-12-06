@@ -95,7 +95,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Star className="w-4.5 h-4.5 text-[#c9a84c]" fill="currentColor" />
             </div>
             <div>
-              <span className="font-bold text-sm text-white tracking-tight">Star4You</span>
+              <span className="font-bold text-sm text-white tracking-tight">StarNomina</span>
               <span className="text-[10px] text-gray-500 block uppercase tracking-[0.15em]">STAR REGISTRY</span>
             </div>
           </Link>
@@ -139,7 +139,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Star className="w-3.5 h-3.5 text-[#c9a84c]" fill="currentColor" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-white">Star4You Premium</p>
+                <p className="text-xs font-semibold text-white">StarNomina Premium</p>
                 <p className="text-[10px] text-[#c9a84c]">Plan Entreprise</p>
               </div>
             </div>
@@ -164,7 +164,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-gray-400 hover:bg-white/[0.04] hover:text-white transition-all"
           >
             <ExternalLink className="w-4 h-4" />
-            <span>Star4You Registry</span>
+            <span>StarNomina Registry</span>
             <span className="text-[10px] text-gray-600 ml-auto">Voir le site ↗</span>
           </Link>
           <button
@@ -198,7 +198,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               {pathname === "/admin" && <span className="ml-2 text-[#c9a84c]">✦</span>}
             </h1>
             <p className="text-xs text-gray-500 hidden lg:block ml-2">
-              Vue d&apos;ensemble de votre activité Star4You
+              Vue d&apos;ensemble de votre activité StarNomina
             </p>
           </div>
 

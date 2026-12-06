@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://starnomina.com";
 export const BRAND = "StarNomina";
 export const LEGACY_BRAND = "Star4you";
-export const DEFAULT_OG_IMAGE = "/media/og-logo.jpg";
+export const DEFAULT_OG_IMAGE = "/media/og-starnomina.jpg";
 
 export const SOCIAL_PROFILES = [
   "https://www.instagram.com/star4you.tn",
@@ -34,7 +34,7 @@ export function pageMetadata({ title, description, path, image = DEFAULT_OG_IMAG
       type,
       siteName: BRAND,
       locale: "fr_TN",
-      images: [{ url: image, width: 1536, height: 1024, alt: title }],
+      images: image === DEFAULT_OG_IMAGE ? [{ url: image, width: 1200, height: 630, alt: title }] : [{ url: image, alt: title }],
     },
     twitter: {
       card: "summary_large_image",

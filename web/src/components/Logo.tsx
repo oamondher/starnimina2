@@ -6,20 +6,31 @@ interface LogoProps {
   size?: number;
   className?: string;
   showText?: boolean;
+  /** Line under the wordmark. Pass an empty string to hide it. */
+  tagline?: string;
   color?: string;
   glowColor?: string;
 }
 
+/* Shared geometry (viewBox 0 0 100 100) — keep SVG and canvas in sync. */
+const MAIN_STAR = "M50 14 Q53.5 46.5 86 50 Q53.5 53.5 50 86 Q46.5 53.5 14 50 Q46.5 46.5 50 14Z";
+const DIAG_STAR = "M50 28 Q52 48 72 50 Q52 52 50 72 Q48 52 28 50 Q48 48 50 28Z";
+const ORBIT_TILT = -24;
+/** Point on the orbit (t = 0) after the tilt, where the satellite sits. */
+const SATELLITE = { x: 81.06, y: 36.17 };
+
 /**
- * Star4you Logo — a celestial compass rose / starburst emblem.
- * Renders as inline SVG. Can be used in Navbar, Footer, & Certificate.
+ * StarNomina logo — "Sceau céleste".
+ * A concave four-point star inside a double ring, crossed by a tilted orbit
+ * carrying one small satellite star: the named star and its place in the sky.
  */
 export default function Logo({
   size = 40,
   className = "",
   showText = true,
+  tagline = "Registre d'étoiles",
   color = "#d4a84c",
-  glowColor = "#ffd97a",
+  glowColor = "#ffe2a0",
 }: LogoProps) {
   const reactId = useId();
   const id = `sn-logo-${reactId.replace(/:/g, "")}`;
@@ -32,114 +43,65 @@ export default function Logo({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="flex-shrink-0"
+        role="img"
+        aria-label="StarNomina"
       >
         <defs>
-          <radialGradient id={`${id}-glow`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={glowColor} stopOpacity="0.4" />
+          <linearGradient id={`${id}-gold`} x1="20" y1="10" x2="80" y2="90" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={glowColor} />
+            <stop offset="55%" stopColor={color} />
+            <stop offset="100%" stopColor="#a87a2c" />
+          </linearGradient>
+          <radialGradient id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={glowColor} stopOpacity="0.35" />
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </radialGradient>
-          <linearGradient id={`${id}-ring`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor={glowColor} />
-            <stop offset="50%" stopColor={color} />
-            <stop offset="100%" stopColor={glowColor} />
-          </linearGradient>
         </defs>
 
-        {/* Background glow */}
-        <circle cx="50" cy="50" r="48" fill={`url(#${id}-glow)`} />
+        <circle cx="50" cy="50" r="30" fill={`url(#${id}-halo)`} />
 
-        {/* Outer ring */}
-        <circle cx="50" cy="50" r="44" stroke={color} strokeWidth="1.2" fill="none" opacity="0.4" />
-        <circle cx="50" cy="50" r="40" stroke={color} strokeWidth="0.5" fill="none" opacity="0.2" />
+        {/* Double ring */}
+        <circle cx="50" cy="50" r="46" stroke={`url(#${id}-gold)`} strokeWidth="1.6" />
+        <circle cx="50" cy="50" r="41" stroke={color} strokeWidth="0.6" strokeDasharray="1 2.2" opacity="0.7" />
 
-        {/* Compass tick marks */}
-        {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => {
-          const rad = (deg * Math.PI) / 180;
-          const isMajor = deg % 90 === 0;
-          const r1 = isMajor ? 36 : 39;
-          const r2 = 44;
-          const rnd = (n: number) => Math.round(n * 10000) / 10000;
-          return (
-            <line
-              key={deg}
-              x1={rnd(50 + Math.cos(rad) * r1)}
-              y1={rnd(50 + Math.sin(rad) * r1)}
-              x2={rnd(50 + Math.cos(rad) * r2)}
-              y2={rnd(50 + Math.sin(rad) * r2)}
-              stroke={color}
-              strokeWidth={isMajor ? 1.8 : 0.8}
-              opacity={isMajor ? 0.8 : 0.35}
-            />
-          );
-        })}
-
-        {/* 8-point starburst */}
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
-          const rad = (deg * Math.PI) / 180;
-          const isPrimary = deg % 90 === 0;
-          const len = isPrimary ? 30 : 18;
-          const rnd = (n: number) => Math.round(n * 10000) / 10000;
-          return (
-            <line
-              key={`star-${deg}`}
-              x1={50}
-              y1={50}
-              x2={rnd(50 + Math.cos(rad) * len)}
-              y2={rnd(50 + Math.sin(rad) * len)}
-              stroke={`url(#${id}-ring)`}
-              strokeWidth={isPrimary ? 2 : 1}
-              opacity={isPrimary ? 0.9 : 0.5}
-              strokeLinecap="round"
-            />
-          );
-        })}
-
-        {/* Central star shape */}
-        <polygon
-          points="50,30 54,44 68,44 56,52 60,66 50,57 40,66 44,52 32,44 46,44"
-          fill={color}
-          opacity="0.9"
+        {/* Orbit */}
+        <ellipse
+          cx="50" cy="50" rx="34" ry="12"
+          stroke={color} strokeWidth="1" opacity="0.65"
+          transform={`rotate(${ORBIT_TILT} 50 50)`}
         />
 
-        {/* Inner bright core */}
-        <circle cx="50" cy="50" r="5" fill={glowColor} opacity="0.9" />
-        <circle cx="50" cy="50" r="3" fill="#fff" opacity="0.8" />
-
-        {/* N indicator at top */}
-        <text
-          x="50"
-          y="15"
-          textAnchor="middle"
-          fill={color}
-          fontSize="8"
-          fontWeight="bold"
-          fontFamily="'Helvetica Neue', sans-serif"
-          opacity="0.7"
-        >
-          N
-        </text>
-
-        {/* Small dots at cardinal points */}
-        <circle cx="50" cy="8" r="1.5" fill={color} opacity="0.6" />
-        <circle cx="92" cy="50" r="1.5" fill={color} opacity="0.4" />
-        <circle cx="50" cy="92" r="1.5" fill={color} opacity="0.4" />
-        <circle cx="8" cy="50" r="1.5" fill={color} opacity="0.4" />
+        {/* Stars */}
+        <path d={DIAG_STAR} fill={color} opacity="0.45" transform="rotate(45 50 50)" />
+        <path d={MAIN_STAR} fill={`url(#${id}-gold)`} />
+        <circle cx="50" cy="50" r="3.4" fill="#fff8e6" />
+        <circle cx={SATELLITE.x} cy={SATELLITE.y} r="2.2" fill={glowColor} />
       </svg>
 
       {showText && (
         <span className="flex flex-col leading-none">
           <span
-            className="font-playfair font-bold tracking-wide"
-            style={{ color, fontSize: size * 0.45, lineHeight: 1 }}
+            className="font-playfair font-semibold uppercase"
+            style={{
+              fontSize: size * 0.42,
+              lineHeight: 1,
+              letterSpacing: "0.14em",
+              backgroundImage: `linear-gradient(180deg, ${glowColor}, ${color} 60%, #b8893a)`,
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              color: "transparent",
+            }}
           >
-            Star4you
+            StarNomina
           </span>
-          <span
-            className="tracking-[0.25em] uppercase"
-            style={{ color, opacity: 0.5, fontSize: size * 0.18, lineHeight: 1.6 }}
-          >
-            Star Registry
-          </span>
+          {tagline && (
+            <span
+              className="uppercase"
+              style={{ color, opacity: 0.6, fontSize: Math.max(8, size * 0.2), letterSpacing: "0.3em", lineHeight: 1.7 }}
+            >
+              {tagline}
+            </span>
+          )}
         </span>
       )}
     </span>
@@ -147,8 +109,8 @@ export default function Logo({
 }
 
 /**
- * Draw the Star4you logo directly on a Canvas2D context.
- * Used by CertificatePreview.
+ * Draw the StarNomina seal on a Canvas2D context (same geometry as the SVG).
+ * `radius` is the outer ring radius.
  */
 export function drawLogoOnCanvas(
   ctx: CanvasRenderingContext2D,
@@ -158,92 +120,81 @@ export function drawLogoOnCanvas(
   color: string,
   glow: string,
 ) {
+  const s = radius / 46; // SVG units → pixels
+  const P = (x: number, y: number): [number, number] => [cx + (x - 50) * s, cy + (y - 50) * s];
+
   ctx.save();
 
-  /* Glow */
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.4);
-  g.addColorStop(0, `${glow}30`);
-  g.addColorStop(1, "transparent");
-  ctx.fillStyle = g;
+  /* Halo */
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30 * s);
+  halo.addColorStop(0, `${glow}59`);
+  halo.addColorStop(1, `${color}00`);
+  ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 1.4, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 30 * s, 0, Math.PI * 2);
   ctx.fill();
 
-  /* Outer ring */
+  const gold = ctx.createLinearGradient(...P(20, 10), ...P(80, 90));
+  gold.addColorStop(0, glow);
+  gold.addColorStop(0.55, color);
+  gold.addColorStop(1, "#a87a2c");
+
+  /* Double ring */
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 1.6 * s;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = `${color}70`;
-  ctx.lineWidth = radius * 0.025;
+  ctx.arc(cx, cy, 46 * s, 0, Math.PI * 2);
   ctx.stroke();
 
-  /* Inner ring */
+  ctx.globalAlpha = 0.7;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 0.6 * s;
+  ctx.setLineDash([1 * s, 2.2 * s]);
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.9, 0, Math.PI * 2);
-  ctx.strokeStyle = `${color}30`;
-  ctx.lineWidth = radius * 0.012;
+  ctx.arc(cx, cy, 41 * s, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  /* Orbit */
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 1 * s;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 34 * s, 12 * s, (ORBIT_TILT * Math.PI) / 180, 0, Math.PI * 2);
   ctx.stroke();
 
-  /* Compass tick marks */
-  for (let i = 0; i < 12; i++) {
-    const ang = (i / 12) * Math.PI * 2;
-    const major = i % 3 === 0;
-    const r1 = major ? radius * 0.82 : radius * 0.88;
-    const r2 = radius;
+  /* Concave four-point star: tip radius r, control radius c */
+  const star = (r: number, c: number, rot: number) => {
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
-    ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
-    ctx.strokeStyle = major ? `${color}cc` : `${color}50`;
-    ctx.lineWidth = major ? radius * 0.04 : radius * 0.02;
-    ctx.stroke();
-  }
+    for (let i = 0; i < 4; i++) {
+      const a = rot + (i * Math.PI) / 2 - Math.PI / 2;
+      const b = a + Math.PI / 2;
+      const m = a + Math.PI / 4;
+      const tip = [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;
+      const next = [cx + Math.cos(b) * r, cy + Math.sin(b) * r] as const;
+      if (i === 0) ctx.moveTo(...tip);
+      ctx.quadraticCurveTo(cx + Math.cos(m) * c, cy + Math.sin(m) * c, ...next);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
 
-  /* 8-point starburst rays */
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2;
-    const primary = i % 2 === 0;
-    const len = primary ? radius * 0.68 : radius * 0.42;
-    const lg = ctx.createLinearGradient(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
-    lg.addColorStop(0, `${glow}cc`);
-    lg.addColorStop(1, `${color}20`);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
-    ctx.strokeStyle = lg;
-    ctx.lineWidth = primary ? radius * 0.045 : radius * 0.025;
-    ctx.lineCap = "round";
-    ctx.stroke();
-  }
-
-  /* 5-point star */
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const ang = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    const r = i % 2 === 0 ? radius * 0.4 : radius * 0.18;
-    const px = cx + Math.cos(ang) * r;
-    const py = cy + Math.sin(ang) * r;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
+  ctx.globalAlpha = 0.45;
   ctx.fillStyle = color;
-  ctx.fill();
+  star(22 * s, 2.83 * s, Math.PI / 4);
 
-  /* Core glow */
-  const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.12);
-  cg.addColorStop(0, "#ffffff");
-  cg.addColorStop(0.5, glow);
-  cg.addColorStop(1, "transparent");
-  ctx.fillStyle = cg;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = gold;
+  star(36 * s, 4.95 * s, 0);
+
+  ctx.fillStyle = "#fff8e6";
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.12, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 3.4 * s, 0, Math.PI * 2);
   ctx.fill();
 
-  /* N label */
-  ctx.font = `bold ${radius * 0.14}px 'Helvetica Neue', sans-serif`;
-  ctx.fillStyle = `${color}aa`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("N", cx, cy - radius * 0.85);
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(...P(SATELLITE.x, SATELLITE.y), 2.2 * s, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.restore();
 }

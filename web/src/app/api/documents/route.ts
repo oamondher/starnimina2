@@ -57,13 +57,13 @@ export async function GET(req: NextRequest) {
 
     if (type === "certificate") {
       pdfBuffer = await generateCertificatePDF(registration as never);
-      filename = `Star4you-Certificate-${registration.registrationCode}`;
+      filename = `StarNomina-Certificate-${registration.registrationCode}`;
     } else if (type === "starmap") {
       pdfBuffer = await generateStarMapPDF(registration as never);
-      filename = `Star4you-StarMap-${registration.registrationCode}`;
+      filename = `StarNomina-StarMap-${registration.registrationCode}`;
     } else {
       pdfBuffer = await generateKeepsakeCardPDF(registration as never);
-      filename = `Star4you-KeepsakeCard-${registration.registrationCode}`;
+      filename = `StarNomina-KeepsakeCard-${registration.registrationCode}`;
     }
 
     if (format === "png") {

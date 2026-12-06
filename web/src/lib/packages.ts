@@ -74,7 +74,7 @@ export type PackageType = keyof typeof PACKAGES;
 /** Intro sentence of the "royal" certificate (drawn in code, not baked into the template). */
 export const ROYAL_INTRO_LINES = [
   "This certifies that the star whose coordinates appear below",
-  "is recorded in the Star4you Registry under the name above.",
+  "is recorded in the StarNomina Registry under the name above.",
 ] as const;
 
 export const OCCASIONS = [

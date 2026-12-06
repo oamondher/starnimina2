@@ -26,20 +26,10 @@ import { PACKAGES } from "@/lib/packages";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import StarField from "@/components/StarField";
-import ReviewCard from "@/components/ReviewCard";
 import PackageCard from "@/components/PackageCard";
 import PromoBanner from "@/components/PromoBanner";
 import { useI18n } from "@/lib/i18n";
 import { RecommendedSection, InlineNativeAd, FooterAdStrip } from "@/components/NativeAds";
-
-const REVIEW_KEYS = [
-  { key: "amira", name: "Amira B.", rating: 5 },
-  { key: "yassine", name: "Yassine M.", rating: 5 },
-  { key: "nour", name: "Nour S.", rating: 5 },
-  { key: "rania", name: "Rania K.", rating: 5 },
-  { key: "mohamed", name: "Mohamed A.", rating: 5 },
-  { key: "sarra", name: "Sarra T.", rating: 5 },
-];
 
 /* ─── DJI-Style Premium Hero Carousel ─── */
 interface CarouselSlide {
@@ -586,7 +576,7 @@ export default function Home() {
         <Link href="/#packages" className="relative block w-full">
           <Image
             src="/images/designer-hero.png"
-            alt="Bien plus qu'une étoile — Star4you, une expérience qui traverse le temps"
+            alt="Bien plus qu'une étoile — StarNomina, une expérience qui traverse le temps"
             width={1920}
             height={1080}
             className="w-full h-auto object-cover"
@@ -610,7 +600,7 @@ export default function Home() {
               tr("شهادة شخصية (PDF + مطبوعة)", "Personalised certificate (PDF + printed)", "Certificat personnalisé (PDF + imprimé)"),
               tr("خريطة السماء متاع تاريخك", "Sky map of your date", "Carte du ciel de votre date"),
               tr("صندوق هدية فاخر", "Premium gift box", "Coffret cadeau premium"),
-              tr("تسجيل في سجل Star4you", "Entry in the Star4you Registry", "Inscription au Registre Star4you"),
+              tr("تسجيل في سجل StarNomina", "Entry in the StarNomina Registry", "Inscription au Registre StarNomina"),
             ];
             const cards = [
               {
@@ -766,7 +756,7 @@ export default function Home() {
             <h2 className="font-playfair text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-4 leading-[1.1]">
               Votre expérience{" "}
               <span style={{ background: "linear-gradient(135deg, #c9a84c, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-                Star4you
+                StarNomina
               </span>
             </h2>
             <p className="text-gray-400 text-sm md:text-base max-w-lg mx-auto leading-relaxed">
@@ -780,7 +770,7 @@ export default function Home() {
           <div className="relative w-full" style={{ aspectRatio: "16/10" }}>
             <Image
               src="/coffret-experience.jpg"
-              alt="L'expérience Star4you — Coffret complet avec certificat, carte du ciel, application et capsule temporelle"
+              alt="L'expérience StarNomina — Coffret complet avec certificat, carte du ciel, application et capsule temporelle"
               fill
               className="object-contain object-center"
               sizes="100vw"
@@ -792,7 +782,7 @@ export default function Home() {
         <div className="md:hidden px-4 space-y-4">
           <Image
             src="/coffret-mobile-1.jpg"
-            alt="L'expérience Star4you — Coffret, capsule, certificat et carte du ciel"
+            alt="L'expérience StarNomina — Coffret, capsule, certificat et carte du ciel"
             width={916}
             height={699}
             className="w-full h-auto rounded-2xl"
@@ -800,7 +790,7 @@ export default function Home() {
           />
           <Image
             src="/coffret-mobile-2.jpg"
-            alt="Contenu du coffret Star4you — Certificat 4K, Carte du ciel, Application, Coffret premium, Capsule temporelle"
+            alt="Contenu du coffret StarNomina — Certificat 4K, Carte du ciel, Application, Coffret premium, Capsule temporelle"
             width={598}
             height={727}
             className="w-full h-auto rounded-2xl"
@@ -908,7 +898,7 @@ export default function Home() {
               href="/order?package=standard"
               className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
               style={{ left: "1%", top: "8%", width: "18.5%", height: "88%" }}
-              aria-label="Étoile Nommée — Inscription de votre étoile au Registre Star4you"
+              aria-label="Étoile Nommée — Inscription de votre étoile au Registre StarNomina"
             />
             {/* Carte du Ciel */}
             <Link
@@ -958,77 +948,6 @@ export default function Home() {
           <p className="text-center text-gray-500 text-[11px] mt-5 tracking-wide">{t("social.local")}</p>
         </div>
       </section>
-
-      {/* ═══════════ REVIEWS — Marquee catalog style ═══════════ */}
-      <section className="py-14 md:py-16 relative z-10 overflow-hidden">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-8">
-            <p className="text-[var(--gold-mid)] text-xs font-semibold tracking-widest uppercase mb-2">{t("reviews.label")}</p>
-            <h2 className={`${isAr ? 'font-[family-name:var(--font-arabic)]' : 'font-playfair'} text-2xl md:text-3xl font-bold mb-2`}>
-              {t("reviews.title")}
-            </h2>
-            <p className="text-gray-500 text-sm max-w-lg mx-auto">{t("reviews.subtitle")}</p>
-          </div>
-        </div>
-
-        {/* Infinite marquee — same style as ProductShowcase gallery */}
-        <div className="relative overflow-hidden">
-          <style>{`
-            @keyframes reviews-scroll {
-              0% { transform: translateX(0); }
-              100% { transform: translateX(-33.333%); }
-            }
-            .reviews-track {
-              display: flex;
-              animation: reviews-scroll 25s linear infinite;
-              width: fit-content;
-              will-change: transform;
-            }
-            .reviews-track:hover {
-              animation-play-state: paused;
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .reviews-track { animation: none; }
-            }
-          `}</style>
-          <div className="reviews-track">
-            {[...REVIEW_KEYS, ...REVIEW_KEYS, ...REVIEW_KEYS].map((r, i) => (
-              <div key={i} className="px-2 md:px-3 flex-shrink-0" style={{ width: "min(85vw, 340px)" }}>
-                <div className="relative bg-gradient-to-b from-white/[0.06] to-white/[0.02] rounded-2xl p-4 border border-white/[0.08] group h-full">
-                  {/* Stars */}
-                  <div className="flex gap-0.5 mb-3">
-                    {[...Array(r.rating)].map((_, s) => (
-                      <Star key={s} className="w-3.5 h-3.5 text-[#c9a84c] fill-[#c9a84c]" />
-                    ))}
-                  </div>
-                  {/* Quote */}
-                  <p className="text-white/90 text-sm leading-relaxed mb-4 line-clamp-4">&ldquo;{t(`rev.${r.key}.content`)}&rdquo;</p>
-                  {/* Author */}
-                  <div className="flex items-center gap-3 mt-auto">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#c9a84c]/30 to-purple-500/20 border border-white/10 flex items-center justify-center">
-                      <span className="text-white text-xs font-bold">{r.name.charAt(0)}</span>
-                    </div>
-                    <div>
-                      <div className="text-white font-semibold text-xs">{r.name}</div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[#c9a84c] text-[10px]">{t(`rev.${r.key}.occasion`)}</span>
-                        <span className="text-emerald-400 text-[9px]">✓ {t("rev.verified")}</span>
-                      </div>
-                    </div>
-                  </div>
-                  {/* Frame corner accents */}
-                  <div className="absolute top-1 left-1 w-3 h-3 border-t border-l border-[var(--gold-start)]/20 rounded-tl-lg" />
-                  <div className="absolute top-1 right-1 w-3 h-3 border-t border-r border-[var(--gold-start)]/20 rounded-tr-lg" />
-                  <div className="absolute bottom-1 left-1 w-3 h-3 border-b border-l border-[var(--gold-start)]/20 rounded-bl-lg" />
-                  <div className="absolute bottom-1 right-1 w-3 h-3 border-b border-r border-[var(--gold-start)]/20 rounded-br-lg" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-
 
       {/* ═══════════ NATIVE AD — Footer strip ═══════════ */}
       <FooterAdStrip slot="AD_SLOT_5" />

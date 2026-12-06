@@ -24,17 +24,17 @@ const SECTIONS: Section[] = [
     },
     content: {
       en: [
-        "At Star4you, we want you to be completely satisfied with your purchase. We understand that sometimes circumstances may require a refund request.",
+        "At StarNomina, we want you to be completely satisfied with your purchase. We understand that sometimes circumstances may require a refund request.",
         "Due to the digital and personalized nature of our star-naming products (certificates, star maps, registry entries), all sales are generally considered final.",
         "However, we offer a 14-day refund window for eligible cases as described below.",
       ],
       fr: [
-        "Chez Star4you, nous souhaitons que vous soyez entièrement satisfait de votre achat. Nous comprenons que parfois les circonstances peuvent nécessiter une demande de remboursement.",
+        "Chez StarNomina, nous souhaitons que vous soyez entièrement satisfait de votre achat. Nous comprenons que parfois les circonstances peuvent nécessiter une demande de remboursement.",
         "En raison de la nature numérique et personnalisée de nos produits de nomination d'étoiles (certificats, cartes stellaires, entrées de registre), toutes les ventes sont généralement considérées comme finales.",
         "Cependant, nous offrons une fenêtre de remboursement de 14 jours pour les cas éligibles décrits ci-dessous.",
       ],
       ar: [
-        "في Star4you، نريد أن تكون راضياً تماماً عن مشترياتك. نتفهم أن الظروف قد تستدعي أحياناً طلب استرداد.",
+        "في StarNomina، نريد أن تكون راضياً تماماً عن مشترياتك. نتفهم أن الظروف قد تستدعي أحياناً طلب استرداد.",
         "نظراً للطبيعة الرقمية والمخصصة لمنتجات تسمية النجوم لدينا (الشهادات، خرائط النجوم، إدخالات السجل)، تعتبر جميع المبيعات نهائية بشكل عام.",
         "ومع ذلك، نقدم نافذة استرداد مدتها 14 يوماً للحالات المؤهلة كما هو موضح أدناه.",
       ],
@@ -85,7 +85,7 @@ const SECTIONS: Section[] = [
       en: [
         "The following situations are generally not eligible for refunds:",
         "• Change of mind after purchase — since products are digitally generated and personalized immediately.",
-        "• Misunderstanding of the service — Star4you is a symbolic/commemorative star-naming experience, not an official IAU registration.",
+        "• Misunderstanding of the service — StarNomina is a symbolic/commemorative star-naming experience, not an official IAU registration.",
         "• Inability to observe the star due to weather, light pollution, or location — these are factors outside our control.",
         "• Requests made after the 14-day refund window has passed.",
         "• Promotional or discounted orders, unless otherwise stated in the promotion terms.",
@@ -93,7 +93,7 @@ const SECTIONS: Section[] = [
       fr: [
         "Les situations suivantes ne sont généralement pas éligibles au remboursement :",
         "• Changement d'avis après l'achat — les produits sont numériquement générés et personnalisés immédiatement.",
-        "• Malentendu sur le service — Star4you est une expérience symbolique de nomination d'étoiles, pas un enregistrement officiel de l'UAI.",
+        "• Malentendu sur le service — StarNomina est une expérience symbolique de nomination d'étoiles, pas un enregistrement officiel de l'UAI.",
         "• Impossibilité d'observer l'étoile en raison de la météo, de la pollution lumineuse ou de l'emplacement.",
         "• Demandes faites après la fenêtre de remboursement de 14 jours.",
         "• Commandes promotionnelles ou à prix réduit, sauf indication contraire dans les conditions de la promotion.",
@@ -101,7 +101,7 @@ const SECTIONS: Section[] = [
       ar: [
         "الحالات التالية غير مؤهلة عموماً للاسترداد:",
         "• تغيير الرأي بعد الشراء — حيث يتم إنشاء المنتجات رقمياً وتخصيصها فوراً.",
-        "• سوء فهم الخدمة — Star4you تجربة رمزية لتسمية النجوم وليست تسجيلاً رسمياً للاتحاد الفلكي الدولي.",
+        "• سوء فهم الخدمة — StarNomina تجربة رمزية لتسمية النجوم وليست تسجيلاً رسمياً للاتحاد الفلكي الدولي.",
         "• عدم القدرة على رصد النجمة بسبب الطقس أو التلوث الضوئي أو الموقع — هذه عوامل خارجة عن سيطرتنا.",
         "• الطلبات المقدمة بعد انتهاء فترة الاسترداد البالغة 14 يوماً.",
         "• الطلبات الترويجية أو المخفضة، ما لم يُنص على خلاف ذلك في شروط العرض.",
@@ -265,10 +265,10 @@ export default function RefundsPage() {
               </h3>
               <p className="text-gray-300 leading-relaxed">
                 {l === "ar"
-                  ? "منتجات Star4you رقمية ومخصصة ويتم إنشاؤها فوراً عند تأكيد الدفع. نظراً لهذه الطبيعة الفورية والشخصية، نشجعك على مراجعة تفاصيل طلبك بعناية قبل إتمام عملية الشراء."
+                  ? "منتجات StarNomina رقمية ومخصصة ويتم إنشاؤها فوراً عند تأكيد الدفع. نظراً لهذه الطبيعة الفورية والشخصية، نشجعك على مراجعة تفاصيل طلبك بعناية قبل إتمام عملية الشراء."
                   : l === "fr"
-                  ? "Les produits Star4you sont numériques, personnalisés et générés instantanément lors de la confirmation du paiement. En raison de cette nature instantanée et personnelle, nous vous encourageons à vérifier attentivement les détails de votre commande avant de finaliser votre achat."
-                  : "Star4you products are digital, personalized, and generated instantly upon payment confirmation. Due to this instant and personal nature, we encourage you to carefully review your order details before completing your purchase."
+                  ? "Les produits StarNomina sont numériques, personnalisés et générés instantanément lors de la confirmation du paiement. En raison de cette nature instantanée et personnelle, nous vous encourageons à vérifier attentivement les détails de votre commande avant de finaliser votre achat."
+                  : "StarNomina products are digital, personalized, and generated instantly upon payment confirmation. Due to this instant and personal nature, we encourage you to carefully review your order details before completing your purchase."
                 }
               </p>
             </div>

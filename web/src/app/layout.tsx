@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     siteName: BRAND,
     locale: "fr_TN",
     type: "website",
-    images: [{ url: DEFAULT_OG_IMAGE, width: 1536, height: 1024, alt: "Coffret cadeau étoile personnalisée StarNomina" }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "StarNomina — offrez une étoile, gardez un souvenir" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -72,7 +72,7 @@ const siteJsonLd = {
       name: BRAND,
       alternateName: LEGACY_BRAND,
       url: SITE_URL,
-      logo: `${SITE_URL}/media/logo.png`,
+      logo: `${SITE_URL}/media/starnomina-logo.png`,
       description:
         "StarNomina propose des cadeaux symboliques de baptême d'étoile en Tunisie : certificat personnalisé, carte du ciel et coffret cadeau. Le nom est inscrit dans le registre privé StarNomina, sans reconnaissance par l'Union astronomique internationale.",
       email: "contact@starnomina.com",
