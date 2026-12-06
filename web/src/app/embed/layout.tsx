@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Sky Viewer — Star4you",
+  title: "Sky Viewer — StarNomina",
   robots: { index: false, follow: false },
 };
 

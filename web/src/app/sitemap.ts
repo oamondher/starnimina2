@@ -1,57 +1,25 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/seo";
+
+// Bump a route's date when its content meaningfully changes; Google ignores lastmod that changes on every build.
+const PAGES: { path: string; lastModified: string }[] = [
+  { path: "/", lastModified: "2026-12-06" },
+  { path: "/guide/offrir-une-etoile", lastModified: "2026-12-06" },
+  { path: "/order", lastModified: "2026-12-06" },
+  { path: "/capsule", lastModified: "2026-12-05" },
+  { path: "/star-map", lastModified: "2026-12-06" },
+  { path: "/sky-view", lastModified: "2026-12-06" },
+  { path: "/lookup", lastModified: "2026-12-06" },
+  { path: "/about", lastModified: "2026-12-06" },
+  { path: "/contact", lastModified: "2026-12-06" },
+  { path: "/terms", lastModified: "2026-12-06" },
+  { path: "/privacy", lastModified: "2026-12-06" },
+  { path: "/refunds", lastModified: "2026-12-06" },
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://starnomina.com";
-  const now = new Date();
-
-  return [
-    {
-      url: baseUrl,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/order`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/shop`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/sky-view`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/star-map`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/mobile`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/lookup`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/terms`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-  ];
+  return PAGES.map(({ path, lastModified }) => ({
+    url: path === "/" ? SITE_URL : `${SITE_URL}${path}`,
+    lastModified,
+  }));
 }

@@ -6,6 +6,8 @@ import { LayoutShell } from "@/components/LayoutShell";
 import AuthProvider from "@/components/AuthProvider";
 import TrackingPixels from "@/components/TrackingPixels";
 import { AdSenseScript } from "@/components/AdBanner";
+import JsonLd from "@/components/JsonLd";
+import { SITE_URL, BRAND, LEGACY_BRAND, DEFAULT_OG_IMAGE, SOCIAL_PROFILES } from "@/lib/seo";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -28,48 +30,22 @@ const cormorant = Cormorant_Garamond({
 
 export const metadata: Metadata = {
   title: {
-    default: "Star4you — Nommez une Étoile, Cadeau Inoubliable | Tunisie",
-    template: "%s | Star4you",
+    default: "Offrir une Étoile en Tunisie — Cadeau Personnalisé | StarNomina",
+    template: "%s | StarNomina",
   },
   description:
-    "Offrez le cadeau le plus unique : nommez une vraie étoile au nom de quelqu'un que vous aimez. Certificat 4K personnalisé, carte du ciel, coffret cadeau luxueux et application AR gratuite. Livraison en Tunisie, paiement à la livraison.",
-  keywords: [
-    "nommer une étoile", "cadeau étoile Tunisie", "baptême étoile", "star naming",
-    "certificat étoile", "cadeau personnalisé", "cadeau anniversaire",
-    "cadeau mariage", "cadeau naissance", "étoile personnalisée",
-    "starnomina", "star4you", "name a star", "star certificate",
-    "هدية نجمة", "تسمية نجمة", "هدية تونس",
-  ],
-  metadataBase: new URL("https://starnomina.com"),
-  alternates: {
-    canonical: "https://starnomina.com",
-    languages: {
-      "fr": "https://starnomina.com",
-      "en": "https://starnomina.com",
-      "ar": "https://starnomina.com",
-    },
-  },
+    "Offrez une étoile à la personne que vous aimez : certificat personnalisé, carte du ciel et coffret cadeau premium. Livraison 48h en Tunisie, paiement à la livraison.",
+  metadataBase: new URL(SITE_URL),
+  applicationName: BRAND,
   openGraph: {
-    title: "Star4you — Nommez une Étoile ✦ Cadeau Inoubliable",
-    description: "Offrez une vraie étoile au nom de quelqu'un que vous aimez. Certificat 4K, coffret cadeau luxueux, livraison en Tunisie.",
+    siteName: BRAND,
+    locale: "fr_TN",
     type: "website",
-    url: "https://starnomina.com",
-    siteName: "Star4you",
-    locale: "fr_FR",
-    images: [
-      {
-        url: "/media/og-logo.jpg",
-        width: 1536,
-        height: 1024,
-        alt: "Star4you - Coffret cadeau étoile personnalisé",
-      },
-    ],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1536, height: 1024, alt: "Coffret cadeau étoile personnalisée StarNomina" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Star4you — Nommez une Étoile ✦",
-    description: "Offrez le cadeau le plus unique : une vraie étoile au nom de quelqu'un que vous aimez.",
-    images: ["/media/og-logo.jpg"],
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: {
     index: true,
@@ -82,9 +58,43 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  verification: {
-    // google: "YOUR_GOOGLE_VERIFICATION_CODE", // Add after registering in Search Console
-  },
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
+};
+
+const siteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: BRAND,
+      alternateName: LEGACY_BRAND,
+      url: SITE_URL,
+      logo: `${SITE_URL}/media/logo.png`,
+      description:
+        "StarNomina propose des cadeaux symboliques de baptême d'étoile en Tunisie : certificat personnalisé, carte du ciel et coffret cadeau. Le nom est inscrit dans le registre privé StarNomina, sans reconnaissance par l'Union astronomique internationale.",
+      email: "contact@starnomina.com",
+      areaServed: { "@type": "Country", name: "Tunisie" },
+      contactPoint: {
+        "@type": "ContactPoint",
+        email: "contact@starnomina.com",
+        contactType: "customer service",
+        availableLanguage: ["French", "Arabic", "English"],
+      },
+      sameAs: SOCIAL_PROFILES,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: BRAND,
+      alternateName: LEGACY_BRAND,
+      inLanguage: "fr",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -109,90 +119,7 @@ export default function RootLayout({
         <TrackingPixels />
         {/* Google AdSense loader */}
         <AdSenseScript />
-        {/* JSON-LD Structured Data */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@graph": [
-                {
-                  "@type": "Organization",
-                  "@id": "https://starnomina.com/#organization",
-                  name: "Star4you",
-                  url: "https://starnomina.com",
-                  logo: "https://starnomina.com/media/og-logo.jpg",
-                  description: "Registre officiel de baptême d'étoiles en Tunisie. Nommez une étoile et offrez un cadeau inoubliable.",
-                  contactPoint: {
-                    "@type": "ContactPoint",
-                    email: "contact@starnomina.com",
-                    contactType: "customer service",
-                    availableLanguage: ["French", "Arabic", "English"],
-                  },
-                  sameAs: [],
-                },
-                {
-                  "@type": "WebSite",
-                  "@id": "https://starnomina.com/#website",
-                  url: "https://starnomina.com",
-                  name: "Star4you",
-                  description: "Nommez une étoile — cadeau personnalisé unique",
-                  publisher: { "@id": "https://starnomina.com/#organization" },
-                  inLanguage: ["fr", "ar", "en"],
-                },
-                {
-                  "@type": "Product",
-                  name: "Baptême d'Étoile — Coffret Cadeau",
-                  description: "Nommez une vraie étoile : certificat 4K personnalisé, carte du ciel, coffret cadeau luxueux et application AR gratuite.",
-                  brand: { "@type": "Brand", name: "Star4you" },
-                  offers: {
-                    "@type": "AggregateOffer",
-                    lowPrice: "49",
-                    highPrice: "89",
-                    priceCurrency: "TND",
-                    availability: "https://schema.org/InStock",
-                    offerCount: 3,
-                  },
-                  aggregateRating: {
-                    "@type": "AggregateRating",
-                    ratingValue: "4.9",
-                    reviewCount: "847",
-                    bestRating: "5",
-                  },
-                },
-                {
-                  "@type": "FAQPage",
-                  mainEntity: [
-                    {
-                      "@type": "Question",
-                      name: "Que signifie nommer une étoile ?",
-                      acceptedAnswer: {
-                        "@type": "Answer",
-                        text: "Quand vous nommez une étoile avec Star4you, le nom choisi est inscrit de façon permanente dans le Registre Star4you — un cadeau symbolique, non reconnu par l'Union astronomique internationale. L'étoile est un véritable objet astronomique du catalogue HYG v3.",
-                      },
-                    },
-                    {
-                      "@type": "Question",
-                      name: "Peut-on vraiment voir l'étoile dans le ciel ?",
-                      acceptedAnswer: {
-                        "@type": "Answer",
-                        text: "Oui ! Toutes nos étoiles sont visibles à l'œil nu (magnitude 6,5 ou plus brillante). Notre ciel 3D en ligne vous montre sa position exacte.",
-                      },
-                    },
-                    {
-                      "@type": "Question",
-                      name: "Quand recevrai-je mon cadeau ?",
-                      acceptedAnswer: {
-                        "@type": "Answer",
-                        text: "Le PDF numérique arrive en 20 minutes par e-mail. Le coffret cadeau physique est livré en 48h en Tunisie, avec paiement à la livraison.",
-                      },
-                    },
-                  ],
-                },
-              ],
-            }),
-          }}
-        />
+        <JsonLd data={siteJsonLd} />
         <AuthProvider>
           <I18nProvider>
             <LayoutShell>{children}</LayoutShell>

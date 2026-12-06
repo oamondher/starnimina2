@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.starnomina.com" }],
+        destination: "https://starnomina.com/:path*",
+        permanent: true,
+      },
+      {
         source: "/collections/stars",
         destination: "/#packages",
         permanent: true,

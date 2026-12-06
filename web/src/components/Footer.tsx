@@ -126,6 +126,7 @@ export default function Footer() {
     {
       title: t("footer.info"),
       links: [
+        { href: "/guide/offrir-une-etoile", label: "Guide : offrir une étoile" },
         { href: "/about", label: t("footer.about") },
         { href: "/star-map", label: t("footer.starMap") },
         { href: "/lookup", label: t("footer.lookup") },
