@@ -244,7 +244,7 @@ export async function sendOrderConfirmationEmail(reg: RegistrationWithStar) {
             <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:24px;">
               <div style="font-size:13px;color:rgba(255,255,255,0.5);line-height:1.8;">
                 Une question ? Contactez-nous sur<br>
-                <a href="https://www.instagram.com/StarNomina.tn" style="color:#f59e0b;text-decoration:none;font-weight:600;">📸 Instagram @StarNomina.tn</a>
+                <a href="https://www.instagram.com/starnomina.tn/" style="color:#f59e0b;text-decoration:none;font-weight:600;">📸 Instagram @starnomina.tn</a>
                 &nbsp;·&nbsp;
                 <a href="mailto:contact@starnomina.com" style="color:#f59e0b;text-decoration:none;font-weight:600;">✉️ contact@starnomina.com</a>
               </div>

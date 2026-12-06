@@ -1,0 +1,47 @@
+{
+  "welcome": {
+    "fr": "Bienvenue chez StarNomina ! Je suis là pour vous guider. Pour offrir une étoile à quelqu'un que vous aimez, choisissez d'abord l'occasion, juste en dessous.",
+    "en": "Welcome to StarNomina! I'm here to guide you. To gift a star to someone you love, start by choosing the occasion, just below.",
+    "ar": "مرحبا بيك في ستار نومينا! أنا هوني باش نعاونك. باش تهدي نجمة لشخص تحبّو، اختار المناسبة الأولى، هوني لتحت."
+  },
+  "occasion_picked": {
+    "fr": "Excellent choix ! Maintenant, choisissez votre package.",
+    "en": "Great choice! Now, pick your package.",
+    "ar": "اختيار هايل! توّا اختار الباقة متاعك."
+  },
+  "sky_hint": {
+    "fr": "Envie de voir les étoiles ? Explorez notre ciel en 3D, juste ici.",
+    "en": "Want to see the stars? Explore our 3D sky, right here.",
+    "ar": "تحب تشوف النجوم؟ اكتشف السماء متاعنا بالثري دي، هوني."
+  },
+  "order_step1": {
+    "fr": "Commençons. Donnez un nom à votre étoile, puis choisissez l'occasion.",
+    "en": "Let's begin. Give your star a name, then choose the occasion.",
+    "ar": "يلّا نبداو. عطي اسم لنجمتك، ومن بعد اختار المناسبة."
+  },
+  "order_step2": {
+    "fr": "Voici votre étoile ! Choisissez le style de votre certificat, et ajoutez une touche finale si vous le souhaitez.",
+    "en": "Here is your star! Choose your certificate style, and add a finishing touch if you like.",
+    "ar": "هاذي نجمتك! اختار الستيل متاع الشهادة، وإذا تحب زيد لمسة أخيرة للهدية."
+  },
+  "order_step3": {
+    "fr": "Voici votre carte du ciel. Choisissez la ville, la date et l'heure de ce moment précieux.",
+    "en": "Here is your sky map. Choose the city, the date and the time of that precious moment.",
+    "ar": "هاذي خريطة السماء متاعك. اختار المدينة، النهار والوقت متاع اللحظة الغالية هاذيكا."
+  },
+  "order_step4": {
+    "fr": "Dernière étape ! Choisissez comment recevoir votre cadeau, puis indiquez votre nom, votre e-mail et votre téléphone.",
+    "en": "Last step! Choose how to receive your gift, then enter your name, your email and your phone number.",
+    "ar": "آخر مرحلة! اختار كيفاش توصلك الهدية، ومن بعد اكتب اسمك، الإيميل والتليفون متاعك."
+  },
+  "order_done": {
+    "fr": "Félicitations ! Votre étoile est enregistrée dans le registre StarNomina. Merci pour votre confiance.",
+    "en": "Congratulations! Your star is now recorded in the StarNomina registry. Thank you for your trust.",
+    "ar": "مبروك! نجمتك تسجّلت في سجلّ ستار نومينا. يعيشك على ثقتك فينا."
+  },
+  "skyview_welcome": {
+    "fr": "Bienvenue dans le ciel en 3D. Faites glisser pour explorer, et zoomez pour découvrir les constellations.",
+    "en": "Welcome to the 3D sky. Drag to explore, and zoom in to discover the constellations.",
+    "ar": "مرحبا بيك في السماء بالثري دي. اسحب باش تستكشف، وكبّر باش تكتشف الكوكبات."
+  }
+}

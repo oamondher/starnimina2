@@ -30,9 +30,9 @@ const CONTACT_METHODS: ContactMethod[] = [
   {
     icon: MessageSquare,
     title: { en: "Social Media", fr: "Réseaux sociaux", ar: "وسائل التواصل" },
-    value: { en: "@star4you.tn", fr: "@star4you.tn", ar: "@star4you.tn" },
+    value: { en: "@starnomina.tn", fr: "@starnomina.tn", ar: "@starnomina.tn" },
     detail: { en: "DM us on Instagram or Facebook", fr: "Envoyez-nous un DM sur Instagram ou Facebook", ar: "أرسل لنا رسالة على إنستغرام أو فيسبوك" },
-    href: "https://www.instagram.com/star4you.tn",
+    href: "https://www.instagram.com/starnomina.tn/",
     color: "from-pink-400/20 to-rose-400/10 border-pink-400/20",
   },
   {

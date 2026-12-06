@@ -2,105 +2,110 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo } from "react";
+import type { ObserverPlace } from "@/components/sky/ImmersiveUI";
 
 const SkyViewer = dynamic(() => import("@/components/SkyViewer"), { ssr: false });
 
+/**
+ * Sky viewer for the mobile app WebView (and other embeds).
+ *
+ * Legacy (default): free-spinning sky over Tunis, used by older embeds.
+ * `?mode=immersive`: the real sky (/sky-view engine) for the observer passed in
+ *   `lat`, `lon`, `place`, `tz`; the star in `ra`, `dec`, `name`, `con`, `for` gets
+ *   the cinematic reveal.
+ *
+ * WebView bridge (JSON messages):
+ *   in : {type:"navigateToStar", ra, dec, fov?} · {type:"reveal", ra, dec, name?, con?, for?}
+ *   out: {type:"sky-ready"}
+ */
+function num(v: string | null, min: number, max: number): number | undefined {
+  if (v == null) return undefined;
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n >= min && n <= max ? n : undefined;
+}
+
+function postToApp(msg: object) {
+  try {
+    const w = window as unknown as { ReactNativeWebView?: { postMessage: (s: string) => void } };
+    w.ReactNativeWebView?.postMessage(JSON.stringify(msg));
+  } catch {
+    // not inside the app
+  }
+}
+
 function EmbedSkyContent() {
   const params = useSearchParams();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const immersive = params.get("mode") === "immersive";
 
-  const highlightRa = params.get("ra") ? parseFloat(params.get("ra")!) : undefined;
-  const highlightDec = params.get("dec") ? parseFloat(params.get("dec")!) : undefined;
-  const highlightName = params.get("name") ?? undefined;
+  const observer = useMemo<ObserverPlace | undefined>(() => {
+    const lat = num(params.get("lat"), -90, 90);
+    const lon = num(params.get("lon"), -180, 180);
+    if (lat == null || lon == null) return undefined;
+    const tz = params.get("tz")?.slice(0, 64) || undefined;
+    let validTz: string | undefined;
+    if (tz) {
+      try { new Intl.DateTimeFormat("fr-FR", { timeZone: tz }); validTz = tz; } catch { validTz = undefined; }
+    }
+    return { name: params.get("place")?.slice(0, 40) || "Ma position", lat, lon, tz: validTz };
+  }, [params]);
 
-  // Listen for postMessage from React Native WebView
+  // Messages from the React Native WebView (Android dispatches on document, iOS on window)
   useEffect(() => {
-    const handler = (e: MessageEvent) => {
+    const handler = (e: Event) => {
+      const raw = (e as MessageEvent).data;
+      let data: Record<string, unknown>;
       try {
-        const data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-        if (data.type === "navigateToStar" && data.ra != null && data.dec != null) {
-          // Dispatch custom event that SkyViewer can listen to
-          window.dispatchEvent(
-            new CustomEvent("sky-navigate", { detail: { ra: data.ra, dec: data.dec, fov: data.fov ?? 15 } })
-          );
-        }
+        data = typeof raw === "string" ? JSON.parse(raw) : raw;
       } catch {
-        // ignore non-JSON messages
+        return;
+      }
+      if (!data || typeof data !== "object") return;
+      const ra = Number(data.ra), dec = Number(data.dec);
+      if (!Number.isFinite(ra) || !Number.isFinite(dec)) return;
+      if (data.type === "navigateToStar") {
+        window.dispatchEvent(new CustomEvent("sky-navigate", { detail: { ra, dec, fov: Number(data.fov) || 15 } }));
+      } else if (data.type === "reveal") {
+        window.dispatchEvent(new CustomEvent("sky-reveal", {
+          detail: {
+            ra,
+            dec,
+            name: typeof data.name === "string" ? data.name.slice(0, 60) : undefined,
+            constellation: typeof data.con === "string" ? data.con.slice(0, 4) : undefined,
+            dedicatedTo: typeof data.for === "string" ? data.for.slice(0, 60) : undefined,
+            fly: true,
+          },
+        }));
       }
     };
     window.addEventListener("message", handler);
-    return () => window.removeEventListener("message", handler);
+    document.addEventListener("message", handler);
+    return () => {
+      window.removeEventListener("message", handler);
+      document.removeEventListener("message", handler);
+    };
   }, []);
 
-  // Notify RN that the viewer is ready
+  // The viewer loads its chunk + catalogue asynchronously; tell the app once it had time to settle
   useEffect(() => {
-    if (ready) {
-      try {
-        // @ts-expect-error ReactNativeWebView injected by react-native-webview
-        if (window.ReactNativeWebView) {
-          // @ts-expect-error
-          window.ReactNativeWebView.postMessage(JSON.stringify({ type: "sky-ready" }));
-        }
-      } catch {
-        // not in WebView context
-      }
-    }
-  }, [ready]);
+    const timer = setTimeout(() => postToApp({ type: "sky-ready" }), 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
-    <div
-      ref={containerRef}
-      className="fixed inset-0 w-screen h-screen bg-[#060612]"
-      style={{ touchAction: "none" }}
-    >
-      <SkyViewer
-        showControls={true}
-        defaultPanelOpen={false}
-        className="w-full h-full"
-        location={{ lat: 36.81, lon: 10.18 }}
-      />
-      {/* Overlay: handle initial star navigation */}
-      {highlightRa != null && highlightDec != null && !ready && (
-        <InitialNavigator
-          ra={highlightRa}
-          dec={highlightDec}
-          name={highlightName}
-          onDone={() => setReady(true)}
+    <div className="fixed inset-0 w-screen h-screen bg-[#060612]" style={{ touchAction: "none" }}>
+      {immersive ? (
+        <SkyViewer immersive showControls defaultPanelOpen={false} className="w-full h-full" observer={observer} />
+      ) : (
+        <SkyViewer
+          showControls={true}
+          defaultPanelOpen={false}
+          className="w-full h-full"
+          location={{ lat: 36.81, lon: 10.18 }}
         />
       )}
-      {highlightRa == null && !ready && <ReadyTrigger onReady={() => setReady(true)} />}
     </div>
   );
-}
-
-/**
- * The SkyViewer reads ?ra=&dec=&name= itself and plays the cinematic
- * "votre étoile" reveal; this only signals readiness to the WebView.
- */
-function InitialNavigator({
-  onDone,
-}: {
-  ra: number;
-  dec: number;
-  name?: string;
-  onDone: () => void;
-}) {
-  useEffect(() => {
-    const timer = setTimeout(onDone, 2000);
-    return () => clearTimeout(timer);
-  }, [onDone]);
-
-  return null;
-}
-
-function ReadyTrigger({ onReady }: { onReady: () => void }) {
-  useEffect(() => {
-    const timer = setTimeout(onReady, 2000);
-    return () => clearTimeout(timer);
-  }, [onReady]);
-  return null;
 }
 
 export default function EmbedSkyPage() {

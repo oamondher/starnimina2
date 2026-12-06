@@ -5,9 +5,9 @@ import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Star, ArrowRight, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
+import { Star, ArrowRight, Mail, Lock, User, Eye, EyeOff, CheckCircle2, KeyRound } from "lucide-react";
 
-type Step = "login" | "signup" | "success";
+type Step = "login" | "signup" | "verify" | "success";
 
 /* ── Password Strength Indicator ── */
 function PasswordStrength({ password }: { password: string }) {
@@ -74,6 +74,55 @@ function AuthContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [otp, setOtp] = useState("");
+
+  /** Ask the server to (re)send the 6-digit code to `email`. */
+  const resendCode = async () => {
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, action: "resend" }),
+      });
+      const data = await res.json();
+      if (res.ok) setSuccessMsg("Nouveau code envoyé. Vérifiez votre boîte mail (et les spams).");
+      else setErrorMsg(data.error || "Impossible de renvoyer le code");
+    } catch {
+      setErrorMsg("Erreur réseau. Vérifiez votre connexion.");
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp: otp.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Code incorrect");
+      } else {
+        setStep("success");
+        const result = await signIn("credentials", { email, password, redirect: false });
+        if (result?.ok) {
+          setTimeout(() => { window.location.href = callbackUrl; }, 1200);
+        } else {
+          setStep("login");
+          setSuccessMsg("Adresse confirmée ! Connectez-vous.");
+        }
+      }
+    } catch {
+      setErrorMsg("Erreur réseau. Vérifiez votre connexion.");
+    }
+    setLoading(false);
+  };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,22 +143,14 @@ function AuthContent() {
         body: JSON.stringify({ firstName, lastName, email, password }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok && res.status !== 202) {
         setErrorMsg(data.error || "Erreur");
       } else {
-        // Auto-login after signup
-        setStep("success");
-        const result = await signIn("credentials", {
-          email,
-          password,
-          redirect: false,
-        });
-        if (result?.ok) {
-          setTimeout(() => { window.location.href = callbackUrl; }, 1200);
-        } else {
-          setStep("login");
-          setSuccessMsg("Compte créé ! Connectez-vous.");
-        }
+        // Account created but inactive until the emailed code is confirmed
+        setOtp("");
+        setStep("verify");
+        if (data.emailSent === false) setErrorMsg(data.error);
+        else setSuccessMsg(`Un code à 6 chiffres a été envoyé à ${email.trim()}.`);
       }
     } catch {
       setErrorMsg("Erreur réseau. Vérifiez votre connexion.");
@@ -128,6 +169,10 @@ function AuthContent() {
     });
     if (result?.ok) {
       window.location.href = callbackUrl;
+    } else if (result?.error === "EMAIL_NOT_VERIFIED") {
+      setOtp("");
+      setStep("verify");
+      await resendCode();
     } else {
       setErrorMsg("Email ou mot de passe incorrect");
     }
@@ -332,6 +377,55 @@ function AuthContent() {
                       <button type="button" onClick={() => { setStep("login"); setErrorMsg(""); }}
                         className="text-[#c9a84c] hover:underline font-medium">Se connecter</button>
                     </p>
+                  </form>
+                </motion.div>
+              )}
+
+              {/* ══════════ VERIFY EMAIL ══════════ */}
+              {step === "verify" && (
+                <motion.div key="verify" variants={slideVariants} initial="enter" animate="center" exit="exit">
+                  <div className="text-center mb-7">
+                    <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-[#c9a84c]/15 flex items-center justify-center">
+                      <KeyRound className="w-6 h-6 text-[#c9a84c]" />
+                    </div>
+                    <h1 className="text-white text-2xl font-bold mb-1">Confirmez votre adresse</h1>
+                    <p className="text-gray-500 text-sm">Entrez le code reçu par e-mail pour activer votre compte.</p>
+                  </div>
+
+                  {errorMsg && (
+                    <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5 text-red-400 text-xs text-center mb-5">
+                      {errorMsg}
+                    </div>
+                  )}
+                  {successMsg && (
+                    <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-2.5 text-emerald-400 text-xs text-center mb-5">
+                      {successMsg}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleVerify} className="space-y-4">
+                    <input
+                      type="text" inputMode="numeric" autoComplete="one-time-code" required
+                      pattern="[0-9]{6}" maxLength={6} value={otp}
+                      onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      aria-label="Code à 6 chiffres"
+                      className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-4 text-white text-2xl text-center tracking-[0.6em] font-mono placeholder-gray-700 focus:border-[#c9a84c]/40 focus:outline-none focus:ring-1 focus:ring-[#c9a84c]/20 transition-all"
+                      placeholder="000000"
+                    />
+                    <button type="submit" disabled={loading || otp.length !== 6}
+                      className="w-full bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold py-3.5 rounded-xl shadow-[0_4px_30px_rgba(201,168,76,0.4)] hover:shadow-[0_4px_50px_rgba(201,168,76,0.6)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm">
+                      {loading ? (
+                        <div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+                      ) : (
+                        <>Confirmer <ArrowRight className="w-4 h-4" /></>
+                      )}
+                    </button>
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <button type="button" onClick={resendCode} className="text-[#c9a84c] hover:underline font-medium">Renvoyer le code</button>
+                      <button type="button" onClick={() => { setStep("login"); setErrorMsg(""); setSuccessMsg(""); }}
+                        className="text-gray-500 hover:text-white">Retour</button>
+                    </div>
+                    <p className="text-center text-gray-600 text-[11px]">Le code est valable 10 minutes.</p>
                   </form>
                 </motion.div>
               )}

@@ -10,6 +10,8 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo, Suspense, lazy } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { useVoiceGuide } from "@/components/voice/VoiceGuide";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -17,7 +19,7 @@ import {
   MapPin, Phone, Mail, User, ShieldCheck,
   Banknote, Wallet, CreditCard, ArrowRight,
   Eye, Zap, RefreshCw, X as XIcon,
-  Calendar as CalendarIcon,
+  Calendar as CalendarIcon, Pencil,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
@@ -61,10 +63,10 @@ function StepDot({ index, current, label }: { index: number; current: number; la
   return (
     <div className="flex items-center gap-2">
       <div className={cn(
-        "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all",
-        done && "bg-yellow-400/25 border border-yellow-400/50 text-yellow-300",
-        active && "bg-yellow-400 text-black shadow-[0_0_18px_rgba(251,191,36,0.5)] scale-110",
-        !done && !active && "bg-white/5 border border-white/10 text-gray-500",
+        "w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all",
+        done && "bg-[#e8c66a] text-[#1a1408] shadow-[0_0_14px_rgba(232,198,106,0.4)]",
+        active && "bg-[#0b0a14] border-2 border-[#e8c66a] text-[#f3d98b] shadow-[0_0_24px_rgba(232,198,106,0.6)] scale-110",
+        !done && !active && "bg-black/40 border border-white/35 text-white/85",
       )}>
         {done ? <Check className="w-4 h-4" /> : index + 1}
       </div>
@@ -99,7 +101,8 @@ export default function MagicOrderFlow() {
     starName: "",
     secondStarName: "",
     recipientName: "",
-    occasion: "",
+    // Pre-select the occasion chosen on the homepage (?occasion=birthday…)
+    occasion: (OCCASION_CHIPS.find((c) => c.value === searchParams.get("occasion"))?.value ?? "") as GiftContext["occasion"],
     dedicationDate: "",
     personalMessage: "",
     buyerName: "",
@@ -132,6 +135,13 @@ export default function MagicOrderFlow() {
 
   // Show/hide live preview drawer (mobile)
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  // Voice guide: tell the visitor what to do at each step, then congratulate
+  const { say } = useVoiceGuide();
+  useEffect(() => {
+    if (paymentConfirmed && registrationCode) { say("order_done"); return; }
+    say((["order_step1", "order_step2", "order_step3", "order_step4"] as const)[step]);
+  }, [step, paymentConfirmed, registrationCode, say]);
 
   // Whether user manually edited the personal message — stop auto-overwriting
   const messageEditedRef = useRef(false);
@@ -425,6 +435,10 @@ export default function MagicOrderFlow() {
    * ════════════════════════════════════════════════════════ */
   return (
     <div className="relative min-h-screen" dir={dir}>
+      <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none">
+        <Image src="/media/order/sky-bg.webp" alt="" fill priority className="object-cover object-[60%_35%]" sizes="100vw" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#03040c]/55 via-[#03040c]/70 to-[#03040c]/90" />
+      </div>
       <StarField />
       <Navbar />
 
@@ -450,8 +464,8 @@ export default function MagicOrderFlow() {
 
         {/* ── Package badge + classic-mode link ── */}
         <div className="text-center mb-5">
-          <div className="inline-flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/30 text-yellow-300 px-4 py-1.5 rounded-full text-sm font-semibold">
-            <Star className="w-3.5 h-3.5" /> {t(`pkg.${pkg.id}.name`)} · {formatPrice(getEffectivePrice(pkg.price, deliveryType))}
+          <div className="inline-flex items-center gap-2.5 bg-black/40 backdrop-blur-sm border border-[#c9a84c]/60 text-[#f3d98b] px-5 py-2 rounded-full text-sm md:text-base font-semibold shadow-[0_0_30px_-8px_rgba(201,168,76,0.5)]">
+            <Star className="w-4 h-4" /> {t(`pkg.${pkg.id}.name`)} · {formatPrice(getEffectivePrice(pkg.price, deliveryType))}
           </div>
           <div className="mt-2">
             <button
@@ -467,25 +481,17 @@ export default function MagicOrderFlow() {
         {/* ── Step indicator (4 dots) ── */}
         <div className="flex items-center justify-center gap-3 md:gap-5 mb-6">
           <StepDot index={0} current={step} label="Pour qui ?" />
-          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 1 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 1 ? "bg-[#e8c66a]/70" : "bg-white/25")} />
           <StepDot index={1} current={step} label="Votre étoile" />
-          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 2 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 2 ? "bg-[#e8c66a]/70" : "bg-white/25")} />
           <StepDot index={2} current={step} label="Carte du ciel" />
-          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 3 ? "bg-yellow-400/50" : "bg-white/10")} />
+          <div className={cn("h-px w-5 md:w-10 transition-colors", step >= 3 ? "bg-[#e8c66a]/70" : "bg-white/25")} />
           <StepDot index={3} current={step} label="Livraison" />
         </div>
 
         {/* ── Progress bar ── */}
         <div className="max-w-md mx-auto mb-8">
-          <div className="h-1 bg-white/5 rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-gradient-to-r from-yellow-400 to-amber-400"
-              initial={false}
-              animate={{ width: `${((step + 1) / 4) * 100}%` }}
-              transition={{ duration: 0.4 }}
-            />
-          </div>
-          <p className="text-center text-[10px] text-gray-500 mt-1.5 uppercase tracking-widest">
+          <p className="text-center text-[11px] text-white/70 uppercase tracking-[0.2em]">
             Étape {step + 1} sur 4 · Encore ~{step === 0 ? "2.5" : step === 1 ? "2" : step === 2 ? "1" : "1"} min
           </p>
         </div>
@@ -502,7 +508,7 @@ export default function MagicOrderFlow() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -24 }}
                 transition={{ duration: 0.25 }}
-                className="bg-white/5 border border-white/10 rounded-2xl p-5 md:p-7"
+                className="bg-[#07070f]/75 backdrop-blur-md border border-[#c9a84c]/25 rounded-3xl p-5 md:p-8 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.85)]"
               >
                 {step === 0 && (
                   <Step1Recipient
@@ -579,7 +585,7 @@ export default function MagicOrderFlow() {
                 type="button"
                 onClick={goNext}
                 disabled={submitting || (step === 1 && autoStarLoading)}
-                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-yellow-400 to-amber-400 text-black font-bold py-3.5 rounded-full hover:shadow-[0_0_28px_rgba(251,191,36,0.4)] transition-all disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-b from-[#ecd28c] via-[#d4ae5c] to-[#a8823a] text-[#1a1408] text-base font-bold py-4 rounded-full border border-[#f3d98b]/60 shadow-[0_10px_40px_-12px_rgba(212,174,92,0.8)] hover:shadow-[0_14px_50px_-10px_rgba(212,174,92,0.95)] transition-all disabled:opacity-50"
               >
                 {submitting ? (
                   <><Sparkles className="w-4 h-4 animate-spin" /> Envoi…</>
@@ -676,10 +682,10 @@ function Step1Recipient({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className={cn("text-2xl md:text-3xl font-bold mb-1.5", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
-          Pour qui cette étoile ? <span className="text-yellow-300">✦</span>
+        <h2 className={cn("text-3xl md:text-4xl font-semibold text-white mb-2", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
+          Pour qui cette étoile ? <span className="text-[#f3d98b]">✦</span>
         </h2>
-        <p className="text-gray-400 text-sm">
+        <p className="text-white/75 text-sm md:text-base">
           Tout commence par un nom et une intention. Le reste se remplit tout seul.
         </p>
       </div>
@@ -689,62 +695,79 @@ function Step1Recipient({
         <FieldLabel hint="Apparaîtra en grand sur le certificat">
           {packageId === "binary" ? "Nom de la 1ère étoile" : "Nom à donner à l'étoile"} *
         </FieldLabel>
-        <input
-          type="text"
-          value={ctx.starName}
-          onChange={e => update("starName", e.target.value)}
-          placeholder="ex: Yasmine, Maman, Notre Amour…"
-          maxLength={60}
-          className={cn(inputBase, "text-lg font-semibold")}
-          autoFocus
-        />
+        <div className="relative">
+          <Pencil className="absolute start-5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#e8c66a]/80 pointer-events-none" />
+          <input
+            type="text"
+            value={ctx.starName}
+            onChange={e => update("starName", e.target.value)}
+            placeholder="Ex : Yasmine, Maman, Notre Amour…"
+            maxLength={60}
+            className="w-full bg-black/30 border border-[#c9a84c]/60 rounded-full ps-12 pe-5 py-4 text-white text-lg placeholder-white/40 focus:outline-none focus:border-[#e8c66a] focus:shadow-[0_0_24px_rgba(232,198,106,0.2)] transition-all"
+            autoFocus
+          />
+        </div>
       </div>
 
       {/* Binary 2nd star */}
       {packageId === "binary" && (
         <div>
           <FieldLabel hint="Une 2ème étoile de la même constellation, nommée avec la première 💫">Nom de la 2ème étoile *</FieldLabel>
-          <input
-            type="text"
-            value={ctx.secondStarName ?? ""}
-            onChange={e => update("secondStarName", e.target.value)}
-            placeholder="ex: Mehdi, Papa…"
-            maxLength={60}
-            className={cn(inputBase, "text-lg font-semibold")}
-          />
+          <div className="relative">
+            <Pencil className="absolute start-5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#e8c66a]/80 pointer-events-none" />
+            <input
+              type="text"
+              value={ctx.secondStarName ?? ""}
+              onChange={e => update("secondStarName", e.target.value)}
+              placeholder="Ex : Mehdi, Papa…"
+              maxLength={60}
+              className="w-full bg-black/30 border border-[#c9a84c]/60 rounded-full ps-12 pe-5 py-4 text-white text-lg placeholder-white/40 focus:outline-none focus:border-[#e8c66a] focus:shadow-[0_0_24px_rgba(232,198,106,0.2)] transition-all"
+            />
+          </div>
         </div>
       )}
 
       {/* Occasion chips */}
       <div>
         <FieldLabel>Occasion *</FieldLabel>
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2">
-          {OCCASION_CHIPS.map(c => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => { update("occasion", c.value); }}
-              className={cn(
-                "relative rounded-xl border-2 px-2 py-3 text-center transition-all hover:-translate-y-0.5",
-                ctx.occasion === c.value
-                  ? "border-yellow-400 bg-yellow-400/10 shadow-[0_0_20px_rgba(251,191,36,0.18)]"
-                  : "border-white/10 bg-white/[0.03] hover:border-white/30"
-              )}
-            >
-              <div className="text-2xl mb-1">{c.emoji}</div>
-              <div className={cn(
-                "text-[11px] font-medium leading-tight",
-                ctx.occasion === c.value ? "text-yellow-200" : "text-gray-300"
-              )}>
-                {chipLabel(c, isAr ? "ar" : "fr")}
-              </div>
-              {ctx.occasion === c.value && (
-                <div className="absolute top-1.5 right-1.5 bg-yellow-400 rounded-full p-0.5">
-                  <Check className="w-2.5 h-2.5 text-black" />
-                </div>
-              )}
-            </button>
-          ))}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 md:gap-3">
+          {OCCASION_CHIPS.map(c => {
+            const selected = ctx.occasion === c.value;
+            return (
+              <button
+                key={c.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => { update("occasion", c.value); }}
+                className={cn(
+                  "group relative h-[84px] sm:h-[100px] rounded-2xl overflow-hidden transition-all hover:-translate-y-0.5",
+                  selected
+                    ? "border-2 border-[#e8c66a] shadow-[0_0_26px_rgba(232,198,106,0.4)]"
+                    : "border border-[#c9a84c]/35 hover:border-[#c9a84c]/75"
+                )}
+              >
+                <Image
+                  src={`/media/order/${c.value}.webp`}
+                  alt=""
+                  fill
+                  sizes="(max-width: 640px) 50vw, 240px"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                <span className={cn(
+                  "absolute inset-x-1 bottom-2 text-center text-[13px] sm:text-[15px] font-semibold leading-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]",
+                  selected ? "text-[#f3d98b]" : "text-white"
+                )}>
+                  {chipLabel(c, isAr ? "ar" : "fr")}
+                </span>
+                {selected && (
+                  <span className="absolute top-2 end-2 bg-[#e8c66a] rounded-full p-1 shadow">
+                    <Check className="w-3 h-3 text-[#1a1408]" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { Inter, Playfair_Display, Noto_Sans_Arabic, Cormorant_Garamond } from "n
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
 import { LayoutShell } from "@/components/LayoutShell";
+import { VoiceGuideProvider } from "@/components/voice/VoiceGuide";
 import AuthProvider from "@/components/AuthProvider";
 import TrackingPixels from "@/components/TrackingPixels";
 import { AdSenseScript } from "@/components/AdBanner";
@@ -122,7 +123,9 @@ export default function RootLayout({
         <JsonLd data={siteJsonLd} />
         <AuthProvider>
           <I18nProvider>
-            <LayoutShell>{children}</LayoutShell>
+            <LayoutShell>
+              <VoiceGuideProvider>{children}</VoiceGuideProvider>
+            </LayoutShell>
           </I18nProvider>
         </AuthProvider>
       </body>

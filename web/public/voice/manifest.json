@@ -1,0 +1,35 @@
+{
+  "fr": {
+    "welcome": "c43b266b4852",
+    "occasion_picked": "fbf2775e50a1",
+    "sky_hint": "8d0daffefe37",
+    "order_step1": "852293e7ad08",
+    "order_step2": "add20e8fbdda",
+    "order_step3": "aa0e7dfa706d",
+    "order_step4": "72ff3d1e6268",
+    "order_done": "6d55ae9df86a",
+    "skyview_welcome": "92537e5e9b00"
+  },
+  "en": {
+    "welcome": "71ba8582f5e4",
+    "occasion_picked": "236593c684ed",
+    "sky_hint": "95ce4b290a50",
+    "order_step1": "7c1c925c09f5",
+    "order_step2": "1244de76dc66",
+    "order_step3": "a203aebf7398",
+    "order_step4": "f9173e6899e0",
+    "order_done": "973c15d76e97",
+    "skyview_welcome": "a9af85bd1ca0"
+  },
+  "ar": {
+    "welcome": "7ef52cc31511",
+    "occasion_picked": "9782ed46b992",
+    "sky_hint": "53bb7bb8ab99",
+    "order_step1": "ff4825dba621",
+    "order_step2": "1a87b15814c3",
+    "order_step3": "24ae3f24daf2",
+    "order_step4": "27cdebe68e98",
+    "order_done": "b0dc88409307",
+    "skyview_welcome": "164658356029"
+  }
+}

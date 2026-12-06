@@ -6,7 +6,7 @@ export const LEGACY_BRAND = "Star4you";
 export const DEFAULT_OG_IMAGE = "/media/og-starnomina.jpg";
 
 export const SOCIAL_PROFILES = [
-  "https://www.instagram.com/star4you.tn",
+  "https://www.instagram.com/starnomina.tn/",
   "https://facebook.com/star4you",
   "https://www.tiktok.com/@star4you36",
 ];

@@ -32,6 +32,8 @@ providers.push(
       if (!user || !user.password) return null;
       const valid = await bcrypt.compare(credentials.password, user.password);
       if (!valid) return null;
+      // Sign-up emails a 6-digit code; no sign-in until it is confirmed.
+      if (!user.emailVerified) throw new Error("EMAIL_NOT_VERIFIED");
       return { id: user.id, name: user.name, email: user.email, image: user.image };
     },
   })

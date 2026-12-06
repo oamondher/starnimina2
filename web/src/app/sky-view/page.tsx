@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Volume2, VolumeX, Home } from "lucide-react";
 import { useRef, useState, useEffect, useCallback } from "react";
+import { useVoiceGuide } from "@/components/voice/VoiceGuide";
 
 // Dynamic import to avoid SSR issues with Three.js / WebGL
 const SkyViewer = dynamic(() => import("@/components/SkyViewer"), {
@@ -21,6 +22,8 @@ const SkyViewer = dynamic(() => import("@/components/SkyViewer"), {
 const AUDIO_SRC = "/media/diff_style-space-vessel-background-noise-350616.mp3";
 
 export default function SkyViewPage() {
+  const { say } = useVoiceGuide();
+  useEffect(() => { say("skyview_welcome", { once: true }); }, [say]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.45);

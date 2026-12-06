@@ -35,6 +35,8 @@ interface SkyViewerProps {
    * landscape horizon, true-scale planets & Moon, "Ce soir", body sheet. Off elsewhere.
    */
   immersive?: boolean;
+  /** Immersive only: start on this observer place (e.g. the phone location passed by the mobile app). */
+  observer?: ObserverPlace;
 }
 
 const PRESET_LOCATIONS: { name: string; lat: number; lon: number }[] = [
@@ -135,6 +137,7 @@ export default function SkyViewer({
   onStarSelect,
   customStar,
   immersive = false,
+  observer,
 }: SkyViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<SkyEngine | null>(null);
@@ -163,7 +166,7 @@ export default function SkyViewer({
   const [modalOpen, setModalOpen] = useState(false);
 
   // ── Immersive mode state ──
-  const [place, setPlace] = useState<ObserverPlace>(OBSERVER_PRESETS[0]);
+  const [place, setPlace] = useState<ObserverPlace>(observer ?? OBSERVER_PRESETS[0]);
   const [selectedBody, setSelectedBody] = useState<BodyName | null>(null);
   const [focusedBody, setFocusedBody] = useState<string | null>(null);
   const [tonightOpen, setTonightOpen] = useState(false);
@@ -301,7 +304,7 @@ export default function SkyViewer({
     import("@/lib/sky-engine/SkyEngine").then(({ SkyEngine: SkyEngineClass }) => {
       if (cancelled || !containerRef.current) return;
 
-      const loc = location ?? (immersive ? OBSERVER_PRESETS[0] : PRESET_LOCATIONS[0]);
+      const loc = location ?? (immersive ? observer ?? OBSERVER_PRESETS[0] : PRESET_LOCATIONS[0]);
       engine = new SkyEngineClass({
         container: containerRef.current,
         fov: 60,

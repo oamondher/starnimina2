@@ -90,7 +90,7 @@ export default function Footer() {
   const socialLinks = [
     {
       name: "Instagram",
-      href: "https://www.instagram.com/star4you.tn?igsh=MWthcHkxZXVmcXN2dg==",
+      href: "https://www.instagram.com/starnomina.tn/",
       icon: InstagramIcon,
       gradient: "from-pink-500/20 to-purple-500/20",
       border: "hover:border-pink-400/40",
@@ -184,45 +184,7 @@ export default function Footer() {
         }} />
       </div>
 
-      {/* ── CTA Banner ── */}
       <div className="relative z-10 max-w-6xl mx-auto px-6 pt-16 pb-10">
-        <div className="relative rounded-2xl overflow-hidden mb-16" style={{
-          background: "linear-gradient(135deg, rgba(201,168,76,0.08) 0%, rgba(107,63,160,0.06) 50%, rgba(201,168,76,0.04) 100%)",
-        }}>
-          <div className="absolute inset-0 rounded-2xl" style={{
-            border: "1px solid rgba(201,168,76,0.15)",
-          }} />
-          <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full pointer-events-none" style={{
-            background: "radial-gradient(circle, rgba(201,168,76,0.1) 0%, transparent 70%)",
-          }} />
-          <div className="relative flex flex-col md:flex-row items-center justify-between gap-6 px-8 py-8">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{
-                background: "linear-gradient(135deg, rgba(201,168,76,0.15) 0%, rgba(201,168,76,0.05) 100%)",
-                border: "1px solid rgba(201,168,76,0.2)",
-              }}>
-                <StarIcon className="w-5 h-5 text-[#c9a84c]" />
-              </div>
-              <div>
-                <h3 className="text-white font-bold text-lg tracking-wide">Nommez votre étoile</h3>
-                <p className="text-gray-400 text-sm mt-0.5">Un cadeau unique inscrit dans l&apos;univers</p>
-              </div>
-            </div>
-            <Link
-              href="/#packages"
-              className="group relative px-8 py-3 rounded-xl text-sm font-bold text-black overflow-hidden transition-all duration-500 hover:scale-[1.03]"
-              style={{ background: "linear-gradient(135deg, #c9a84c 0%, #f0d78c 50%, #c9a84c 100%)" }}
-            >
-              <span className="relative z-10 flex items-center gap-2">
-                Découvrir les offres
-                <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </span>
-            </Link>
-          </div>
-        </div>
-
         {/* ── Main grid ── */}
         <div className="grid grid-cols-2 md:grid-cols-12 gap-10 md:gap-8 mb-16">
           {/* Brand column */}

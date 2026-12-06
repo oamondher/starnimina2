@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { emailOwnershipProven } from "@/lib/email-ownership";
 
 /* ─── GET /api/account/cart — unified cart items ─── */
 export async function GET(_req: NextRequest) {
@@ -14,9 +15,15 @@ export async function GET(_req: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email } });
   if (!user) return NextResponse.json({ items: [] });
 
-  // Fetch star orders
+  // Fetch star orders. Guest orders matching the email only once ownership is proven.
+  const canClaimByEmail = await emailOwnershipProven(user);
   const registrations = await prisma.registration.findMany({
-    where: { OR: [{ userId: user.id }, { buyerEmail: session.user.email }] },
+    where: {
+      OR: [
+        { userId: user.id },
+        ...(canClaimByEmail ? [{ buyerEmail: session.user.email, userId: null }] : []),
+      ],
+    },
     include: { star: true },
     orderBy: { createdAt: "desc" },
   });

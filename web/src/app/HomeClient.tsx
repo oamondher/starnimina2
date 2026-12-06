@@ -3,10 +3,10 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef, useState, useEffect, useCallback } from "react";
-import { Star, Package, ShieldCheck, Sparkles, Check,
+import { Play, Instagram, Star, Package, ShieldCheck, Check,
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
-  Truck, Phone, Timer, Wallet, Gift, Heart, Baby, GraduationCap, Gem,
-  MousePointerClick, Telescope, Orbit,
+  Truck, Wallet, Gift, Baby,
+  MousePointerClick, Telescope, Sparkles, Orbit,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -22,6 +22,7 @@ const SkyViewer = dynamic(() => import("@/components/SkyViewer"), {
     </div>
   ),
 });
+
 import { PACKAGES } from "@/lib/packages";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -29,12 +30,48 @@ import StarField from "@/components/StarField";
 import PackageCard from "@/components/PackageCard";
 import PromoBanner from "@/components/PromoBanner";
 import { useI18n } from "@/lib/i18n";
-import { RecommendedSection, InlineNativeAd, FooterAdStrip } from "@/components/NativeAds";
+import { useVoiceGuide } from "@/components/voice/VoiceGuide";
 
 /* ─── DJI-Style Premium Hero Carousel ─── */
 interface CarouselSlide {
   tag: string; title: string; titleAccent: string; subtitle: string;
   image: string; cta1: { label: string; href: string }; cta2: { label: string; href: string };
+}
+
+/* ─── LazyVideo — only loads and plays when visible ─── */
+function LazyVideo({ src, poster }: { src: string; poster: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <video
+      ref={ref}
+      className="w-full h-auto"
+      autoPlay={isVisible}
+      muted
+      loop
+      playsInline
+      preload="none"
+      poster={poster}
+      src={isVisible ? src : undefined}
+    />
+  );
 }
 
 function CapsuleHeroCarousel({ slides }: { slides: CarouselSlide[] }) {
@@ -214,9 +251,19 @@ function MobileStickyCta({ label, priceLabel }: { label: string; priceLabel: str
 function ImmersiveSky({ isAr, lang }: { isAr: boolean; lang: string }) {
   const fr = lang === "fr";
   const tr = (ar: string, en: string, f: string) => (isAr ? ar : fr ? f : en);
+  // Voice guide: suggest the 3D sky once, when the section comes into view
+  const { say } = useVoiceGuide();
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { say("sky_hint", { once: true }); io.disconnect(); } }, { threshold: 0.45 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [say]);
 
   return (
-    <section className="relative z-10 overflow-hidden py-14 md:py-20">
+    <section ref={sectionRef} className="relative z-10 overflow-hidden py-14 md:py-20">
       {/* Ambient cosmic glow */}
       <div className="absolute inset-0 pointer-events-none"
         style={{ background: "radial-gradient(ellipse at 50% 20%, rgba(120,80,220,0.10) 0%, transparent 55%), radial-gradient(ellipse at 50% 80%, rgba(251,191,36,0.05) 0%, transparent 60%)" }} />
@@ -328,6 +375,11 @@ export default function Home() {
   const { t, lang, formatPrice, dir } = useI18n();
   const isAr = lang === "ar";
   const tr = (ar: string, en: string, f: string) => (isAr ? ar : lang === "fr" ? f : en);
+  // Occasion picked in the homepage bar, carried into the order flow
+  const [occasion, setOccasion] = useState<string | null>(null);
+  const { say } = useVoiceGuide();
+  useEffect(() => { say("welcome", { once: true }); }, [say]);
+  const occ = occasion ? `&occasion=${occasion}` : "";
 
   return (
     <div className="relative min-h-screen overflow-x-hidden vignette" dir={dir}>
@@ -493,99 +545,138 @@ export default function Home() {
         </motion.div>
       </section>
 
-{/* ═══════════ TRUST BAR ═══════════ */}
-      <section className="relative z-10 py-5 sm:py-5 border-y border-white/[0.06]">
-        <div className="max-w-6xl mx-auto px-5">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* ═══════════ OCCASIONS — compact stories-style bar ═══════════ */}
+      <section className="relative z-10 py-8 md:py-12 px-4" style={{ background: "#020108" }}>
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-5 md:mb-7">
+            <p className="text-[var(--gold-mid)] text-[10px] md:text-xs font-bold tracking-[0.35em] uppercase mb-2">
+              {tr("لأي مناسبة؟", "What's the occasion?", "Pour quelle occasion ?")}
+            </p>
+            <h2 className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-lg md:text-2xl font-bold text-white leading-tight`}>
+              {tr("هدية تبقى في السماء إلى الأبد", "A gift that stays in the sky forever", "Un cadeau gravé dans le ciel pour toujours")}
+            </h2>
+          </div>
+
+          <div className="flex md:justify-center gap-4 md:gap-8 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-2 [scrollbar-width:none]">
             {[
-              { icon: Truck, title: t("trust.codTitle"), desc: t("trust.codDesc"), color: "text-emerald-400" },
-              { icon: Timer, title: t("trust.deliveryTitle"), desc: t("trust.deliveryDesc"), color: "text-blue-400" },
-              { icon: ShieldCheck, title: t("trust.guaranteeTitle"), desc: t("trust.guaranteeDesc"), color: "text-[var(--gold-mid)]" },
-              { icon: Phone, title: t("trust.supportTitle"), desc: t("trust.supportDesc"), color: "text-purple-400" },
-            ].map((item) => (
-              <div key={item.title} className="flex gap-3 items-start p-2">
-                <item.icon className={`w-7 h-7 sm:w-7 sm:h-7 ${item.color} flex-shrink-0 mt-0.5`} />
-                <div className="min-w-0">
-                  <div className="font-semibold text-white text-[13px] sm:text-sm leading-tight">{item.title}</div>
-                  <div className="text-gray-400 text-[11px] sm:text-[11px] leading-snug mt-0.5 line-clamp-2">{item.desc}</div>
-                </div>
-              </div>
+              { value: "birthday", label: tr("عيد ميلاد", "Birthday", "Anniversaire") },
+              { value: "valentine", label: tr("عيد الحب", "Valentine's", "Saint-Valentin") },
+              { value: "wedding", label: tr("زواج", "Wedding", "Mariage") },
+              { value: "memorial", label: tr("ذكرى", "In memory", "Mémoire") },
+              { value: "newborn", label: tr("مولود جديد", "New Baby", "Naissance") },
+              { value: "graduation", label: tr("تخرّج", "Graduation", "Diplôme") },
+            ].map((o) => (
+              <a
+                key={o.value}
+                href="#packages"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setOccasion(o.value);
+                  say("occasion_picked");
+                  document.getElementById("packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                aria-pressed={occasion === o.value}
+                className="group flex-shrink-0 snap-start flex flex-col items-center gap-2 w-[76px] md:w-[96px]"
+              >
+                <span className={`relative block w-[68px] h-[68px] md:w-[84px] md:h-[84px] rounded-full p-[2px] ${occasion === o.value ? "scale-105 shadow-[0_0_28px_-2px_rgba(243,217,139,0.9)]" : ""} bg-gradient-to-br from-[#f3d98b] via-[#c9a84c] to-[#7a5a1e] group-hover:from-[#fff1c2] transition-colors shadow-[0_0_24px_-6px_rgba(201,168,76,0.6)] transition-transform`}>
+                  <span className="relative block w-full h-full rounded-full overflow-hidden ring-2 ring-[#020108]">
+                    <Image
+                      src={`/media/occasions/${o.value}.webp`}
+                      alt=""
+                      fill
+                      className="object-cover object-[50%_65%] transition-transform duration-500 group-hover:scale-110"
+                      sizes="84px"
+                    />
+                  </span>
+                </span>
+                <span className="text-white/85 group-hover:text-white text-[12px] md:text-[13px] font-medium text-center leading-tight">{o.label}</span>
+              </a>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ═══════════ OCCASION CARDS — "Pour qui offrez-vous ?" ═══════════ */}
-      <section className="relative z-10 py-10 md:py-14 px-4" style={{ background: "#020108" }}>
-        <div className="max-w-5xl mx-auto">
+      {/* ═══════════ PACKAGE VIDEOS — Premium Cinematic Showcase ═══════════ */}
+      <section className="relative z-10 py-14 md:py-20 overflow-hidden" style={{ background: "#020108" }}>
+        <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(201,168,76,0.05) 0%, transparent 60%)" }} />
+        <div className="max-w-6xl mx-auto px-4 relative z-10">
+          {/* Section header */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-8"
+            transition={{ duration: 0.7 }}
+            className="text-center mb-10 md:mb-14"
           >
-            <p className="text-[var(--gold-mid)] text-[10px] md:text-xs font-bold tracking-[0.35em] uppercase mb-3">
-              {tr("لأي مناسبة؟", "What's the occasion?", "Pour quelle occasion ?")}
-            </p>
-            <h2 className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-xl md:text-3xl font-bold text-white leading-tight`}>
-              {tr("هدية تبقى في السماء إلى الأبد", "A gift that stays in the sky forever", "Un cadeau gravé dans le ciel pour toujours")}
+            <p className="text-[#c9a84c] text-[10px] md:text-xs font-bold tracking-[0.4em] uppercase mb-3">NOS PACKAGES</p>
+            <h2 className="font-playfair text-2xl md:text-4xl lg:text-5xl font-bold text-white mb-3 leading-[1.1]">
+              Découvrez nos{" "}
+              <span style={{ background: "linear-gradient(135deg, #c9a84c, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+                expériences
+              </span>
             </h2>
+            <p className="text-gray-400 text-sm md:text-base max-w-lg mx-auto">
+              Chaque package est conçu pour créer un souvenir éternel.
+            </p>
           </motion.div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
-            {[
-              { value: "birthday", icon: Gift, label: tr("عيد ميلاد", "Birthday", "Anniversaire"), hook: tr("نجمة تضوي كل عام", "A star that shines brighter every year", "Une étoile qui brille plus fort chaque année") },
-              { value: "valentine", icon: Heart, label: tr("عيد الحب", "Valentine's", "Saint-Valentin"), hook: tr("اسمو. نجمتكم. للأبد.", "Their name. Your star. Forever.", "Son nom. Votre étoile. Pour toujours.") },
-              { value: "wedding", icon: Gem, label: tr("زواج", "Wedding", "Mariage"), hook: tr("زوز أسامي. كوكبة وحدة. الأبدية.", "Two names. One constellation. Eternity.", "Deux noms. Une constellation. L'éternité.") },
-              { value: "memorial", icon: Star, label: tr("ذكرى", "Memorial", "Mémorial"), hook: tr("نجمة تسهر، حتى كي الكلام يوقف", "A star that watches, even when words stop", "Une étoile qui veille, même quand les mots s'arrêtent") },
-              { value: "newborn", icon: Baby, label: tr("مولود جديد", "New Baby", "Naissance"), hook: tr("نهار نجمة جديدة انضمّت للكون", "The day a new star joined the universe", "Le jour où une étoile a rejoint l'univers") },
-              { value: "graduation", icon: GraduationCap, label: tr("تخرّج", "Graduation", "Diplôme"), hook: tr("نجمة النجاح — السماء هي البداية", "A star of achievement — the sky is just the beginning", "Une étoile de réussite — le ciel n'est que le début") },
-            ].map((o, i) => (
-              <motion.div
-                key={o.value}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-              >
-                <Link
-                  href={`/order?occasion=${o.value}`}
-                  className="group flex flex-col items-center text-center p-4 md:p-6 rounded-2xl border border-white/[0.06] hover:border-[var(--gold-start)]/40 bg-white/[0.02] hover:bg-white/[0.04] transition-all duration-300"
-                >
-                  <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[var(--gold-start)]/10 flex items-center justify-center mb-3 group-hover:bg-[var(--gold-start)]/20 transition-colors">
-                    <o.icon className="w-5 h-5 md:w-6 md:h-6 text-[var(--gold-mid)]" />
-                  </div>
-                  <h3 className="text-white font-semibold text-sm md:text-base mb-1">{o.label}</h3>
-                  <p className="text-gray-500 text-[10px] md:text-xs leading-snug line-clamp-2">{o.hook}</p>
-                </Link>
-              </motion.div>
-            ))}
+          {/* Videos grid — cinematic 2-col layout */}
+          <div className="grid md:grid-cols-2 gap-6 md:gap-8">
+            {/* Video 1 — Premium Package */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7 }}
+              className="relative group"
+            >
+              <div className="absolute -inset-1 bg-gradient-to-b from-[#c9a84c]/20 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <div className="relative rounded-2xl overflow-hidden border border-white/[0.08] group-hover:border-[#c9a84c]/30 transition-colors">
+                <LazyVideo src="/videos/package-premium.mp4" poster="/images/designer-hero.png" />
+                {/* Gold accent bar */}
+                <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b]" />
+              </div>
+              <div className="mt-4 text-center">
+                <h3 className="text-white font-semibold text-base md:text-lg">Package Premium</h3>
+                <p className="text-gray-500 text-xs mt-1">L&apos;expérience ultime, pour les moments qui comptent.</p>
+              </div>
+            </motion.div>
+
+            {/* Video 2 — Standard Package */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, delay: 0.15 }}
+              className="relative group"
+            >
+              <div className="absolute -inset-1 bg-gradient-to-b from-[#c9a84c]/20 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              <div className="relative rounded-2xl overflow-hidden border border-white/[0.08] group-hover:border-[#c9a84c]/30 transition-colors">
+                <LazyVideo src="/videos/package-standard.mp4" poster="/images/designer-hero.png" />
+                {/* Gold accent bar */}
+                <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b]" />
+              </div>
+              <div className="mt-4 text-center">
+                <h3 className="text-white font-semibold text-base md:text-lg">Package Classique</h3>
+                <p className="text-gray-500 text-xs mt-1">Un cadeau inoubliable, accessible et élégant.</p>
+              </div>
+            </motion.div>
           </div>
+
+          {/* CTA */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="text-center mt-10"
+          >
+            <Link href="/#packages"
+              className="group inline-flex items-center gap-2.5 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold px-8 min-h-[56px] py-4 rounded-full hover:shadow-[0_0_50px_rgba(201,168,76,0.4)] transition-all text-sm">
+              Choisir mon package <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </motion.div>
         </div>
-      </section>
-
-      {/* ═══════════ IMMERSIVE SKY — the universe is the story ═══════════ */}
-      <ImmersiveSky isAr={isAr} lang={lang} />
-
-
-
-      {/* ═══════════ HERO IMAGE — Designer Showcase ═══════════ */}
-      <section className="relative z-10 w-full overflow-hidden" style={{ background: "#020108" }}>
-        {/* Full-width clickable hero image */}
-        <Link href="/#packages" className="relative block w-full">
-          <Image
-            src="/images/designer-hero.png"
-            alt="Bien plus qu'une étoile — StarNomina, une expérience qui traverse le temps"
-            width={1920}
-            height={1080}
-            className="w-full h-auto object-cover"
-            sizes="100vw"
-            loading="lazy"
-          />
-          {/* Clickable button overlay — positioned over the "Créer mon expérience" button in the image */}
-          <span className="absolute bottom-[8%] left-[4%] md:bottom-[10%] md:left-[5%] bg-transparent w-[240px] h-[52px] md:w-[280px] md:h-[58px] rounded-lg cursor-pointer" aria-label="Créer mon expérience" />
-        </Link>
       </section>
 
       {/* ═══════════ PACKAGES — Image Showcase ═══════════ */}
@@ -621,7 +712,7 @@ export default function Home() {
               <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
                   {cards.map((c) => (
-                    <Link key={c.id} href={`/order?package=${c.id}`}
+                    <Link key={c.id} href={`/order?package=${c.id}${occ}`}
                       className={`group relative flex md:flex-col rounded-2xl border overflow-hidden transition-all duration-300 hover:-translate-y-0.5 ${c.badge ? "border-[#c9a84c]/45 shadow-[0_0_40px_rgba(201,168,76,0.10)]" : "border-white/[0.08] hover:border-[#c9a84c]/35"}`}
                       style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.01) 100%)" }}>
                       {c.badge && (
@@ -683,7 +774,7 @@ export default function Home() {
                   </Link>
 
                   {/* Combo — Star + Capsule */}
-                  <Link href="/order?package=constellation&capsule=true"
+                  <Link href={`/order?package=constellation&capsule=true${occ}`}
                     className="group relative md:col-span-2 rounded-2xl border border-[#c9a84c]/45 p-4 md:p-5 transition-all hover:border-[#c9a84c]/70 overflow-hidden"
                     style={{ background: "linear-gradient(135deg, rgba(201,168,76,0.09) 0%, rgba(10,5,20,0.92) 100%)" }}>
                     <div className="flex items-center justify-between gap-4">
@@ -717,6 +808,81 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ═══════════ INSTAGRAM — real catalogue, invite to follow ═══════════ */}
+      <section className="relative z-10 py-10 md:py-14 px-4" style={{ background: "#020108" }}>
+        <div className="max-w-6xl mx-auto rounded-3xl border border-white/[0.08] bg-gradient-to-b from-white/[0.04] to-white/[0.01] p-5 md:p-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 md:mb-6">
+            <div>
+              <p className="flex items-center gap-2 text-[var(--gold-mid)] text-[10px] md:text-xs font-bold tracking-[0.35em] uppercase mb-2">
+                <Instagram className="w-4 h-4" /> Instagram
+              </p>
+              <h2 className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-xl md:text-3xl font-bold text-white leading-tight`}>
+                {tr("شوف كيفاش يوصل الصندوق، في الفيديو", "See how the gift box arrives, on video", "Voyez comment ça se passe, en vidéo")}
+              </h2>
+              <p className="text-gray-400 text-sm mt-2 max-w-xl">
+                {tr(
+                  "فتح الصناديق، الريلز وكواليس التحضير: شوف كيفاش يبان صندوق StarNomina في الحقيقة قبل ما تطلب.",
+                  "Unboxings, reels and behind the scenes: see what a StarNomina gift box really looks like before you order.",
+                  "Unboxings, reels et coulisses : découvrez à quoi ressemble vraiment un coffret StarNomina avant de commander."
+                )}
+              </p>
+            </div>
+            <a
+              href="https://www.instagram.com/starnomina.tn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 self-start md:self-auto flex-shrink-0 min-h-[48px] px-6 rounded-full bg-[linear-gradient(45deg,#feda75_0%,#fa7e1e_25%,#d62976_50%,#962fbf_75%,#4f5bd5_100%)] text-white font-bold text-sm shadow-[0_6px_24px_rgba(214,41,118,0.35)] hover:shadow-[0_8px_36px_rgba(214,41,118,0.55)] hover:brightness-110 transition-all"
+            >
+              <Instagram className="w-5 h-5" strokeWidth={2.25} />
+              {tr("تابعنا", "Follow", "S'abonner")} @starnomina.tn
+            </a>
+          </div>
+          <div className="flex md:grid md:grid-cols-5 gap-3 overflow-x-auto snap-x snap-mandatory -mx-1 px-1 pb-1 [scrollbar-width:none]">
+            {[
+              { src: "/media/instagram/unboxing-client.jpg", href: "https://www.instagram.com/starnomina.tn/p/DcBaEDMiBVG/", alt: tr("فتح صندوق StarNomina", "Opening a StarNomina gift box", "Ouverture d'un coffret StarNomina") },
+              { src: "/media/instagram/reel-coffret.jpg", href: "https://www.instagram.com/starnomina.tn/reel/DcLn5o8IHe_/", alt: tr("ريل: الصندوق والشهادة", "Reel: gift box and certificate", "Reel : coffret et certificat"), reel: true },
+              { src: "/media/instagram/ce-que-vous-recevez.jpg", href: "https://www.instagram.com/starnomina.tn/p/Db4YU5WiMlQ/", alt: tr("شنوّة يوصلك", "What you receive", "Ce que vous recevez") },
+              { src: "/media/instagram/explorez-le-ciel.jpg", href: "https://www.instagram.com/starnomina.tn/p/Dbo0JEOiKdX/", alt: tr("إستكشف السماء", "Explore the sky", "Explorez le ciel") },
+              { src: "/media/instagram/votre-etoile-vous-attend.jpg", href: "https://www.instagram.com/starnomina.tn/p/DcFDreYiOCi/", alt: tr("نجمتك تستنّى فيك", "Your star is waiting", "Votre étoile vous attend") },
+            ].map((p) => (
+              <a
+                key={p.src}
+                href={p.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative flex-shrink-0 w-[42%] sm:w-[30%] md:w-auto snap-start aspect-square rounded-2xl overflow-hidden border border-white/[0.08]"
+              >
+                <Image src={p.src} alt={p.alt} fill className="object-cover transition-transform duration-700 group-hover:scale-105" sizes="(max-width: 768px) 42vw, 220px" />
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
+                {p.reel && <Play className="absolute top-2.5 right-2.5 w-5 h-5 text-white fill-white drop-shadow" />}
+                <Instagram className="absolute bottom-2.5 right-2.5 w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ IMMERSIVE SKY — the universe is the story ═══════════ */}
+      <ImmersiveSky isAr={isAr} lang={lang} />
+
+      {/* ═══════════ HERO IMAGE — Designer Showcase ═══════════ */}
+      <section className="relative z-10 w-full overflow-hidden" style={{ background: "#020108" }}>
+        {/* Full-width clickable hero image */}
+        <Link href="/#packages" className="relative block w-full">
+          <Image
+            src="/images/designer-hero.png"
+            alt="Bien plus qu'une étoile — StarNomina, une expérience qui traverse le temps"
+            width={1920}
+            height={1080}
+            className="w-full h-auto object-cover"
+            sizes="100vw"
+            loading="lazy"
+          />
+          {/* Clickable button overlay — positioned over the "Créer mon expérience" button in the image */}
+          <span className="absolute bottom-[8%] left-[4%] md:bottom-[10%] md:left-[5%] bg-transparent w-[240px] h-[52px] md:w-[280px] md:h-[58px] rounded-lg cursor-pointer" aria-label="Créer mon expérience" />
+        </Link>
+      </section>
+
       {/* ═══════════ STAR CAPSULE — DJI-STYLE PREMIUM HERO CAROUSEL ═══════════ */}
       {(() => {
         const slides = [
@@ -741,86 +907,6 @@ export default function Home() {
         ];
         return <CapsuleHeroCarousel slides={slides} />;
       })()}
-
-      {/* ═══════════ VOTRE EXPÉRIENCE — Premium Coffret Showcase ═══════════ */}
-      <section className="relative z-10 w-full overflow-hidden" style={{ background: "#020108" }}>
-        {/* Top intro text */}
-        <div className="relative z-10 text-center pt-20 pb-8 px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <p className="text-[#c9a84c] text-[10px] font-bold tracking-[0.4em] uppercase mb-4">CE QU&apos;IL Y A DANS LE COFFRET</p>
-            <h2 className="font-playfair text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-4 leading-[1.1]">
-              Votre expérience{" "}
-              <span style={{ background: "linear-gradient(135deg, #c9a84c, #f59e0b)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-                StarNomina
-              </span>
-            </h2>
-            <p className="text-gray-400 text-sm md:text-base max-w-lg mx-auto leading-relaxed">
-              Chaque élément est conçu pour immortaliser votre étoile et vos souvenirs pour les générations à venir.
-            </p>
-          </motion.div>
-        </div>
-
-        {/* Full-bleed image — desktop */}
-        <div className="relative w-full mx-auto max-w-[1400px] px-4 hidden md:block">
-          <div className="relative w-full" style={{ aspectRatio: "16/10" }}>
-            <Image
-              src="/coffret-experience.jpg"
-              alt="L'expérience StarNomina — Coffret complet avec certificat, carte du ciel, application et capsule temporelle"
-              fill
-              className="object-contain object-center"
-              sizes="100vw"
-            />
-          </div>
-        </div>
-
-        {/* Mobile: two stacked slices — fully visible, no horizontal scroll */}
-        <div className="md:hidden px-4 space-y-4">
-          <Image
-            src="/coffret-mobile-1.jpg"
-            alt="L'expérience StarNomina — Coffret, capsule, certificat et carte du ciel"
-            width={916}
-            height={699}
-            className="w-full h-auto rounded-2xl"
-            sizes="100vw"
-          />
-          <Image
-            src="/coffret-mobile-2.jpg"
-            alt="Contenu du coffret StarNomina — Certificat 4K, Carte du ciel, Application, Coffret premium, Capsule temporelle"
-            width={598}
-            height={727}
-            className="w-full h-auto rounded-2xl"
-            sizes="100vw"
-          />
-        </div>
-
-        {/* Bottom CTA */}
-        <div className="relative z-10 pb-16 pt-8 px-5">
-          <div className="max-w-5xl mx-auto">
-            {/* CTAs — full-width on mobile for 56px touch targets */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="flex flex-col sm:flex-row items-center justify-center gap-3"
-            >
-              <Link href="/#packages"
-                className="group flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b] text-black font-bold w-full sm:w-auto px-8 min-h-[56px] py-4 rounded-full hover:shadow-[0_0_50px_rgba(201,168,76,0.4)] transition-all text-sm">
-                Nommer une Étoile <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link href="/capsule"
-                className="flex items-center justify-center gap-2 border border-white/15 text-white font-semibold w-full sm:w-auto px-8 min-h-[56px] py-4 rounded-full hover:border-[#c9a84c]/40 hover:bg-white/[0.03] transition-all text-sm">
-                Découvrir le coffret
-              </Link>
-            </motion.div>
-          </div>
-        </div>
-      </section>
 
       {/* ═══════════ SKY VIEW — Honest "explore the sky" block ═══════════ */}
       <section className="py-10 md:py-14 px-4 relative z-10 overflow-hidden" style={{ background: "#020108" }}>
@@ -868,89 +954,6 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
-
-      {/* ═══════════ SOCIAL PROOF — Honest TN block ═══════════ */}
-      <section className="py-10 px-4 relative z-10">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-6">
-            <p className="inline-flex items-center gap-2 text-[var(--gold-mid)]/85 text-[11px] font-semibold tracking-[0.25em] uppercase mb-2">
-              <span className="text-base leading-none">🇹🇳</span>
-              {t("social.label")}
-            </p>
-            <h3 className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-xl md:text-2xl font-semibold text-white/95`}>
-              {t("social.title")}
-            </h3>
-          </div>
-
-          {/* Experience showcase image — clickable zones (desktop) */}
-          <div className="relative w-full hidden md:block" style={{ aspectRatio: "1400 / 280" }}>
-            <Image
-              src="/images/experience-showcase.png"
-              alt="Votre Expérience Complète — Étoile nommée, Carte du ciel, Capsule temporelle, Coffret premium, Application mobile"
-              fill
-              className="object-cover rounded-2xl"
-              sizes="(max-width: 768px) 100vw, 1100px"
-            />
-
-            {/* Clickable overlay zones — mapped to each card */}
-            {/* Étoile Nommée */}
-            <Link
-              href="/order?package=standard"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
-              style={{ left: "1%", top: "8%", width: "18.5%", height: "88%" }}
-              aria-label="Étoile Nommée — Inscription de votre étoile au Registre StarNomina"
-            />
-            {/* Carte du Ciel */}
-            <Link
-              href="/order?package=constellation"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
-              style={{ left: "20.5%", top: "8%", width: "18.5%", height: "88%" }}
-              aria-label="Carte du Ciel — La reproduction du ciel à votre date"
-            />
-            {/* Capsule Temporelle */}
-            <Link
-              href="/capsule/create"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
-              style={{ left: "40%", top: "8%", width: "20%", height: "88%" }}
-              aria-label="Capsule Temporelle — Conservez vos souvenirs pour le futur"
-            />
-            {/* Coffret Premium */}
-            <Link
-              href="/order?package=binary"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
-              style={{ left: "61%", top: "8%", width: "18.5%", height: "88%" }}
-              aria-label="Coffret Premium — Un coffret élégant, prêt à offrir"
-            />
-            {/* Application Mobile */}
-            <Link
-              href="/mobile"
-              className="absolute rounded-xl transition-all duration-300 hover:bg-white/[0.06] hover:shadow-[0_0_30px_rgba(201,168,76,0.25)] focus:outline-none focus:ring-2 focus:ring-yellow-400/40"
-              style={{ left: "80.5%", top: "8%", width: "18.5%", height: "88%" }}
-              aria-label="Application Mobile — Retrouvez votre étoile et votre capsule partout"
-            />
-          </div>
-
-          {/* Mobile: Same visual, horizontally scrollable for immersive experience */}
-          <div className="md:hidden overflow-x-auto overflow-y-hidden -mx-4 px-0 scrollbar-hide">
-            <div className="relative min-w-[800px] w-[800px] h-auto">
-              <Image
-                src="/images/experience-showcase.png"
-                alt="Votre Expérience Complète — Étoile nommée, Carte du ciel, Capsule temporelle, Coffret premium, Application mobile"
-                width={1400}
-                height={280}
-                className="w-full h-auto"
-                sizes="800px"
-              />
-            </div>
-          </div>
-          <p className="text-center text-gray-600 text-[10px] mt-2 md:hidden">← Glissez pour explorer →</p>
-
-          <p className="text-center text-gray-500 text-[11px] mt-5 tracking-wide">{t("social.local")}</p>
-        </div>
-      </section>
-
-      {/* ═══════════ NATIVE AD — Footer strip ═══════════ */}
-      <FooterAdStrip slot="AD_SLOT_5" />
 
       <Footer />
       <MobileStickyCta label={tr("اهدي نجمة", "Gift a star", "Offrir une étoile")} priceLabel={`${tr("ابتداءً من", "from", "dès")} ${formatPrice(PACKAGES.standard.price)}`} />
