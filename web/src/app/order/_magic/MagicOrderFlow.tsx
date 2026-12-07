@@ -15,16 +15,16 @@ import { useVoiceGuide } from "@/components/voice/VoiceGuide";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Sparkles, Gift, Check, ChevronRight, ChevronLeft, Star,
+  Sparkles, Gift, Check, ChevronRight, Star,
   MapPin, Phone, Mail, User, ShieldCheck,
   Banknote, Wallet, CreditCard, ArrowRight,
   Eye, Zap, RefreshCw, X as XIcon,
-  Calendar as CalendarIcon, Pencil, CalendarDays, PenLine, Users, Lock, Clock, Headphones,
+  Calendar as CalendarIcon, Pencil, CalendarDays, PenLine, Users, Lock, Clock, Headphones, Palette,
 } from "lucide-react";
 import { validateEmail, suggestEmail } from "@/lib/email-validation";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
-import { PACKAGES, type PackageType } from "@/lib/packages";
+import { PACKAGES, CERTIFICATE_BACKGROUNDS, type PackageType } from "@/lib/packages";
 import { type DeliveryType, getEffectivePrice } from "@/lib/shop-products";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -114,8 +114,8 @@ function StepDot({ index, current, label }: { index: number; current: number; la
         {done ? <Check className="w-4 h-4" /> : index + 1}
       </div>
       <span className={cn(
-        "hidden sm:inline text-xs font-semibold transition-colors",
-        active ? "text-yellow-300" : done ? "text-yellow-200/70" : "text-gray-500",
+        "hidden sm:inline font-playfair text-[15px] transition-colors",
+        active ? "text-[#f3d98b]" : done ? "text-[#f3d98b]/80" : "text-white/70",
       )}>{label}</span>
     </div>
   );
@@ -622,8 +622,8 @@ export default function MagicOrderFlow() {
             <div className="mt-5 flex flex-col sm:flex-row gap-3">
               {step > 0 && (
                 <button type="button" onClick={goBack}
-                  className="flex items-center justify-center gap-2 px-6 py-3 border border-white/15 rounded-full text-gray-300 hover:bg-white/10 transition-colors">
-                  <ChevronLeft className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} /> Retour
+                  className="flex items-center justify-center gap-3 px-8 py-4 md:py-[18px] border border-[#c9a84c]/60 bg-black/40 backdrop-blur-sm rounded-full font-playfair text-[18px] md:text-[20px] text-white hover:bg-[#c9a84c]/10 hover:border-[#e8c66a] transition-colors">
+                  <ArrowRight className={`w-5 h-5 ${isRtl ? '' : 'rotate-180'}`} /> Retour
                 </button>
               )}
               <button
@@ -660,18 +660,18 @@ export default function MagicOrderFlow() {
 
           {/* RIGHT: Sticky live preview (desktop) */}
           <aside className="hidden lg:block sticky top-24">
-            <div className="bg-gradient-to-br from-[#0c0c24] via-[#111133] to-[#0c0c24] border border-white/10 rounded-2xl p-4 shadow-[0_10px_50px_rgba(0,0,0,0.5)]">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-yellow-400/70 text-xs">✦</span>
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-gray-400 font-semibold">{step === 2 ? "Votre carte du ciel" : "Aperçu en temps réel"}</p>
+            <div className="relative rounded-[28px] border border-[#c9a84c]/45 bg-gradient-to-b from-[#11121c]/90 via-[#0b0c15]/90 to-[#08090f]/95 backdrop-blur-md p-4 shadow-[0_0_40px_-12px_rgba(232,198,106,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
+              <div className="flex items-center justify-between mb-3.5 px-1">
+                <div className="flex items-center gap-2">
+                  <Eye className="w-4 h-4 text-[#e8c66a]" />
+                  <p className="text-[12px] uppercase tracking-[0.12em] text-white font-semibold">{step === 2 ? "Votre carte du ciel" : "Aperçu en temps réel"}</p>
                 </div>
-                <span className="text-[9px] text-gray-600">{theme.label}</span>
+                <span className="text-[12px] text-white/55">{theme.label}</span>
               </div>
-              <div className="rounded-xl overflow-hidden ring-1 ring-white/10 bg-black/40">
+              <div className="rounded-2xl overflow-hidden ring-1 ring-[#c9a84c]/25 bg-black/40">
                 {step === 2 ? mapPreview : livePreview}
               </div>
-              <p className="text-center text-[10px] text-gray-500 mt-3 italic">
+              <p className="text-center text-[11px] text-white/45 mt-3 italic">
                 Il se met à jour pendant que vous écrivez ✨
               </p>
             </div>
@@ -948,6 +948,87 @@ function Step1Recipient({
 /* ═════════════════════════════════════════════════════════
  * STEP 2 — Votre étoile & design
  * ═════════════════════════════════════════════════════════ */
+/** Thumbnail of each visual theme: the real certificate background it uses. */
+function themeThumb(key: ThemeKey): string {
+  const bg = THEMES[key].certBg;
+  return CERTIFICATE_BACKGROUNDS.find(b => b.value === bg)?.thumb ?? "/media/certificate-bg.png";
+}
+
+/** Crop of each thumbnail on the most telling part of the artwork (seal, nebula, Milky Way, moon). */
+const THEME_THUMB_CROP: Partial<Record<ThemeKey, React.CSSProperties>> = {
+  royal: { objectPosition: "12% 92%", transform: "scale(1.9)", transformOrigin: "12% 92%" },
+  midnight: { objectPosition: "50% 100%", transform: "scale(1.3)", transformOrigin: "50% 100%" },
+  navy: { objectPosition: "50% 45%", transform: "scale(1.25)" },
+  warm: { objectPosition: "50% 55%", transform: "scale(1.2)" },
+};
+
+function SectionHeading({ icon, children, hint }: { icon: React.ReactNode; children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-3.5">
+      <h3 className="flex items-center gap-3 text-[13px] sm:text-[14px] font-semibold uppercase tracking-[0.12em] text-white">
+        <span className="text-[#e8c66a]">{icon}</span>{children}
+      </h3>
+      {hint && <span className="text-[11.5px] italic text-white/50">{hint}</span>}
+    </div>
+  );
+}
+
+/** Round toggle at the end of an option row (gold check when on). */
+function RowCheck({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all",
+        on
+          ? "bg-gradient-to-b from-[#f3d98b] to-[#c9a84c] shadow-[0_0_14px_rgba(232,198,106,0.55)]"
+          : "border-2 border-white/45",
+      )}
+    >
+      {on && <Check className="w-4 h-4 text-[#1a1408]" strokeWidth={3} />}
+    </span>
+  );
+}
+
+/** Selectable option row (add-ons and upsells). */
+function OptionRow({
+  emoji, title, desc, price, on, disabled, badge, onClick,
+}: {
+  emoji: string; title: string; desc: string; price: React.ReactNode;
+  on: boolean; disabled?: boolean; badge?: React.ReactNode; onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "relative w-full text-start rounded-2xl border px-4 sm:px-5 py-3.5 flex items-center gap-3.5 sm:gap-4 transition-all",
+        on
+          ? "border-[#e8c66a]/80 bg-gradient-to-r from-[#1a1508]/80 via-[#0d0c10]/85 to-[#0b0b12]/85 shadow-[0_0_22px_-6px_rgba(232,198,106,0.55),inset_0_1px_0_rgba(255,255,255,0.05)]"
+          : "border-white/[0.12] bg-[#0b0c15]/70 hover:border-[#c9a84c]/45",
+        disabled && "opacity-45 cursor-not-allowed hover:border-white/[0.12]",
+      )}
+    >
+      <span className="text-[22px] sm:text-[26px] leading-none shrink-0 w-7 sm:w-8 text-center" aria-hidden>{emoji}</span>
+      <span className="flex-1 min-w-0">
+        <span className="flex items-center gap-2 flex-wrap">
+          <span className="font-playfair text-[16px] sm:text-[17px] text-white">{title}</span>
+          {badge}
+        </span>
+        <span className="block text-[12.5px] sm:text-[13px] text-white/65 mt-0.5 leading-snug">{desc}</span>
+        <span className="sm:hidden mt-1.5 flex">{price}</span>
+      </span>
+      <span className="shrink-0 flex items-center gap-3 sm:gap-4">
+        <span className="hidden sm:flex">{price}</span>
+        <RowCheck on={on} />
+      </span>
+    </button>
+  );
+}
+
 function Step2StarDesign({
   ctx, update, autoStar, autoStarSecond, autoStarLoading, onRetryStar, zodiac, isAr, formatPrice,
   packageId, onUpgradePackage, deliveryType,
@@ -968,97 +1049,130 @@ function Step2StarDesign({
   const toggleAddon = (key: AddonKey) => {
     update("addons", { ...ctx.addons, [key]: !ctx.addons[key] });
   };
+
+  const starRef = (s: AutoStar) => s.properName ?? `HIP ${s.hipId ?? s.id.slice(0, 8)}`;
+  const starFacts = (s: AutoStar) => (
+    <p className="text-[13.5px] sm:text-[15px] text-white/85 mt-1.5">
+      Constellation : <strong className="font-semibold text-white">{s.constellation ? constellationFullName(s.constellation) : "—"}</strong>
+      <span className="text-[#e8c66a]/70 mx-1.5">•</span>
+      Magnitude : <strong className="font-semibold text-white">{s.mag.toFixed(2)}</strong>
+      {s.dist && s.dist < 100000 ? (
+        <><span className="text-[#e8c66a]/70 mx-1.5">•</span>{Math.round(s.dist * 3.2616).toLocaleString("fr-FR")} années-lumière</>
+      ) : null}
+    </p>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h2 className={cn("text-2xl md:text-3xl font-bold mb-1.5", isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair")}>
-          Votre étoile & son design ✨
+        <h2 className={cn(
+          "flex items-center gap-3 text-[28px] md:text-[38px] leading-tight text-white mb-2",
+          isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair",
+        )}>
+          <Sparkles className="hidden sm:block w-7 h-7 text-[#e8c66a] shrink-0" />
+          Votre étoile &amp; son design
+          <span className="text-[#f3d98b]" aria-hidden>✨</span>
         </h2>
-        <p className="text-gray-400 text-sm">
+        <p className="text-white/80 text-[14px] md:text-[15px]">
           {packageId === "binary"
             ? <>Nous avons choisi pour vous les deux plus brillantes étoiles encore disponibles. Choisissez maintenant leur ambiance.</>
             : <>Nous avons choisi pour vous la plus brillante étoile encore disponible. Choisissez maintenant son ambiance.</>}
         </p>
       </div>
 
-      {/* Auto-pick star reveal */}
-      <div className="relative overflow-hidden rounded-2xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/8 via-amber-400/5 to-transparent p-5">
+      {/* ── Auto-picked star ── */}
+      <div className="relative overflow-hidden rounded-[22px] border border-[#e8c66a]/75 bg-gradient-to-br from-[#14110a]/90 via-[#0a0a12]/90 to-[#08080e]/95 shadow-[0_0_34px_-8px_rgba(232,198,106,0.55),inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <span aria-hidden className="pointer-events-none absolute inset-x-12 -bottom-px h-px bg-gradient-to-r from-transparent via-[#f3d98b] to-transparent" />
         {autoStarLoading ? (
-          <div className="flex items-center gap-3 text-gray-300">
-            <Sparkles className="w-5 h-5 animate-spin text-yellow-400" />
+          <div className="flex items-center gap-4 p-5 sm:p-6 text-white/85">
+            <Sparkles className="w-6 h-6 animate-spin text-[#e8c66a]" />
             <div>
-              <p className="text-sm font-semibold">Nous cherchons l&apos;étoile parfaite{zodiac ? ` dans ${zodiac.sign}` : ""}…</p>
-              <p className="text-xs text-gray-500">Cela prend ~2 secondes ✦</p>
+              <p className="text-[15px] font-semibold">Nous cherchons l&apos;étoile parfaite{zodiac ? ` dans ${zodiac.sign}` : ""}…</p>
+              <p className="text-xs text-white/50">Cela prend ~2 secondes ✦</p>
             </div>
           </div>
         ) : autoStar ? (
-          <div>
-            <div className="flex items-start gap-3">
-              <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", damping: 12 }}
-                className="text-3xl text-yellow-400">★</motion.div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[10px] uppercase tracking-widest text-yellow-400/60 mb-0.5">Étoile sélectionnée pour vous</p>
-                <h3 className="text-lg font-bold text-yellow-200">
-                  {ctx.starName?.trim() ? <>« {ctx.starName.trim()} »</> : (autoStar.properName ?? `HIP ${autoStar.hipId ?? autoStar.id.slice(0, 8)}`)}
-                </h3>
-                {ctx.starName?.trim() && (
-                  <p className="text-[10px] text-gray-500 tracking-wide">
-                    Référence astronomique : {autoStar.properName ?? `HIP ${autoStar.hipId ?? autoStar.id.slice(0, 8)}`}
-                  </p>
-                )}
-                <p className="text-xs text-gray-400 mt-0.5">
-                  Constellation <strong className="text-gray-200">{autoStar.constellation ? constellationFullName(autoStar.constellation) : "—"}</strong>
-                  {" · "}Magnitude <strong className="text-gray-200">{autoStar.mag.toFixed(2)}</strong>
-                  {autoStar.dist && autoStar.dist < 100000 ? <> · {Math.round(autoStar.dist * 3.2616).toLocaleString("fr-FR")} années-lumière</> : null}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onRetryStar}
-                title="Choisir une autre étoile"
-                className="text-[11px] text-gray-400 hover:text-yellow-300 transition-colors flex items-center gap-1 px-2 py-1 rounded-full border border-white/10 hover:border-yellow-400/30"
+          <div className="flex items-stretch">
+            {/* glowing star */}
+            <div aria-hidden className="relative hidden sm:block w-[150px] shrink-0">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,214,130,0.35),rgba(255,190,90,0.08)_38%,transparent_65%)]" />
+              <motion.div
+                initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", damping: 12 }}
+                className="absolute inset-0 flex items-center justify-center"
               >
-                <RefreshCw className="w-3 h-3" /> Autre
-              </button>
+                <svg viewBox="0 0 100 100" className="w-[92px] h-[92px] drop-shadow-[0_0_18px_rgba(255,210,120,0.9)]">
+                  <defs>
+                    <radialGradient id="starCore" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#fffbe8" />
+                      <stop offset="35%" stopColor="#ffe3a0" />
+                      <stop offset="100%" stopColor="#e8b04a" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  <path d="M50 2 L53 47 L98 50 L53 53 L50 98 L47 53 L2 50 L47 47 Z" fill="#ffe6a8" opacity="0.95" />
+                  <path d="M50 22 L52 48 L78 50 L52 52 L50 78 L48 52 L22 50 L48 48 Z" fill="#fff6d8" transform="rotate(45 50 50)" opacity="0.7" />
+                  <circle cx="50" cy="50" r="13" fill="url(#starCore)" />
+                </svg>
+              </motion.div>
             </div>
-            {packageId === "binary" && autoStarSecond && (
-              <div className="flex items-start gap-3 mt-4 pt-4 border-t border-yellow-400/15">
-                <div className="text-3xl text-yellow-400">★</div>
+
+            <div className="flex-1 min-w-0 p-5 sm:py-6 sm:ps-0 sm:pe-6">
+              <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] uppercase tracking-widest text-yellow-400/60 mb-0.5">2ème étoile</p>
-                  <h3 className="text-lg font-bold text-yellow-200">
-                    {ctx.secondStarName?.trim() ? <>« {ctx.secondStarName.trim()} »</> : (autoStarSecond.properName ?? `HIP ${autoStarSecond.hipId ?? autoStarSecond.id.slice(0, 8)}`)}
+                  <p className="text-[11.5px] sm:text-[12.5px] uppercase tracking-[0.12em] font-semibold text-[#e8c66a]">Étoile sélectionnée pour vous</p>
+                  <h3 className="font-playfair text-[24px] sm:text-[28px] leading-tight text-[#f3d98b] mt-1 break-words">
+                    {ctx.starName?.trim() ? <>« {ctx.starName.trim()} »</> : starRef(autoStar)}
                   </h3>
-                  {ctx.secondStarName?.trim() && (
-                    <p className="text-[10px] text-gray-500 tracking-wide">
-                      Référence astronomique : {autoStarSecond.properName ?? `HIP ${autoStarSecond.hipId ?? autoStarSecond.id.slice(0, 8)}`}
-                    </p>
-                  )}
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    Constellation <strong className="text-gray-200">{autoStarSecond.constellation ? constellationFullName(autoStarSecond.constellation) : "—"}</strong>
-                    {" · "}Magnitude <strong className="text-gray-200">{autoStarSecond.mag.toFixed(2)}</strong>
-                    {autoStarSecond.dist && autoStarSecond.dist < 100000 ? <> · {Math.round(autoStarSecond.dist * 3.2616).toLocaleString("fr-FR")} années-lumière</> : null}
-                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={onRetryStar}
+                  title="Choisir une autre étoile"
+                  aria-label="Choisir une autre étoile"
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#e8c66a]/60 p-2 sm:px-3.5 sm:py-1.5 text-[12.5px] text-[#f3d98b] hover:bg-[#e8c66a]/10 transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Autre étoile</span>
+                </button>
               </div>
-            )}
-            <p className="text-[11px] text-gray-500 mt-3 italic">
-              ✓ Visible à l&apos;œil nu · ✓ Disponible · ✓ Enregistrée à votre nom au registre StarNomina
-            </p>
+              {starFacts(autoStar)}
+              {ctx.starName?.trim() && (
+                <p className="text-[11.5px] text-white/45 mt-1 tracking-wide">Référence astronomique : {starRef(autoStar)}</p>
+              )}
+
+              {packageId === "binary" && autoStarSecond && (
+                <div className="mt-4 pt-4 border-t border-[#e8c66a]/15">
+                  <p className="text-[11.5px] uppercase tracking-[0.12em] font-semibold text-[#e8c66a]">2ème étoile</p>
+                  <h3 className="font-playfair text-[22px] leading-tight text-[#f3d98b] mt-1 break-words">
+                    {ctx.secondStarName?.trim() ? <>« {ctx.secondStarName.trim()} »</> : starRef(autoStarSecond)}
+                  </h3>
+                  {starFacts(autoStarSecond)}
+                  {ctx.secondStarName?.trim() && (
+                    <p className="text-[11.5px] text-white/45 mt-1 tracking-wide">Référence astronomique : {starRef(autoStarSecond)}</p>
+                  )}
+                </div>
+              )}
+
+              <p className="text-[12.5px] italic text-white/60 mt-3">
+                Véritable étoile du catalogue
+                {autoStar.mag <= 6 && <><span className="text-[#e8c66a]/70 mx-1.5">•</span>Visible à l&apos;œil nu</>}
+                <span className="text-[#e8c66a]/70 mx-1.5">•</span>Enregistrée à votre nom au registre StarNomina
+              </p>
+            </div>
           </div>
         ) : (
-          <button onClick={onRetryStar} className="text-sm text-yellow-300 hover:underline">
-            Recharger l&apos;étoile
-          </button>
+          <div className="p-5">
+            <button onClick={onRetryStar} className="text-sm text-[#f3d98b] hover:underline">
+              Recharger l&apos;étoile
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Theme picker */}
+      {/* ── Theme picker ── */}
       <div>
-        <FieldLabel hint="Applique un style cohérent au certificat et à la carte du ciel">
+        <SectionHeading icon={<Palette className="w-5 h-5" />} hint="Certificat et carte du ciel assortis">
           Choisissez l&apos;ambiance visuelle
-        </FieldLabel>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        </SectionHeading>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {(Object.keys(THEMES) as ThemeKey[]).map(key => {
             const th = THEMES[key];
             const active = ctx.theme === key;
@@ -1068,140 +1182,101 @@ function Step2StarDesign({
                 key={key}
                 type="button"
                 disabled={soon}
+                aria-pressed={active}
+                title={th.description}
                 onClick={() => { if (!soon) update("theme", key); }}
                 className={cn(
-                  "relative rounded-2xl border-2 overflow-hidden text-left transition-all p-4",
-                  soon
-                    ? "border-white/10 opacity-55 cursor-not-allowed"
-                    : active
-                      ? "border-yellow-400 shadow-[0_0_24px_rgba(251,191,36,0.25)]"
-                      : "border-white/10 hover:border-white/30"
+                  "group relative aspect-[4/3] rounded-2xl overflow-hidden text-start transition-all",
+                  active
+                    ? "ring-2 ring-[#e8c66a] shadow-[0_0_26px_-4px_rgba(232,198,106,0.65)]"
+                    : "ring-1 ring-white/15",
+                  soon ? "cursor-not-allowed" : !active && "hover:ring-[#c9a84c]/60",
                 )}
-                style={{
-                  background: `linear-gradient(135deg, ${th.swatch[0]} 0%, ${th.swatch[1]}30 120%)`,
-                }}
               >
-                <div className="text-2xl mb-1.5">{th.emoji}</div>
-                <div className="text-sm font-bold text-white">{th.label}</div>
-                <div className="text-[10px] text-gray-300/70 mt-1 leading-snug">{th.description}</div>
+                <Image
+                  src={themeThumb(key)}
+                  alt=""
+                  fill
+                  sizes="(min-width: 640px) 360px, 90vw"
+                  style={THEME_THUMB_CROP[key]}
+                  className={cn("object-cover brightness-125 saturate-[1.15]", soon && "opacity-75")}
+                />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 px-2 pb-2.5 text-center font-playfair text-[14px] sm:text-[15px] text-white drop-shadow">
+                  {th.label}
+                </span>
                 {active && !soon && (
-                  <div className="absolute top-2 right-2 bg-yellow-400 rounded-full p-1">
-                    <Check className="w-3 h-3 text-black" />
-                  </div>
+                  <span className="absolute top-2 end-2 w-6 h-6 rounded-full bg-gradient-to-b from-[#f3d98b] to-[#c9a84c] flex items-center justify-center shadow-[0_0_12px_rgba(232,198,106,0.7)]">
+                    <Check className="w-3.5 h-3.5 text-[#1a1408]" strokeWidth={3} />
+                  </span>
                 )}
                 {soon && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/45 backdrop-blur-[1px]">
-                    <span className="text-[10px] font-bold tracking-wider text-yellow-200/90 border border-yellow-300/40 rounded-full px-3 py-1 bg-black/40">
-                      BIENTÔT DISPONIBLE
+                  <span className="absolute top-2 inset-x-0 flex justify-center">
+                    <span className="text-[9.5px] font-semibold tracking-[0.14em] text-[#f3d98b] border border-[#e8c66a]/40 rounded-full px-2.5 py-0.5 bg-black/60 backdrop-blur-sm">
+                      BIENTÔT
                     </span>
-                  </div>
+                  </span>
                 )}
               </button>
             );
           })}
         </div>
-        <p className="text-[11px] text-gray-400/70 mt-2 text-center">
-          D&apos;autres modèles de certificat arrivent bientôt. ✦
-        </p>
       </div>
 
-      {/* Premium upsell — hidden for the Royal edition (already premium) */}
-      {THEMES[ctx.theme].certBg !== "royal" && (
-      <button
-        type="button"
-        onClick={() => update("premiumBg", !ctx.premiumBg)}
-        className={cn(
-          "w-full flex items-center gap-4 p-4 rounded-2xl border-2 transition-all text-left",
-          ctx.premiumBg
-            ? "border-amber-400 bg-amber-400/10 shadow-[0_0_20px_rgba(251,191,36,0.18)]"
-            : "border-white/10 bg-gradient-to-r from-amber-500/5 to-yellow-500/5 hover:border-amber-400/40"
-        )}
-      >
-        <div className="text-3xl">✨</div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-white text-sm">Fond Premium</span>
-            <span className="text-[9px] bg-gradient-to-r from-yellow-400 to-amber-500 text-black font-bold px-2 py-0.5 rounded-full">PREMIUM</span>
-          </div>
-          <p className="text-xs text-gray-400 mt-0.5">Image cinématographique haute résolution · effet « wow » garanti</p>
-        </div>
-        <div className="text-right flex-shrink-0">
-          <div className="text-amber-300 font-bold text-sm">+{formatPrice(14)}</div>
-          {ctx.premiumBg && <Check className="w-4 h-4 text-amber-300 ml-auto mt-0.5" />}
-        </div>
-      </button>
-      )}
-
-      {/* Standard → Constellation upsell */}
-      {packageId === "standard" && (
-        <button
-          type="button"
-          onClick={onUpgradePackage}
-          className="w-full text-left p-4 rounded-2xl border-2 border-white/10 bg-gradient-to-r from-purple-500/5 to-blue-500/5 hover:border-purple-400/40 transition-all flex items-center gap-4"
-        >
-          <div className="text-3xl">🌟</div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-white text-sm">Passer au pack Constellation</span>
-              <span className="text-[9px] bg-purple-500/20 text-purple-300 font-bold px-2 py-0.5 rounded-full">+POPULAIRE</span>
-            </div>
-            <p className="text-xs text-gray-400 mt-0.5">Étoile dans une constellation célèbre — beaucoup plus facile à retrouver dans le ciel</p>
-          </div>
-          <div className="text-right flex-shrink-0">
-            <div className="text-purple-300 font-bold text-sm">+{formatPrice(11)}</div>
-          </div>
-        </button>
-      )}
-
-      {/* ── Add-ons / bundle ── */}
+      {/* ── Add-ons & upsells ── */}
       <div>
-        <FieldLabel hint="Optionnel · ajoute la touche finale">Compléter votre cadeau</FieldLabel>
-        <div className="grid grid-cols-1 gap-2.5">
+        <SectionHeading icon={<Gift className="w-5 h-5" />} hint="Optionnel">Compléter votre cadeau</SectionHeading>
+        <div className="grid grid-cols-1 gap-3">
+          {/* Premium background — hidden for the Royal edition (already premium) */}
+          {THEMES[ctx.theme].certBg !== "royal" && (
+            <OptionRow
+              emoji="✨"
+              title="Fond Premium"
+              desc="Image cinématographique haute résolution"
+              on={ctx.premiumBg}
+              onClick={() => update("premiumBg", !ctx.premiumBg)}
+              price={<span className={cn("text-[15px] font-semibold tabular-nums", ctx.premiumBg ? "text-[#f3d98b]" : "text-white")}>+ {formatPrice(14)}</span>}
+            />
+          )}
+
+          {/* Standard → Constellation upsell */}
+          {packageId === "standard" && (
+            <OptionRow
+              emoji="🌟"
+              title="Passer au pack Constellation"
+              desc="Étoile dans une constellation célèbre — beaucoup plus facile à retrouver dans le ciel"
+              on={false}
+              onClick={onUpgradePackage}
+              price={<span className="text-[15px] font-semibold tabular-nums text-white">+ {formatPrice(11)}</span>}
+            />
+          )}
+
           {(Object.keys(ADDONS) as AddonKey[]).map(key => {
             const a = ADDONS[key];
             const disabled = a.giftboxOnly && deliveryType !== "giftbox";
             const active = ctx.addons[key] && !disabled;
             return (
-              <button
+              <OptionRow
                 key={key}
-                type="button"
+                emoji={a.emoji}
+                title={a.label}
+                desc={a.description}
+                on={!!active}
                 disabled={disabled}
                 onClick={() => toggleAddon(key)}
-                className={cn(
-                  "relative w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-center gap-3",
-                  active
-                    ? "border-yellow-400 bg-yellow-400/8 shadow-[0_0_16px_rgba(251,191,36,0.15)]"
-                    : "border-white/10 bg-white/[0.02] hover:border-white/25",
-                  disabled && "opacity-40 cursor-not-allowed hover:border-white/10"
+                badge={disabled ? <span className="text-[10px] bg-white/10 text-white/60 px-2 py-0.5 rounded-full">Coffret uniquement</span> : undefined}
+                price={a.price > 0 ? (
+                  <span className={cn("text-[15px] font-semibold tabular-nums", active ? "text-[#f3d98b]" : "text-white")}>+ {formatPrice(a.price)}</span>
+                ) : (
+                  <span className="text-[11px] font-bold tracking-wide text-emerald-300 px-2.5 py-1 bg-emerald-500/15 border border-emerald-400/30 rounded-md">GRATUIT</span>
                 )}
-              >
-                <div className="text-2xl">{a.emoji}</div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-white text-sm">{a.label}</span>
-                    {disabled && (
-                      <span className="text-[9px] bg-gray-500/20 text-gray-400 px-1.5 py-0.5 rounded-full">Coffret uniquement</span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-gray-400 mt-0.5">{a.description}</p>
-                </div>
-                <div className="text-right flex-shrink-0">
-                  {a.price > 0 ? (
-                    <div className={cn("font-bold text-sm", active ? "text-yellow-300" : "text-gray-300")}>
-                      +{formatPrice(a.price)}
-                    </div>
-                  ) : (
-                    <div className="text-[10px] font-bold text-green-400 px-2 py-0.5 bg-green-500/15 rounded-full">GRATUIT</div>
-                  )}
-                  {active && <Check className="w-4 h-4 text-yellow-300 ml-auto mt-1" />}
-                </div>
-              </button>
+              />
             );
           })}
         </div>
         {(ctx.addons.giftWrap || ctx.addons.rush24h || ctx.addons.greetingCard) && (
-          <p className="text-[11px] text-emerald-400 mt-2 flex items-center gap-1.5">
-            <Sparkles className="w-3 h-3" /> Excellent choix — votre cadeau sera inoubliable ✨
+          <p className="text-[13px] text-[#f3d98b] mt-3 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#e8c66a]" /> Excellente idée ! Votre cadeau sera inoubliable <span aria-hidden>✨</span>
           </p>
         )}
       </div>
@@ -1661,16 +1736,16 @@ function SummaryMini({
 }) {
   const { t } = useI18n();
   return (
-    <div className="mt-4 bg-white/[0.03] border border-white/10 rounded-2xl p-4 text-xs space-y-2">
-      <p className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold mb-1">Récapitulatif</p>
-      <div className="flex justify-between"><span className="text-gray-500">Pack</span><span className="text-white">{t(`pkg.${pkg.id}.name`)}</span></div>
-      {ctx.starName && <div className="flex justify-between"><span className="text-gray-500">Étoile</span><span className="text-yellow-300 font-semibold truncate ml-2 max-w-[60%] text-right">{ctx.starName}</span></div>}
-      {ctx.recipientName && <div className="flex justify-between"><span className="text-gray-500">Pour</span><span className="text-white truncate ml-2 max-w-[60%] text-right">{ctx.recipientName}</span></div>}
-      {ctx.dedicationDate && <div className="flex justify-between"><span className="text-gray-500">Date</span><span className="text-white">{isoToLongFr(ctx.dedicationDate)}</span></div>}
-      <div className="flex justify-between"><span className="text-gray-500">Livraison</span><span className="text-white">{deliveryType === "giftbox" ? "Coffret 48h" : "PDF instantané"}</span></div>
-      <div className="border-t border-white/10 pt-2 mt-1 flex justify-between items-center">
-        <span className="text-gray-300 font-semibold">Total</span>
-        <span className="text-yellow-300 font-bold text-base">{formatPrice(finalPrice)}</span>
+    <div className="mt-4 rounded-[22px] border border-white/[0.12] bg-[#0b0c15]/80 backdrop-blur-md px-5 py-4 text-[13.5px] space-y-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+      <p className="text-[13px] uppercase tracking-[0.12em] text-white font-semibold mb-3">Récapitulatif</p>
+      <div className="flex justify-between gap-3"><span className="text-white/65">Pack</span><span className="text-white">{t(`pkg.${pkg.id}.name`)}</span></div>
+      {ctx.starName && <div className="flex justify-between gap-3"><span className="text-white/65">Étoile</span><span className="text-[#f3d98b] truncate max-w-[60%] text-end">{ctx.starName}</span></div>}
+      {ctx.recipientName && <div className="flex justify-between gap-3"><span className="text-white/65">Pour</span><span className="text-white truncate max-w-[60%] text-end">{ctx.recipientName}</span></div>}
+      {ctx.dedicationDate && <div className="flex justify-between gap-3"><span className="text-white/65">Date</span><span className="text-white">{isoToLongFr(ctx.dedicationDate)}</span></div>}
+      <div className="flex justify-between gap-3"><span className="text-white/65">Livraison</span><span className="text-white">{deliveryType === "giftbox" ? "Coffret 48h" : "PDF instantané"}</span></div>
+      <div className="border-t border-white/10 pt-3.5 mt-2 flex justify-between items-center">
+        <span className="font-playfair text-[18px] text-white">Total</span>
+        <span className="font-playfair text-[24px] font-semibold text-[#f3d98b] tabular-nums">{formatPrice(finalPrice)}</span>
       </div>
     </div>
   );
