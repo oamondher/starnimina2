@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { notifyAdmin } from "@/lib/admin-notify";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -105,6 +106,19 @@ export async function POST(req: NextRequest) {
       registrationId: registrationId || null,
     },
   });
+
+  if (paymentMethod) {
+    void notifyAdmin({
+      title: `⏳ Nouvelle capsule · ${price} TND`,
+      body: `« ${title} » · ${senderName} · ${paymentMethod}`,
+      url: "/admin/capsules",
+      tag: `capsule-${slug}`,
+      email: {
+        subject: `Nouvelle capsule StarNomina · ${price} TND (${paymentMethod})`,
+        rows: [["Capsule", title], ["Expéditeur", senderName], ["Destinataire", `${recipientName} <${recipientEmail}>`], ["Formule", packageType], ["Prix", `${price} TND`], ["Paiement", paymentMethod], ["Référence", slug]],
+      },
+    });
+  }
 
   return NextResponse.json({ capsule }, { status: 201 });
 }

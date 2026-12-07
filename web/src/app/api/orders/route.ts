@@ -4,6 +4,7 @@ import { generateRegistrationCode } from "@/lib/utils";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from "@/lib/email";
+import { notifyAdmin } from "@/lib/admin-notify";
 import Stripe from "stripe";
 
 const stripeKey = process.env.STRIPE_SECRET_KEY;
@@ -124,31 +125,38 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Send confirmation email for ALL orders (COD + digital)
-    if (buyerEmail && buyerEmail.trim()) {
-      try {
-        const regWithStar = await prisma.registration.findUnique({
-          where: { id: registration.id },
-          include: { star: true },
-        });
-        if (regWithStar) {
-          await sendOrderConfirmationEmail(regWithStar as never);
-          console.log(`✅ Confirmation email sent to ${buyerEmail}`);
+    const regWithStar = await prisma.registration.findUnique({
+      where: { id: registration.id },
+      include: { star: true },
+    });
 
-          // Notify admin of new order
-          try {
-            await sendAdminNewOrderEmail(regWithStar as never);
-            console.log(`✅ Admin notification sent for order ${registration.registrationCode}`);
-          } catch (adminErr) {
-            console.error(`❌ Failed to send admin notification:`, adminErr);
-          }
-        }
+    // Send confirmation email for ALL orders (COD + digital)
+    if (buyerEmail && buyerEmail.trim() && regWithStar) {
+      try {
+        await sendOrderConfirmationEmail(regWithStar as never);
+        console.log(`✅ Confirmation email sent to ${buyerEmail}`);
       } catch (err) {
         console.error(`❌ Failed to send confirmation email to ${buyerEmail}:`, err);
       }
     } else {
       console.warn("⚠️ No buyer email provided, skipping confirmation email");
     }
+
+    // Notify admin of every new order — independent of the customer e-mail
+    if (regWithStar) {
+      try {
+        await sendAdminNewOrderEmail(regWithStar as never);
+        console.log(`✅ Admin notification sent for order ${registration.registrationCode}`);
+      } catch (adminErr) {
+        console.error(`❌ Failed to send admin notification:`, adminErr);
+      }
+    }
+    void notifyAdmin({
+      title: isCOD ? `📞 Nouvelle commande à confirmer · ${price} ${currency}` : `✦ Nouvelle commande · ${price} ${currency}`,
+      body: `${registration.registrationCode} · ${buyerName}${shippingCity ? ` · ${shippingCity}` : ""}`,
+      url: `/admin/orders?search=${encodeURIComponent(registration.registrationCode)}`,
+      tag: `order-${registration.registrationCode}`,
+    });
 
     return NextResponse.json({
       registrationId: registration.id,

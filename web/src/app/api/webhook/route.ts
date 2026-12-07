@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { notifyAdmin } from "@/lib/admin-notify";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from "@/lib/email";
@@ -51,6 +52,12 @@ export async function POST(req: NextRequest) {
       } catch (err) {
         console.error("Failed to send admin notification:", err);
       }
+      void notifyAdmin({
+        title: `💳 Paiement reçu · ${registration.price} ${registration.currency}`,
+        body: `${registration.registrationCode} · ${registration.buyerName}`,
+        url: `/admin/orders?search=${encodeURIComponent(registration.registrationCode)}`,
+        tag: `paid-${registration.registrationCode}`,
+      });
       // Certificate + star map PDFs will be sent later by the cron job
     }
 
@@ -63,6 +70,12 @@ export async function POST(req: NextRequest) {
       await prisma.capsule.update({
         where: { id: capsule.id },
         data: { paymentStatus: "paid" },
+      });
+      void notifyAdmin({
+        title: `💳 Capsule payée · ${capsule.price} ${capsule.currency}`,
+        body: `« ${capsule.title} » · ${capsule.senderName}`,
+        url: "/admin/capsules",
+        tag: `capsule-paid-${capsule.slug}`,
       });
     }
   }

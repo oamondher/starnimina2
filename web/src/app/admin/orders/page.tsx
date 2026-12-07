@@ -78,6 +78,14 @@ export default function AdminOrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [updating, setUpdating] = useState(false);
 
+  // Deep links from the dashboard / notifications: ?search=SR-… &status=… &orderStatus=…
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const s = p.get("search"); if (s) setSearch(s);
+    const st = p.get("status"); if (st) setStatusFilter(st);
+    const os = p.get("orderStatus"); if (os) setOrderStatusFilter(os);
+  }, []);
+
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({ page: page.toString(), limit: "15" });
