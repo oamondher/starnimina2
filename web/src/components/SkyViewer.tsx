@@ -37,6 +37,8 @@ interface SkyViewerProps {
   immersive?: boolean;
   /** Immersive only: start on this observer place (e.g. the phone location passed by the mobile app). */
   observer?: ObserverPlace;
+  /** Immersive only: sky without the web HUD (the host app draws its own interface). */
+  bare?: boolean;
 }
 
 const PRESET_LOCATIONS: { name: string; lat: number; lon: number }[] = [
@@ -138,6 +140,7 @@ export default function SkyViewer({
   customStar,
   immersive = false,
   observer,
+  bare = false,
 }: SkyViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<SkyEngine | null>(null);
@@ -187,6 +190,8 @@ export default function SkyViewer({
   const [revealCardVisible, setRevealCardVisible] = useState(false);
 
   /** Fly to a star, draw its constellation in gold, then show the name card */
+  const bareRef = useRef(bare);
+  bareRef.current = bare;
   const runReveal = useCallback((detail: RevealDetail) => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -203,7 +208,8 @@ export default function SkyViewer({
       constellation,
       fly: detail.fly ?? true,
       onComplete: () => {
-        if (detail.name) {
+        window.dispatchEvent(new CustomEvent("sky-revealed", { detail: { ra: detail.ra, dec: detail.dec } }));
+        if (detail.name && !bareRef.current) {
           setRevealCard({ ...detail, constellation });
           setRevealCardVisible(true);
         }
@@ -982,8 +988,8 @@ export default function SkyViewer({
       {/* ════ Immersive observer UI ════ */}
       {loaded && showControls && immersive && (
         <>
-          <ObserverBadge place={place} time={currentTime} realTime={timeSpeed === 1} preview={previewNight} onPlace={handlePlace} onNow={handleSetNow} />
-          <GestureHint visible={gestureHint} />
+          {!bare && <ObserverBadge place={place} time={currentTime} realTime={timeSpeed === 1} preview={previewNight} onPlace={handlePlace} onNow={handleSetNow} />}
+          {!bare && <GestureHint visible={gestureHint} />}
           {selectedBody && (
             <BodySheet
               key={selectedBody}
@@ -1005,7 +1011,7 @@ export default function SkyViewer({
       )}
 
       {/* HUD overlay */}
-      {loaded && showControls && (
+      {loaded && showControls && !bare && (
         <>
           {/* ════ Star Search Bar ════ */}
           <div className={cn("absolute top-4 z-30", immersive ? "left-4 right-4 sm:left-1/2 sm:right-auto sm:w-80 sm:-translate-x-1/2" : "left-1/2 -translate-x-1/2 w-72 sm:w-80")}>

@@ -17,7 +17,8 @@ const SkyViewer = dynamic(() => import("@/components/SkyViewer"), { ssr: false }
  *
  * WebView bridge (JSON messages):
  *   in : {type:"navigateToStar", ra, dec, fov?} · {type:"reveal", ra, dec, name?, con?, for?}
- *   out: {type:"sky-ready"}
+ *   out: {type:"sky-ready"} · {type:"sky-revealed"} (the flight to the star has landed)
+ * `&ui=bare`: no web HUD (search, place badge, controls, reveal card) — the app draws its own.
  */
 function num(v: string | null, min: number, max: number): number | undefined {
   if (v == null) return undefined;
@@ -37,6 +38,7 @@ function postToApp(msg: object) {
 function EmbedSkyContent() {
   const params = useSearchParams();
   const immersive = params.get("mode") === "immersive";
+  const bare = immersive && params.get("ui") === "bare";
 
   const observer = useMemo<ObserverPlace | undefined>(() => {
     const lat = num(params.get("lat"), -90, 90);
@@ -86,6 +88,12 @@ function EmbedSkyContent() {
     };
   }, []);
 
+  useEffect(() => {
+    const onRevealed = () => postToApp({ type: "sky-revealed" });
+    window.addEventListener("sky-revealed", onRevealed);
+    return () => window.removeEventListener("sky-revealed", onRevealed);
+  }, []);
+
   // The viewer loads its chunk + catalogue asynchronously; tell the app once it had time to settle
   useEffect(() => {
     const timer = setTimeout(() => postToApp({ type: "sky-ready" }), 2000);
@@ -95,7 +103,7 @@ function EmbedSkyContent() {
   return (
     <div className="fixed inset-0 w-screen h-screen bg-[#060612]" style={{ touchAction: "none" }}>
       {immersive ? (
-        <SkyViewer immersive showControls defaultPanelOpen={false} className="w-full h-full" observer={observer} />
+        <SkyViewer immersive bare={bare} showControls defaultPanelOpen={false} className="w-full h-full" observer={observer} />
       ) : (
         <SkyViewer
           showControls={true}
