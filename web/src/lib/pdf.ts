@@ -4,6 +4,10 @@ import fs from "fs";
 import type { Registration, Star } from "@prisma/client";
 import { occasionPhrase, getCertBgSrc, ROYAL_INTRO_LINES } from "@/lib/packages";
 import { prisma } from "@/lib/prisma";
+import {
+  resolveStarMapModel, GOLD as GOLD_HEX, GOLD_LIGHT, GOLD_DEEP, SEAL_TOP, SEAL_BOTTOM,
+  buildSkyChart, panelRows, cornerLines, lookupUrl, qrMatrix, wrapLines, fmtDateFr, type PosterData,
+} from "@/lib/starmap-poster";
 
 type RegistrationWithStar = Registration & { star: Star; secondStar?: Star | null };
 
@@ -251,14 +255,6 @@ function pickFont(text: string, latinFont: string): string {
 
 type FrameType = "none" | "elegance" | "celestial" | "nebula" | "aurora" | "stardust";
 
-function getStarMapBgPath(bg?: string, certBg?: string): string {
-  // Use the royal star map template for royal certificates
-  if (certBg === "royal") {
-    const royalPath = publicPath("media/starmap-template-royal.png");
-    if (fs.existsSync(royalPath)) return royalPath;
-  }
-  return publicPath("images/starmap/fixed-template.jpeg");
-}
 
 /** Draw a decorative frame on the PDF */
 function drawPdfFrame(doc: PDFKit.PDFDocument, W: number, H: number, frame: FrameType, accent: string) {
@@ -1199,21 +1195,29 @@ async function generatePremiumCertificatePDF(
 
 /* ════════════════════════════════════════════════════════════
    Star Map PDF  (Portrait A4 — 595 × 842 pt)
-   Premium design with real neighboring stars, elegant panels
+
+   Fixed artwork of the chosen model (lib/starmap-poster.ts → STARMAP_MODELS,
+   picked from Registration.starMapBg) with
+   every personal element drawn on top as vectors — never baked into the
+   picture: star name, the real sky chart around the customer's star,
+   stellar coordinates, registration details, StarNomina seal, QR code to
+   the public lookup page, dedication date. Same layout as the web preview
+   (components/PremiumStarMap.tsx).
+
+   The artwork is 2:3; it is fitted to the A4 height and the page sides are
+   filled with the artwork's own black, so the gold frame stays intact.
    ════════════════════════════════════════════════════════════ */
 export async function generateStarMapPDF(reg: RegistrationWithStar): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     try {
-      // Use certificate design colors for consistency
-      const c = getDesignColors(reg.certificateDesign);
-
+      const PW = 595.28, PH = 841.89;
       const doc = new PDFDocument({
         size: "A4",
         margins: { top: 0, bottom: 0, left: 0, right: 0 },
         info: {
-          Title: `Star Map - ${reg.starName}`,
+          Title: `Carte du ciel - ${reg.starName}`,
           Author: "StarNomina",
-          Subject: "Personalized Star Location Map",
+          Subject: "Carte du ciel personnalisée",
         },
       });
       const chunks: Buffer[] = [];
@@ -1221,105 +1225,299 @@ export async function generateStarMapPDF(reg: RegistrationWithStar): Promise<Buf
       doc.on("end", () => resolve(Buffer.concat(chunks)));
       doc.on("error", reject);
 
-      const W = 595, H = 842;
-      const CX = W / 2;
-      const accent = c.accent;
-      const accentGlow = c.accent2;
-      const frameAccent = c.accent;
-      const textSoft = "#ebebf0";
-      const messageWidth = W * 0.7;
-
       registerAmiriFonts(doc);
       registerCinzel(doc);
+      const hasCinzel = fs.existsSync(CINZEL_PATH);
 
-      const starmapBgPath = getStarMapBgPath((reg as { starMapBg?: string }).starMapBg, (reg as { certificateBg?: string }).certificateBg);
-      if (fs.existsSync(starmapBgPath)) {
-        doc.image(starmapBgPath, 0, 0, { width: W, height: H });
-      } else {
-        const bgGrad = doc.linearGradient(0, 0, 0, H);
-        bgGrad.stop(0, "#050518"); bgGrad.stop(0.5, "#030310"); bgGrad.stop(1, "#020208");
-        doc.rect(0, 0, W, H).fill(bgGrad);
+      /* ── Artwork box ── */
+      const L = resolveStarMapModel(reg.starMapBg);
+      const AH = PH, AW = AH / L.ratio, OX = (PW - AW) / 2;
+      const X = (f: number) => OX + f * AW;
+      const Y = (f: number) => f * AH;
+      const S = (f: number) => f * AW;
+
+      doc.rect(0, 0, PW, PH).fill("#000000");
+      const bgPath = publicPath(L.bgFile);
+      if (fs.existsSync(bgPath)) doc.image(bgPath, OX, 0, { width: AW, height: AH });
+
+      /* ── Data ── */
+      const dedication = reg.dedicationDate ? new Date(reg.dedicationDate) : new Date(reg.createdAt);
+      const data: PosterData = {
+        starName: (reg.starName || "Votre étoile").trim(),
+        ra: reg.star?.ra ?? null,
+        dec: reg.star?.dec ?? null,
+        mag: reg.star?.mag ?? null,
+        distPc: reg.star?.dist ?? null,
+        constellation: reg.star?.constellation ?? null,
+        hipId: reg.star?.hipId ?? null,
+        dateIso: isNaN(dedication.getTime()) ? null : dedication.toISOString().slice(0, 10),
+        code: reg.registrationCode,
+        message: (reg.personalMessage || "").trim(),
+        isPaid: true,
+      };
+
+      /* ── Text helper: baseline-anchored, letter-spaced ── */
+      const capsFont = (s: string) => (hasArabic(s) ? "Amiri-Bold" : hasCinzel ? "Cinzel" : "Times-Roman");
+      const txt = (
+        s: string, x: number, y: number, size: number, color: PDFKit.Mixins.ColorValue,
+        o: { font?: string; align?: "left" | "center" | "right"; spacing?: number; opacity?: number; bold?: boolean } = {},
+      ) => {
+        const font = o.font ?? capsFont(s);
+        const shown = hasArabic(s) ? bidiReverse(s) : s;
+        const spacing = o.spacing ?? 0;
+        doc.font(font).fontSize(size);
+        const w = doc.widthOfString(shown, { characterSpacing: spacing });
+        const tx = o.align === "left" ? x : o.align === "right" ? x - w : x - w / 2;
+        doc.save();
+        doc.fillColor(color, o.opacity ?? 1);
+        if (o.bold) doc.strokeColor(color, o.opacity ?? 1).lineWidth(size * 0.018);
+        doc.text(shown, tx, y, {
+          lineBreak: false, characterSpacing: spacing, baseline: "alphabetic",
+          ...(o.bold ? { fill: true, stroke: true } : {}),
+        });
+        doc.restore();
+        return w;
+      };
+      const widthOf = (s: string, size: number, spacing = 0, font?: string) => {
+        doc.font(font ?? capsFont(s)).fontSize(size);
+        return doc.widthOfString(hasArabic(s) ? bidiReverse(s) : s, { characterSpacing: spacing });
+      };
+      const diamond = (x: number, y: number, d: number, color = GOLD_HEX, opacity = 1) => {
+        doc.save().fillColor(color, opacity)
+          .moveTo(x, y - d).lineTo(x + d, y).lineTo(x, y + d).lineTo(x - d, y).closePath().fill().restore();
+      };
+      const compass = (cx: number, cy: number, r: number, opacity = 1) => {
+        const g = doc.linearGradient(cx - r, cy - r, cx + r, cy + r);
+        g.stop(0, GOLD_LIGHT).stop(0.5, GOLD_HEX).stop(1, GOLD_DEEP);
+        doc.save();
+        for (let i = 0; i < 16; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 8;
+          const rr = i % 4 === 0 ? r : i % 2 === 0 ? r * 0.55 : r * 0.17;
+          const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+          if (i === 0) doc.moveTo(px, py); else doc.lineTo(px, py);
+        }
+        doc.closePath().fillOpacity(opacity).fill(g);
+        doc.restore();
+      };
+
+      /* ── Corner captions ── */
+      {
+        const c = cornerLines(data);
+        const size = S(L.corner.size), sp = S(L.corner.spacing);
+        txt(c.left[0], X(L.corner.xl), Y(L.corner.y1), size, GOLD_HEX, { align: "left", spacing: sp, opacity: 0.85 });
+        txt(c.left[1], X(L.corner.xl), Y(L.corner.y2), size, GOLD_HEX, { align: "left", spacing: sp, opacity: 0.62 });
+        txt(c.right[0], X(L.corner.xr), Y(L.corner.y1), size, GOLD_HEX, { align: "right", spacing: sp, opacity: 0.85 });
+        txt(c.right[1], X(L.corner.xr), Y(L.corner.y2), size, GOLD_HEX, { align: "right", spacing: sp, opacity: 0.62 });
       }
-      const starName = bidiReverse(reg.starName || "Your Star");
-      const message = bidiReverse(
-        reg.personalMessage?.trim() ||
-        (reg.dedicatedTo ? `Dedicated to ${reg.dedicatedTo}` : occasionPhrase(reg.occasion, reg.dedicatedTo ?? undefined)),
-      );
-      const dateObj = reg.dedicationDate ? new Date(reg.dedicationDate) : new Date(reg.createdAt);
-      const dateText = `${dateObj.toLocaleDateString("en-US", { month: "long" })} ${dateObj.getDate()} ${dateObj.getFullYear()}`;
-      const coordinates = `RA ${raToHMS(reg.star.ra)}  •  DEC ${decToDMS(reg.star.dec)}`;
 
-      /* ═══ ELEGANT PAGE FRAME (dynamic from stored frame) ═══ */
-      const starMapFrame = ((reg as { starMapFrame?: string }).starMapFrame || "none") as FrameType;
-      drawPdfFrame(doc, W, H, starMapFrame, frameAccent);
+      /* ── Star name (gold gradient, auto-fitted) ── */
+      {
+        const name = data.starName.toUpperCase();
+        let size = S(L.name.maxSize);
+        while (size > S(L.name.minSize) && widthOf(name, size, size * L.name.spacing) > S(L.name.maxW)) size -= 0.25;
+        const y = Y(L.name.y);
+        // soft glow
+        for (const [dy, a] of [[-0.6, 0.10], [0.6, 0.10], [0, 0.14]] as const) {
+          txt(name, X(0.5), y + dy, size, GOLD_LIGHT, { spacing: size * L.name.spacing, opacity: a });
+        }
+        const g = doc.linearGradient(0, y - size * 0.78, 0, y + size * 0.05);
+        g.stop(0, GOLD_LIGHT).stop(0.55, GOLD_HEX).stop(1, GOLD_DEEP);
+        txt(name, X(0.5), y, size, g, { spacing: size * L.name.spacing, bold: true });
+      }
 
-      /* ── NO text inside circle (0%–60%) ── */
-
-      /* ═══ FOOTER: 4 blocks ═══ */
-
-      // --- Block 1: Star Name (Y ~70%) ---
-      const nameY = H * 0.70;
-      drawGoldLeafText(doc, starName, 0, nameY, 20, W, { characterSpacing: 7, baseColor: c.accent, glowColor: c.accent2, highlightColor: c.accent2 });
-
-      // --- Block 2: Message (Y ~77%) ---
-      const messageY = H * 0.77;
-      const msgFont = pickFont(message, "Times-Italic");
-      const msgFontSize = 11;
-      doc.font(msgFont).fontSize(msgFontSize);
-      const msgH = doc.heightOfString(message, { width: messageWidth }) + 16;
-      const msgFrameX = CX - messageWidth / 2 - 10;
-      const msgFrameY = messageY - 8;
-      const msgFrameW = messageWidth + 20;
+      /* ── Sky chart ── */
+      const ccx = X(L.circle.cx), ccy = Y(L.circle.cy), R = S(L.circle.r), Rmap = R * 0.965;
+      const P = (p: { u: number; v: number }) => ({ x: ccx + p.u * Rmap, y: ccy + p.v * Rmap });
       doc.save();
-      doc.roundedRect(msgFrameX, msgFrameY, msgFrameW, msgH, 10)
-        .fillOpacity(0.03).fillColor(frameAccent).fill();
-      doc.roundedRect(msgFrameX, msgFrameY, msgFrameW, msgH, 10)
-        .strokeOpacity(0.12).strokeColor(frameAccent).lineWidth(0.5).stroke();
+      doc.circle(ccx, ccy, R * 0.985).clip();
+      {
+        const vg = doc.radialGradient(ccx, ccy, R * 0.1, ccx, ccy, R);
+        vg.stop(0, "#02030a", 0.05).stop(0.7, "#02030a", 0.22).stop(1, "#02030a", 0.5);
+        doc.circle(ccx, ccy, R).fill(vg);
+      }
+      if (data.ra != null && data.dec != null) {
+        const chart = buildSkyChart(data.ra, data.dec, data.constellation);
+        doc.lineCap("round").lineJoin("round");
+        for (const pass of [false, true]) {
+          for (const l of chart.lines) {
+            if (l.own !== pass) continue;
+            const a = P(l.a), b = P(l.b);
+            if (l.own) {
+              doc.save().moveTo(a.x, a.y).lineTo(b.x, b.y).lineWidth(S(0.0045)).strokeColor(GOLD_LIGHT, 0.12).stroke().restore();
+              doc.save().moveTo(a.x, a.y).lineTo(b.x, b.y).lineWidth(S(0.0016)).strokeColor("#f4d68c", 0.92).stroke().restore();
+            } else {
+              doc.save().moveTo(a.x, a.y).lineTo(b.x, b.y).lineWidth(S(0.0009)).strokeColor("#e2c278", 0.42).stroke().restore();
+            }
+          }
+        }
+        for (const v of chart.vertices) { const p = P(v); doc.save().circle(p.x, p.y, S(0.0013)).fillColor("#f0ece0", 0.85).fill().restore(); }
+        for (const s of chart.stars) {
+          const p = P(s.p);
+          if (s.mag < 1.6) {
+            const h = doc.radialGradient(p.x, p.y, 0, p.x, p.y, S(s.r * 3.2));
+            h.stop(0, "#d2e1ff", 0.55).stop(1, "#d2e1ff", 0);
+            doc.save().circle(p.x, p.y, S(s.r * 3.2)).fill(h).restore();
+          }
+          doc.save().circle(p.x, p.y, S(s.r)).fillColor(s.mag < 0.5 ? "#ffffff" : "#eef2fc", 0.95).fill().restore();
+        }
+        for (const lb of chart.labels) {
+          const p = P(lb.p);
+          txt(lb.text, p.x + S(lb.r + 0.005), p.y + S(0.0035), S(0.0092), "#dee4f2", { align: "left", spacing: S(0.0014), opacity: 0.72 });
+        }
+        if (chart.constellationLabel) {
+          const p = P(chart.constellationLabel.p);
+          txt(chart.constellationLabel.text, p.x, p.y, S(0.0112), GOLD_HEX, { spacing: S(0.004), opacity: 0.85 });
+        }
+      }
+      /* cardinal points: north up, east left (the sky seen from below) */
+      {
+        const d = R * 0.9, size = S(0.0118), dy = S(0.004);
+        txt("N", ccx, ccy - d + dy, size, GOLD_HEX, { opacity: 0.85 });
+        txt("S", ccx, ccy + d + dy, size, GOLD_HEX, { opacity: 0.85 });
+        txt("E", ccx - d, ccy + dy, size, GOLD_HEX, { opacity: 0.85 });
+        txt("O", ccx + d, ccy + dy, size, GOLD_HEX, { opacity: 0.85 });
+      }
+      /* the dedicated star */
+      {
+        const halo = doc.radialGradient(ccx, ccy, 0, ccx, ccy, S(0.06));
+        halo.stop(0, "#ffe8a0", 0.9).stop(0.25, "#f4cc6e", 0.35).stop(1, "#f4cc6e", 0);
+        doc.save().circle(ccx, ccy, S(0.06)).fill(halo).restore();
+        doc.save().circle(ccx, ccy, S(0.024)).lineWidth(S(0.0009)).strokeColor("#ecc874", 0.6).stroke().restore();
+        const fl = S(0.03), fw = S(0.0042);
+        doc.save().fillColor("#fff6dc")
+          .moveTo(ccx, ccy - fl).lineTo(ccx + fw, ccy - fw).lineTo(ccx + fl, ccy).lineTo(ccx + fw, ccy + fw)
+          .lineTo(ccx, ccy + fl).lineTo(ccx - fw, ccy + fw).lineTo(ccx - fl, ccy).lineTo(ccx - fw, ccy - fw)
+          .closePath().fill().restore();
+        doc.save().circle(ccx, ccy, S(0.0055)).fillColor("#fff6dc").fill().restore();
+        txt(data.starName, ccx + S(0.034), ccy - S(0.022), S(0.024), GOLD_LIGHT, {
+          font: pickFont(data.starName, "Times-Italic"), align: "left",
+        });
+      }
       doc.restore();
-      doc.save();
-      doc.fillColor(accentGlow).fillOpacity(0.08);
-      doc.font(msgFont).fontSize(msgFontSize)
-        .text(message, CX - messageWidth / 2, messageY + 1, { align: "center", width: messageWidth });
-      doc.restore();
-      doc.font(msgFont).fontSize(msgFontSize).fillColor(accent, 0.85)
-        .text(message, CX - messageWidth / 2, messageY, { align: "center", width: messageWidth });
 
-      // --- Block 3: Date (Y ~85%) ---
-      const dateY = H * 0.85;
-      const dateFontSize = 9;
-      doc.font(pickFont(dateText, "Helvetica")).fontSize(dateFontSize);
-      const dateTextW = doc.widthOfString(dateText);
-      const dateFrameW = dateTextW + 40;
-      const dateFrameH = dateFontSize * 2.2;
-      const dateFrameX = CX - dateFrameW / 2;
-      const dateFrameY2 = dateY - dateFontSize * 0.7;
-      doc.save();
-      doc.roundedRect(dateFrameX, dateFrameY2, dateFrameW, dateFrameH, 8)
-        .fillOpacity(0.03).fillColor(frameAccent).fill();
-      doc.roundedRect(dateFrameX, dateFrameY2, dateFrameW, dateFrameH, 8)
-        .strokeOpacity(0.10).strokeColor(frameAccent).lineWidth(0.5).stroke();
-      doc.restore();
-      doc.font(pickFont(dateText, "Helvetica")).fontSize(dateFontSize).fillColor(accent, 0.75)
-        .text(dateText, 0, dateY, { align: "center", width: W, lineBreak: false });
+      /* ── Personal message ── */
+      if (data.message) {
+        const font = pickFont(data.message, "Times-Italic");
+        const size = S(L.message.size);
+        doc.font(font).fontSize(size);
+        const lines = wrapLines(data.message, S(L.message.maxW), s => doc.widthOfString(s), 2);
+        lines.forEach((ln, i) => {
+          const s = lines.length === 1 ? `« ${ln} »` : i === 0 ? `« ${ln}` : `${ln} »`;
+          txt(s, X(0.5), Y(L.message.y + i * L.message.lineH), size, "#f3ecd8", { font, opacity: 0.88 });
+        });
+      }
 
-      // --- Block 4: Coordinates (Y ~94%, very bottom) ---
-      const coordsY = H * 0.94;
-      const coordsFontSize = 8;
-      doc.font(pickFont(coordinates, "Helvetica")).fontSize(coordsFontSize);
-      const coordsTextW = doc.widthOfString(coordinates);
-      const coordsFrameW = coordsTextW + 36;
-      const coordsFrameH = coordsFontSize * 2.2;
-      const coordsFrameX = CX - coordsFrameW / 2;
-      const coordsFrameY = coordsY - coordsFontSize * 0.7;
-      doc.save();
-      doc.roundedRect(coordsFrameX, coordsFrameY, coordsFrameW, coordsFrameH, 8)
-        .fillOpacity(0.02).fillColor(frameAccent).fill();
-      doc.roundedRect(coordsFrameX, coordsFrameY, coordsFrameW, coordsFrameH, 8)
-        .strokeOpacity(0.08).strokeColor(frameAccent).lineWidth(0.5).stroke();
-      doc.restore();
-      doc.font(pickFont(coordinates, "Helvetica")).fontSize(coordsFontSize)
-        .fillColor(textSoft, 0.6)
-        .text(coordinates, 0, coordsY, { align: "center", width: W, lineBreak: false });
+      /* ── Coordinates / registration panels ── */
+      const rows = panelRows(data);
+      const rw = L.rows;
+      for (const pl of L.panels) {
+        const x0 = X(pl.x0), x1 = X(pl.x1), y0 = Y(pl.y0), y1 = Y(pl.y1), rad = S(0.012), cx = (x0 + x1) / 2;
+        const tSize = S(rw.titleSize), tSp = S(0.0034);
+        const gap = widthOf(pl.title, tSize, tSp) / 2 + S(0.03);
+        doc.save().roundedRect(x0, y0, x1 - x0, y1 - y0, rad).fillColor("#03040a", 0.62).fill().restore();
+        doc.save()
+          .moveTo(cx + gap, y0).lineTo(x1 - rad, y0).quadraticCurveTo(x1, y0, x1, y0 + rad)
+          .lineTo(x1, y1 - rad).quadraticCurveTo(x1, y1, x1 - rad, y1)
+          .lineTo(x0 + rad, y1).quadraticCurveTo(x0, y1, x0, y1 - rad)
+          .lineTo(x0, y0 + rad).quadraticCurveTo(x0, y0, x0 + rad, y0)
+          .lineTo(cx - gap, y0)
+          .lineWidth(S(0.0011)).strokeColor("#d6b262", 0.62).stroke().restore();
+        txt(pl.title, cx, y0 + tSize * 0.36, tSize, GOLD_HEX, { spacing: tSp, bold: true });
+        for (const sx of [-1, 1]) diamond(cx + sx * (gap - S(0.012)), y0, S(0.0035));
+
+        for (const c of pl.cols) {
+          const list = c.rows === "coords" ? rows.left : rows.right;
+          list.forEach((r, i) => {
+            const y = Y(pl.rowTop + i * rw.h);
+            txt(r.label, X(c.x), y, S(rw.labelSize), GOLD_HEX, { align: "left", spacing: S(0.0016), opacity: 0.82 });
+            let vs = S(rw.valueSize);
+            while (vs > S(rw.valueSize) * 0.7 && widthOf(r.value, vs, S(0.0012)) > S(c.w)) vs -= 0.1;
+            txt(r.value, X(c.x), y + Y(rw.valueDy), vs, "#f3ecd8", { align: "left", spacing: S(0.0012) });
+          });
+        }
+
+        if (pl.medallion) {
+          const my = (y0 + y1) / 2, mr = S(pl.medallion);
+          doc.save().circle(cx, my, mr).fillColor("#0a0906", 0.85).fill().restore();
+          doc.save().circle(cx, my, mr).lineWidth(S(0.0012)).strokeColor("#d6b262", 0.62).stroke().restore();
+          doc.save().circle(cx, my, mr * 0.86).lineWidth(S(0.0006)).strokeColor("#d6b262", 0.62).stroke().restore();
+          doc.save().lineWidth(S(0.0006)).strokeColor("#d6b262", 0.45);
+          for (let i = 0; i < 48; i++) {
+            const a = (i / 48) * Math.PI * 2, r1 = mr * 0.86, r2 = mr * (i % 4 === 0 ? 0.78 : 0.82);
+            doc.moveTo(cx + Math.cos(a) * r1, my + Math.sin(a) * r1).lineTo(cx + Math.cos(a) * r2, my + Math.sin(a) * r2);
+          }
+          doc.stroke().restore();
+          compass(cx, my, mr * 0.62);
+        }
+      }
+
+      /* ── Seal (models whose artwork has no emblem) ── */
+      if (L.seal) {
+        const cx = X(L.seal.cx), cy = Y(L.seal.cy), r = S(L.seal.r);
+        const bg = doc.radialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+        bg.stop(0, "#3a2c12", 0.95).stop(1, "#120e06", 0.95);
+        doc.save().circle(cx, cy, r).fill(bg).restore();
+        const rg = doc.linearGradient(cx - r, cy - r, cx + r, cy + r);
+        rg.stop(0, GOLD_LIGHT).stop(0.5, GOLD_HEX).stop(1, GOLD_DEEP);
+        doc.save().circle(cx, cy, r * 0.97).lineWidth(S(0.0022)).stroke(rg).restore();
+        doc.save().circle(cx, cy, r * 0.79).lineWidth(S(0.0009)).stroke(rg).restore();
+
+        const fsz = r * 0.165, tr = r * 0.88;
+        const font = hasCinzel ? "Cinzel" : "Times-Bold";
+        const arcText = (s: string, centre: number, top: boolean) => {
+          doc.font(font).fontSize(fsz);
+          const chars = [...s];
+          const widths = chars.map(c => doc.widthOfString(c) + fsz * 0.12);
+          const total = widths.reduce((a, b) => a + b, 0);
+          let ang = centre + (top ? -1 : 1) * (total / tr) / 2;
+          chars.forEach((c, i) => {
+            const step = widths[i] / tr;
+            const a = ang + (top ? 1 : -1) * step / 2;
+            const px = cx + Math.cos(a) * tr, py = cy + Math.sin(a) * tr;
+            const rot = ((top ? a + Math.PI / 2 : a - Math.PI / 2) * 180) / Math.PI;
+            const cw = doc.widthOfString(c);
+            doc.save().translate(px, py).rotate(rot)
+              .fillColor(GOLD_HEX).strokeColor(GOLD_HEX).lineWidth(fsz * 0.02)
+              .text(c, -cw / 2, fsz * 0.35, { lineBreak: false, baseline: "alphabetic", fill: true, stroke: true })
+              .restore();
+            ang += (top ? 1 : -1) * step;
+          });
+        };
+        arcText(SEAL_TOP, -Math.PI / 2, true);
+        arcText(SEAL_BOTTOM, Math.PI / 2, false);
+        for (const a of [Math.PI, 0]) diamond(cx + Math.cos(a) * tr, cy + Math.sin(a) * tr, r * 0.045);
+        compass(cx, cy, r * 0.6);
+      }
+
+      /* ── QR code → public lookup page ── */
+      {
+        const base = process.env.NEXT_PUBLIC_APP_URL || "https://starnomina.com";
+        const q = qrMatrix(lookupUrl(data.code, base));
+        const s = S(L.qr.size), x = X(L.qr.cx) - s / 2, y = Y(L.qr.cy) - s / 2, pad = s * 0.08;
+        doc.save().roundedRect(x - pad, y - pad, s + pad * 2, s + pad * 2, S(0.004)).fillColor("#f4ead0").fill().restore();
+        const m = s / q.size;
+        doc.save().fillColor("#0b0b12");
+        for (let yy = 0; yy < q.size; yy++) for (let xx = 0; xx < q.size; xx++) {
+          if (q.dark(xx, yy)) doc.rect(x + xx * m, y + yy * m, m + 0.05, m + 0.05);
+        }
+        doc.fill().restore();
+        txt("VÉRIFIER L'ÉTOILE", X(L.qr.cx), y + s + pad + Y(0.0115), S(0.0078), GOLD_HEX, { spacing: S(0.0016), opacity: 0.82 });
+      }
+
+      /* ── Date pill ── */
+      if (L.date) {
+        const ds = fmtDateFr(data.dateIso);
+        if (ds) {
+          const size = S(L.date.size), sp = S(L.date.spacing);
+          const pw = widthOf(ds, size, sp) + S(0.07), ph = Y(0.027);
+          const px = X(0.5) - pw / 2, py = Y(L.date.y) - ph / 2;
+          doc.save().roundedRect(px, py, pw, ph, S(0.006)).fillColor("#03040a", 0.7).fill().restore();
+          doc.save().roundedRect(px, py, pw, ph, S(0.006)).lineWidth(S(0.0011)).strokeColor("#d6b262", 0.62).stroke().restore();
+          doc.save().roundedRect(px + S(0.003), py + S(0.003), pw - S(0.006), ph - S(0.006), S(0.004))
+            .lineWidth(S(0.0006)).strokeColor("#d6b262", 0.28).stroke().restore();
+          txt(ds, X(0.5), Y(L.date.y) + size * 0.36, size, GOLD_HEX, { spacing: sp, bold: true });
+        }
+      }
 
       doc.end();
     } catch (err) {

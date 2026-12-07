@@ -39,6 +39,7 @@ import {
 } from "./utils";
 
 import ElegantCalendar from "@/components/ElegantCalendar";
+import { STARMAP_MODELS, type StarMapModel } from "@/lib/starmap-poster";
 
 const CertificatePreview = lazy(() => import("@/components/CertificatePreview"));
 const PremiumStarMap = lazy(() => import("@/components/PremiumStarMap"));
@@ -161,6 +162,7 @@ export default function MagicOrderFlow() {
     mapLng: STARMAP_CITIES[0].lng,
     mapTime: "21:00",
     mapNote: "",
+    starMapModel: "celeste",
   });
 
   const [phoneMasked, setPhoneMasked] = useState("");
@@ -353,6 +355,7 @@ export default function MagicOrderFlow() {
           certificateFrame: theme.certFrame,
           certificateBg: theme.certBg === "royal" ? "royal" : (ctx.premiumBg ? "premium" : theme.certBg),
           certificateOrientation: orientation,
+          starMapBg: ctx.starMapModel,
           shippingName: ctx.buyerName,
           shippingAddress: ctx.shippingAddress,
           shippingCity: ctx.shippingCity,
@@ -430,14 +433,15 @@ export default function MagicOrderFlow() {
       </div>
     }>
       <PremiumStarMap
-        lat={ctx.mapLat}
-        lng={ctx.mapLng}
         date={ctx.dedicationDate || new Date().toISOString().slice(0, 10)}
-        time={ctx.mapTime}
         starName={ctx.starName || "Votre étoile"}
-        personalMessage={ctx.mapNote || ctx.personalMessage}
-        locationLabel={ctx.mapCity}
+        personalMessage={ctx.personalMessage}
         highlight={autoStar ? { ra: autoStar.ra, dec: autoStar.dec } : null}
+        mag={autoStar?.mag ?? null}
+        distPc={autoStar?.dist ?? null}
+        constellation={autoStar?.constellation ?? null}
+        hipId={autoStar?.hipId ?? null}
+        model={ctx.starMapModel}
         isPaid={false}
       />
     </Suspense>
@@ -1311,6 +1315,44 @@ function StepStarMap({
         <p className="text-sm text-gray-400">
           Une carte céleste d&apos;art, gravée aux coordonnées de votre étoile. Choisissez le lieu et l&apos;instant — nous y inscrivons automatiquement le nom, les coordonnées et la date.
         </p>
+      </div>
+
+      {/* Artwork model */}
+      <div>
+        <FieldLabel hint="le ciel réel de votre étoile, gravé sur l'œuvre">Modèle de carte</FieldLabel>
+        <div className="grid grid-cols-2 gap-3">
+          {(Object.keys(STARMAP_MODELS) as StarMapModel[]).map(key => {
+            const m = STARMAP_MODELS[key];
+            const active = ctx.starMapModel === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => update("starMapModel", key)}
+                className={cn(
+                  "group relative aspect-[4/3] overflow-hidden rounded-2xl text-start transition-all",
+                  active ? "ring-2 ring-[#e8c66a] shadow-[0_0_26px_-4px_rgba(232,198,106,0.65)]" : "ring-1 ring-white/15 hover:ring-[#c9a84c]/60",
+                )}
+              >
+                <Image
+                  src={m.bgPublic}
+                  alt=""
+                  fill
+                  sizes="(min-width: 640px) 280px, 45vw"
+                  className="object-cover object-[50%_42%] transition-transform duration-500 group-hover:scale-105"
+                />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 pb-2.5 text-center font-playfair text-[15px] text-white drop-shadow">{m.label}</span>
+                {active && (
+                  <span className="absolute top-2 end-2 w-6 h-6 rounded-full bg-gradient-to-b from-[#f3d98b] to-[#c9a84c] flex items-center justify-center shadow-[0_0_12px_rgba(232,198,106,0.7)]">
+                    <Check className="w-3.5 h-3.5 text-[#1a1408]" strokeWidth={3} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Location */}

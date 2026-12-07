@@ -13,6 +13,7 @@ import type { Lang } from "@/lib/i18n";
 import type { CertDesign, CertOrientation } from "@/components/CertificatePreview";
 import type { CertFrame, CertBg } from "@/lib/packages";
 import type { MapDesign } from "@/components/CircularStarMap";
+import type { StarMapModel } from "@/lib/starmap-poster";
 
 /* ─── Single Source of Truth ─────────────────────────────── */
 export type Occasion =
@@ -53,6 +54,8 @@ export type GiftContext = {
   mapTime: string;
   /** Optional custom caption printed on the star-map poster */
   mapNote: string;
+  /** Star-map artwork model (saved on the order as Registration.starMapBg) */
+  starMapModel: StarMapModel;
 };
 
 /* ─── Star-map cities (premium preset locations) ──────────

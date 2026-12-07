@@ -1,425 +1,331 @@
 "use client";
-import { useEffect, useRef, useState, useCallback } from "react";
-import { NAMED_STARS } from "@/lib/sky-engine/catalog";
-import { CONSTELLATIONS } from "@/lib/sky-engine/constellations";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import {
+  resolveStarMapModel,
+  GOLD, GOLD_LIGHT, GOLD_DEEP, GOLD_SOFT, GOLD_LINE, IVORY, IVORY_SOFT,
+  SEAL_TOP, SEAL_BOTTOM,
+  buildSkyChart, panelRows, cornerLines, lookupUrl, qrMatrix, wrapLines,
+  type PosterData,
+} from "@/lib/starmap-poster";
 
 /**
- * PremiumStarMap — a museum-grade celestial poster.
+ * PremiumStarMap — live preview of the star map poster.
  *
- * The artwork (circular NASA-inspired sky chart, Milky Way, astronomical grid,
- * constellations, gold filet frame and the golden central star) is a single
- * high-resolution image, identical for every order. We only *engrave* the
- * personal text into the calm dark space beneath the chart: the star name, its
- * celestial coordinates, the observation place, date & time and an optional
- * custom caption — all derived from what the buyer entered — set in premium
- * serif faces (Playfair Display + Cinzel) with a discreet gold ornament that
- * echoes the frame.
+ * Draws the personal content on top of the fixed celestial artwork, with the
+ * same layout as the delivered PDF (lib/starmap-poster.ts + lib/pdf.ts):
+ * star name, real sky chart around the star, stellar coordinates, seal,
+ * QR code to the public lookup page and the dedication date.
  */
 
-export const STARMAP_TEMPLATE = "/media/starmap-poster.png";
-
-/* Native artwork is 1024×1536 → aspect ratio 1.5 (portrait 2:3 poster). */
-const POSTER_RATIO = 1536 / 1024;
-
-/* Silver-white, softly luminous text — with gold ornaments echoing the frame. */
-const SILVER = "#eef2fb";   // silver-white
-const SILVER2 = "#ffffff";  // bright core
-const SILVER_SOFT = "rgba(214,223,240,0.90)";
-const SILVER_MUTE = "rgba(198,208,228,0.80)";
-const GLOW = "rgba(200,216,248,0.55)";
-const GOLD = "#d9b25a";     // frame gold
-const GOLD_SOFT = "rgba(217,178,90,0.85)";
-const GOLD_LINE = "rgba(210,172,92,0.55)";
-
-/* ── Circular sky-chart geometry (fraction of the poster artwork) ──
- * Measured from the 1024×1536 template: the golden central star and the
- * concentric grid are centred here, and the outer gold ring has this radius. */
-const CIRCLE_CX = 0.5005;   // × width
-const CIRCLE_CY = 0.3548;   // × height
-const CIRCLE_R = 0.4414;    // × width  (outer gold ring)
-const FIELD_DEG = 82;       // angular radius of sky shown inside the ring
-
-const D2R = Math.PI / 180;
-
-/** Azimuthal-equidistant projection of a sky point around a centre (ra0,dec0).
- *  Returns unit-plane offsets (x east, y north) and angular distance c (rad). */
-function projectSky(raH: number, decDeg: number, ra0H: number, dec0Deg: number) {
-  const a = raH * 15 * D2R, d = decDeg * D2R;
-  const a0 = ra0H * 15 * D2R, d0 = dec0Deg * D2R;
-  const cosc = Math.sin(d0) * Math.sin(d) + Math.cos(d0) * Math.cos(d) * Math.cos(a - a0);
-  const c = Math.acos(Math.max(-1, Math.min(1, cosc)));
-  const k = c < 1e-6 ? 1 : c / Math.sin(c);
-  const x = k * Math.cos(d) * Math.sin(a - a0);
-  const y = k * (Math.cos(d0) * Math.sin(d) - Math.sin(d0) * Math.cos(d) * Math.cos(a - a0));
-  return { x, y, c };
-}
-
-
-/** RA (decimal hours) → "05h 55m 10s". */
-function fmtRA(raH: number): string {
-  let h = Math.floor(raH);
-  const mF = (raH - h) * 60;
-  let m = Math.floor(mF);
-  let s = Math.round((mF - m) * 60);
-  if (s === 60) { s = 0; m += 1; }
-  if (m === 60) { m = 0; h += 1; }
-  return `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
-}
-/** Dec (decimal degrees) → "+07° 24′ 30″". */
-function fmtDec(dec: number): string {
-  const sign = dec < 0 ? "−" : "+";
-  const a = Math.abs(dec);
-  let d = Math.floor(a);
-  const mF = (a - d) * 60;
-  let m = Math.floor(mF);
-  let s = Math.round((mF - m) * 60);
-  if (s === 60) { s = 0; m += 1; }
-  if (m === 60) { m = 0; d += 1; }
-  return `${sign}${String(d).padStart(2, "0")}° ${String(m).padStart(2, "0")}′ ${String(s).padStart(2, "0")}″`;
-}
-/** Observer lat/lng → "36.80° N · 10.20° E". */
-function fmtLatLng(lat: number, lng: number): string {
-  const la = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}`;
-  const lo = `${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? "E" : "O"}`;
-  return `${la}  ·  ${lo}`;
-}
-/** ISO yyyy-mm-dd → "14 JUILLET 2026" (uppercase, FR). */
-function fmtDateFr(iso: string): string {
-  const months = [
-    "JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN",
-    "JUILLET", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DÉCEMBRE",
-  ];
-  const d = new Date(`${iso}T00:00:00`);
-  if (isNaN(d.getTime())) return "";
-  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-}
-
 export interface PremiumStarMapProps {
-  lat: number;
-  lng: number;
-  date: string;            // ISO yyyy-mm-dd
-  time?: string;           // HH:MM (default 21:00)
   starName?: string;
   personalMessage?: string;
-  locationLabel?: string;  // e.g. "TUNIS · TUNISIE"
-  /** The dedicated star — its coordinates are engraved on the poster. */
+  /** dedication date, yyyy-mm-dd */
+  date: string;
+  /** the dedicated star (catalogue data) */
   highlight?: { ra: number; dec: number } | null;
-  /** CSS max width in px (canvas renders at higher internal resolution). */
+  mag?: number | null;
+  distPc?: number | null;
+  constellation?: string | null;
+  hipId?: number | null;
+  /** registration code, once the order exists */
+  code?: string | null;
+  /** star map model ("celeste" | "lac"), see lib/starmap-poster.ts */
+  model?: string;
+  /** CSS max width in px (the canvas renders at a higher internal resolution) */
   size?: number;
   isPaid?: boolean;
 }
 
+const CAPS_FALLBACK = "Georgia, serif";
+const ITALIC = '"Times New Roman", Times, Georgia, serif';
+
 export default function PremiumStarMap({
-  lat, lng, date, time = "21:00",
-  starName, personalMessage, locationLabel,
-  highlight = null, size = 440, isPaid = false,
+  starName, personalMessage, date,
+  highlight = null, mag = null, distPc = null, constellation = null, hipId = null, code = null,
+  model, size = 440, isPaid = false,
 }: PremiumStarMapProps) {
+  const L = resolveStarMapModel(model);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [bgImg, setBgImg] = useState<HTMLImageElement | null>(null);
+  const [bg, setBg] = useState<{ src: string; img: HTMLImageElement } | null>(null);
+  const bgImg = bg && bg.src === L.bgPublic ? bg.img : null;
   const [fontsReady, setFontsReady] = useState(false);
 
-  /* Load the poster artwork. */
   useEffect(() => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => setBgImg(img);
-    img.src = STARMAP_TEMPLATE;
-  }, []);
+    const src = L.bgPublic;
+    img.onload = () => setBg({ src, img });
+    img.src = src;
+  }, [L.bgPublic]);
 
-  /* Ensure the premium serif faces are ready before engraving. */
   useEffect(() => {
     let cancelled = false;
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     if (!fonts) { setFontsReady(true); return; }
-    Promise.all([
-      fonts.load('600 60px "Playfair Display"'),
-      fonts.load('italic 500 40px "Playfair Display"'),
-      fonts.load('600 30px "Cinzel"'),
-      fonts.load('500 30px "Cinzel"'),
-    ])
+    Promise.all([fonts.load('600 40px "Cinzel"'), fonts.load('500 20px "Cinzel"')])
       .then(() => fonts.ready)
       .then(() => { if (!cancelled) setFontsReady(true); })
       .catch(() => { if (!cancelled) setFontsReady(true); });
     return () => { cancelled = true; };
   }, []);
 
+  const data: PosterData = useMemo(() => ({
+    starName: (starName || "Votre étoile").trim(),
+    ra: highlight?.ra ?? null,
+    dec: highlight?.dec ?? null,
+    mag, distPc, constellation, hipId,
+    dateIso: date || null,
+    code,
+    message: (personalMessage || "").trim(),
+    isPaid,
+  }), [starName, highlight, mag, distPc, constellation, hipId, date, code, personalMessage, isPaid]);
+
+  const chart = useMemo(
+    () => (data.ra != null && data.dec != null ? buildSkyChart(data.ra, data.dec, data.constellation) : null),
+    [data.ra, data.dec, data.constellation],
+  );
+
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
 
-    const W = 1280, H = Math.round(W * POSTER_RATIO);
-    if (canvas.width !== W) { canvas.width = W; canvas.height = H; }
+    const W = 1280, H = Math.round(W * L.ratio);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const CAPS = fontsReady ? `"Cinzel", ${CAPS_FALLBACK}` : CAPS_FALLBACK;
 
     ctx.clearRect(0, 0, W, H);
     if (bgImg) ctx.drawImage(bgImg, 0, 0, W, H);
     else { ctx.fillStyle = "#05060b"; ctx.fillRect(0, 0, W, H); }
 
-    const cx = W / 2;
-    const effDate = date || new Date().toISOString().slice(0, 10);
-
-    /* Premium serif faces (fall back to Georgia until webfonts resolve). */
-    const SERIF = fontsReady ? '"Playfair Display", Georgia, serif' : "Georgia, serif";
-    const CAPS = fontsReady ? '"Cinzel", Georgia, serif' : "Georgia, serif";
-
-    const setSh = (c: string, b: number, y = 0) => {
-      ctx.shadowColor = c; ctx.shadowBlur = b; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = y;
+    const shadow = (c: string, b: number) => { ctx.shadowColor = c; ctx.shadowBlur = b; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
+    const noShadow = () => { ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; };
+    /** draw text with letter spacing, centred/left/right on x */
+    const text = (s: string, x: number, y: number, font: string, color: string | CanvasGradient, align: CanvasTextAlign = "center", spacing = 0) => {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.letterSpacing = `${spacing}px`;
+      // trailing spacing makes centred text drift left: compensate
+      const dx = align === "center" ? spacing / 2 : align === "right" ? spacing : 0;
+      ctx.fillText(s, x + dx, y);
+      ctx.letterSpacing = "0px";
     };
-    const clrSh = () => { ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; };
-
-    ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
 
-    /* ══════════════════════════════════════════════════════════════
-     * REAL SKY CHART — projected around the client's star, drawn inside
-     * the circle: constellation stick-figures, catalogued stars, a few
-     * elegant labels and the golden dedicated star at the centre.
-     * ════════════════════════════════════════════════════════════ */
+    /* ── Corner captions ── */
     {
-      const ccx = W * CIRCLE_CX;
-      const ccy = H * CIRCLE_CY;
-      const Rring = W * CIRCLE_R;
-      const Rmap = Rring * 0.955;        // draw a hair inside the gold ring
-      const RHO = FIELD_DEG * D2R;
-      const ra0 = highlight ? highlight.ra : 5.6;
-      const dec0 = highlight ? highlight.dec : 12;
+      const c = cornerLines(data);
+      const f = `500 ${W * L.corner.size}px ${CAPS}`;
+      const sp = W * L.corner.spacing;
+      shadow("rgba(0,0,0,0.7)", 6);
+      text(c.left[0], W * L.corner.xl, H * L.corner.y1, f, GOLD_SOFT, "left", sp);
+      text(c.left[1], W * L.corner.xl, H * L.corner.y2, f, "rgba(227,195,114,0.62)", "left", sp);
+      text(c.right[0], W * L.corner.xr, H * L.corner.y1, f, GOLD_SOFT, "right", sp);
+      text(c.right[1], W * L.corner.xr, H * L.corner.y2, f, "rgba(227,195,114,0.62)", "right", sp);
+      noShadow();
+    }
 
-      /** sky → screen; null if outside the field of view */
-      const toXY = (raH: number, decDeg: number) => {
-        const p = projectSky(raH, decDeg, ra0, dec0);
-        if (p.c > RHO) return null;
-        return {
-          sx: ccx - (p.x / RHO) * Rmap,   // east to the left
-          sy: ccy - (p.y / RHO) * Rmap,   // north up
-          c: p.c,
-        };
-      };
+    /* ── Star name ── */
+    {
+      const name = data.starName.toUpperCase();
+      let fs = W * L.name.maxSize;
+      for (; fs > W * L.name.minSize; fs -= 1) {
+        ctx.font = `600 ${fs}px ${CAPS}`;
+        ctx.letterSpacing = `${fs * L.name.spacing}px`;
+        if (ctx.measureText(name).width <= W * L.name.maxW) break;
+      }
+      ctx.letterSpacing = "0px";
+      const y = H * L.name.y;
+      const g = ctx.createLinearGradient(0, y - fs, 0, y + fs * 0.2);
+      g.addColorStop(0, GOLD_LIGHT); g.addColorStop(0.55, GOLD); g.addColorStop(1, GOLD_DEEP);
+      shadow("rgba(227,195,114,0.45)", 26);
+      text(name, W / 2, y, `600 ${fs}px ${CAPS}`, g, "center", fs * L.name.spacing);
+      noShadow();
+    }
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(ccx, ccy, Rring * 0.965, 0, Math.PI * 2);
-      ctx.clip();
-
-      /* subtle vignette so the chart reads above the Milky Way texture */
-      const vg = ctx.createRadialGradient(ccx, ccy, Rmap * 0.12, ccx, ccy, Rmap);
-      vg.addColorStop(0, "rgba(3,5,14,0)");
-      vg.addColorStop(0.68, "rgba(3,5,14,0.18)");
-      vg.addColorStop(1, "rgba(3,5,14,0.5)");
-      ctx.fillStyle = vg;
-      ctx.beginPath(); ctx.arc(ccx, ccy, Rring * 0.965, 0, Math.PI * 2); ctx.fill();
-
-      /* 1 · constellation stick-figures + their vertices */
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      const vertices = new Map<string, { sx: number; sy: number }>();
-      for (const con of CONSTELLATIONS) {
-        for (const [ra1, d1, ra2, d2] of con.lines) {
-          const a = toXY(ra1, d1), b = toXY(ra2, d2);
-          if (!a || !b) continue;
-          ctx.shadowColor = "rgba(217,178,90,0.35)";
-          ctx.shadowBlur = 6;
-          ctx.strokeStyle = "rgba(224,192,116,0.42)";
-          ctx.lineWidth = 1.25;
-          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
-          vertices.set(`${ra1},${d1}`, a);
-          vertices.set(`${ra2},${d2}`, b);
+    /* ── Sky chart inside the ring ── */
+    const ccx = W * L.circle.cx, ccy = H * L.circle.cy, R = W * L.circle.r;
+    const Rmap = R * 0.965;
+    const P = (p: { u: number; v: number }) => ({ x: ccx + p.u * Rmap, y: ccy + p.v * Rmap });
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ccx, ccy, R * 0.985, 0, Math.PI * 2); ctx.clip();
+    {
+      const vg = ctx.createRadialGradient(ccx, ccy, R * 0.1, ccx, ccy, R);
+      vg.addColorStop(0, "rgba(2,3,10,0.05)"); vg.addColorStop(0.7, "rgba(2,3,10,0.22)"); vg.addColorStop(1, "rgba(2,3,10,0.5)");
+      ctx.fillStyle = vg; ctx.fillRect(ccx - R, ccy - R, R * 2, R * 2);
+    }
+    if (chart) {
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (const pass of [false, true]) {
+        for (const l of chart.lines) {
+          if (l.own !== pass) continue;
+          const a = P(l.a), b = P(l.b);
+          if (l.own) { shadow("rgba(240,205,120,0.7)", 10); ctx.strokeStyle = "rgba(244,214,140,0.92)"; ctx.lineWidth = W * 0.0016; }
+          else { shadow("rgba(217,178,90,0.3)", 5); ctx.strokeStyle = "rgba(226,194,120,0.40)"; ctx.lineWidth = W * 0.0009; }
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
-      ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
-
-      /* vertex stars (so the figures always join visible points) */
-      for (const v of vertices.values()) {
-        ctx.fillStyle = "rgba(236,242,252,0.82)";
-        ctx.beginPath(); ctx.arc(v.sx, v.sy, 1.9, 0, Math.PI * 2); ctx.fill();
+      noShadow();
+      ctx.fillStyle = "rgba(240,236,224,0.85)";
+      for (const v of chart.vertices) { const p = P(v); ctx.beginPath(); ctx.arc(p.x, p.y, W * 0.0013, 0, Math.PI * 2); ctx.fill(); }
+      for (const s of chart.stars) {
+        const p = P(s.p);
+        if (s.mag < 1.6) shadow("rgba(210,225,255,0.9)", 10);
+        ctx.fillStyle = s.mag < 0.5 ? "#ffffff" : "rgba(238,242,252,0.95)";
+        ctx.beginPath(); ctx.arc(p.x, p.y, W * s.r, 0, Math.PI * 2); ctx.fill();
+        noShadow();
       }
-
-      /* 2 · catalogued bright stars, sized by magnitude */
-      for (const s of NAMED_STARS) {
-        const p = toXY(s.ra, s.dec);
-        if (!p) continue;
-        const r = Math.max(1.2, 4.7 - (s.mag + 1.5) * 0.72);
-        if (s.mag < 1.6) { ctx.shadowColor = "rgba(200,220,255,0.9)"; ctx.shadowBlur = 9; }
-        ctx.fillStyle = s.mag < 0.5 ? "#ffffff" : "rgba(233,240,252,0.95)";
-        ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+      shadow("rgba(0,0,0,0.75)", 4);
+      for (const lb of chart.labels) {
+        const p = P(lb.p);
+        text(lb.text, p.x + W * (lb.r + 0.005), p.y + W * 0.0035, `500 ${W * 0.0092}px ${CAPS}`, "rgba(222,228,242,0.72)", "left", W * 0.0014);
       }
-
-      /* 3 · a handful of elegant star labels (brightest, not too central) */
-      ctx.font = `500 ${W * 0.0105}px ${CAPS}`;
-      ctx.textAlign = "left";
-      ctx.fillStyle = "rgba(210,220,240,0.72)";
-      ctx.letterSpacing = `${W * 0.0016}px`;
-      let labelled = 0;
-      for (const s of NAMED_STARS) {
-        if (labelled >= 9) break;
-        if (s.mag > 1.7) continue;
-        const p = toXY(s.ra, s.dec);
-        if (!p || p.c < RHO * 0.16 || p.c > RHO * 0.9) continue;
-        const r = Math.max(1.2, 4.7 - (s.mag + 1.5) * 0.72);
-        ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 4;
-        ctx.fillText(s.name.toUpperCase(), p.sx + r + W * 0.006, p.sy + W * 0.004);
-        ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
-        labelled++;
+      if (chart.constellationLabel) {
+        const p = P(chart.constellationLabel.p);
+        text(chart.constellationLabel.text, p.x, p.y, `600 ${W * 0.0112}px ${CAPS}`, GOLD_SOFT, "center", W * 0.004);
       }
-      ctx.letterSpacing = "0px";
-      ctx.textAlign = "center";
-
-      /* 4 · the dedicated star — golden marker at the centre */
-      const halo = ctx.createRadialGradient(ccx, ccy, 0, ccx, ccy, W * 0.055);
-      halo.addColorStop(0, "rgba(255,228,150,0.85)");
-      halo.addColorStop(0.28, "rgba(240,198,104,0.32)");
-      halo.addColorStop(1, "rgba(240,198,104,0)");
-      ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(ccx, ccy, W * 0.055, 0, Math.PI * 2); ctx.fill();
-
-      ctx.strokeStyle = "rgba(232,196,110,0.55)";
-      ctx.lineWidth = 1.1;
-      ctx.beginPath(); ctx.arc(ccx, ccy, W * 0.026, 0, Math.PI * 2); ctx.stroke();
-
-      ctx.shadowColor = "rgba(255,214,130,0.9)"; ctx.shadowBlur = 14;
-      ctx.fillStyle = "#fff4d6";
-      ctx.beginPath(); ctx.arc(ccx, ccy, W * 0.0055, 0, Math.PI * 2); ctx.fill();
-      /* four-point flare */
-      ctx.strokeStyle = "rgba(255,226,150,0.85)";
-      ctx.lineWidth = 1.4;
-      const fl = W * 0.020;
+      noShadow();
+    }
+    /* cardinal points (north up, east left — the sky seen from below) */
+    {
+      const f = `600 ${W * 0.0118}px ${CAPS}`;
+      const d = R * 0.9;
+      shadow("rgba(0,0,0,0.7)", 4);
+      text("N", ccx, ccy - d + W * 0.004, f, GOLD_SOFT);
+      text("S", ccx, ccy + d + W * 0.004, f, GOLD_SOFT);
+      text("E", ccx - d, ccy + W * 0.004, f, GOLD_SOFT);
+      text("O", ccx + d, ccy + W * 0.004, f, GOLD_SOFT);
+      noShadow();
+    }
+    /* the dedicated star */
+    {
+      const halo = ctx.createRadialGradient(ccx, ccy, 0, ccx, ccy, W * 0.06);
+      halo.addColorStop(0, "rgba(255,232,160,0.9)"); halo.addColorStop(0.25, "rgba(244,204,110,0.35)"); halo.addColorStop(1, "rgba(244,204,110,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(ccx, ccy, W * 0.06, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(236,200,116,0.6)"; ctx.lineWidth = W * 0.0009;
+      ctx.beginPath(); ctx.arc(ccx, ccy, W * 0.024, 0, Math.PI * 2); ctx.stroke();
+      shadow("rgba(255,216,130,0.95)", 16);
+      ctx.fillStyle = "#fff6dc";
+      const fl = W * 0.03, fw = W * 0.0042;
       ctx.beginPath();
-      ctx.moveTo(ccx - fl, ccy); ctx.lineTo(ccx + fl, ccy);
-      ctx.moveTo(ccx, ccy - fl); ctx.lineTo(ccx, ccy + fl);
-      ctx.stroke();
-      ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
-
-      ctx.restore();
+      ctx.moveTo(ccx, ccy - fl); ctx.lineTo(ccx + fw, ccy - fw); ctx.lineTo(ccx + fl, ccy); ctx.lineTo(ccx + fw, ccy + fw);
+      ctx.lineTo(ccx, ccy + fl); ctx.lineTo(ccx - fw, ccy + fw); ctx.lineTo(ccx - fl, ccy); ctx.lineTo(ccx - fw, ccy - fw);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(ccx, ccy, W * 0.0055, 0, Math.PI * 2); ctx.fill();
+      noShadow();
+      shadow("rgba(0,0,0,0.8)", 6);
+      text(data.starName, ccx + W * 0.034, ccy - W * 0.022, `italic 400 ${W * 0.024}px ${ITALIC}`, GOLD_LIGHT, "left");
+      noShadow();
     }
-
-    /* ── Overline label ── */
-    ctx.font = `600 ${W * 0.0135}px ${CAPS}`;
-    ctx.fillStyle = GOLD_SOFT;
-    ctx.letterSpacing = `${W * 0.010}px`;
-    setSh("rgba(0,0,0,0.55)", 4);
-    ctx.fillText("VOTRE ÉTOILE", cx + W * 0.005, H * 0.688);
-    clrSh();
-    ctx.letterSpacing = "0px";
-
-    /* ── 1 · Star name (hero, auto-scaled, gold) ── */
-    const name = (starName || "Étoile Dédiée").toUpperCase();
-    const maxNameW = W * 0.78;
-    let nf = W * 0.070;
-    ctx.letterSpacing = `${W * 0.006}px`;
-    for (; nf > W * 0.036; nf -= 1) {
-      ctx.font = `600 ${nf}px ${SERIF}`;
-      if (ctx.measureText(name).width <= maxNameW) break;
-    }
-    const nameY = H * 0.724;
-    const goldGrad = ctx.createLinearGradient(0, nameY - nf, 0, nameY + nf * 0.25);
-    goldGrad.addColorStop(0, "#f5e6a8");
-    goldGrad.addColorStop(0.5, "#e3c164");
-    goldGrad.addColorStop(1, "#c99a3f");
-    setSh("rgba(217,178,90,0.45)", 30);
-    ctx.fillStyle = goldGrad;
-    ctx.fillText(name, cx, nameY);
-    clrSh();
-    ctx.letterSpacing = "0px";
-
-    /* ── 2 · Gold ornament divider (line · diamond · line) ── */
-    const dY = H * 0.748;
-    const half = W * 0.155;
-    const gap = W * 0.020;
-    const grad = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
-    grad.addColorStop(0, "rgba(210,172,92,0)");
-    grad.addColorStop(0.5, GOLD_LINE);
-    grad.addColorStop(1, "rgba(210,172,92,0)");
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(cx - half, dY); ctx.lineTo(cx - gap, dY);
-    ctx.moveTo(cx + gap, dY); ctx.lineTo(cx + half, dY);
-    ctx.stroke();
-    ctx.save();
-    ctx.translate(cx, dY);
-    ctx.rotate(Math.PI / 4);
-    const ds = W * 0.0072;
-    setSh("rgba(217,178,90,0.6)", 10);
-    ctx.fillStyle = GOLD;
-    ctx.fillRect(-ds, -ds, ds * 2, ds * 2);
-    ctx.fillStyle = "rgba(255,244,214,0.9)";
-    ctx.fillRect(-ds * 0.34, -ds * 0.34, ds * 0.68, ds * 0.68);
-    clrSh();
     ctx.restore();
 
-    /* ── 3 · Celestial coordinates of the star ── */
-    if (highlight) {
-      ctx.font = `600 ${W * 0.0195}px ${CAPS}`;
-      ctx.fillStyle = SILVER;
-      ctx.letterSpacing = `${W * 0.004}px`;
-      setSh("rgba(0,0,0,0.55)", 6);
-      ctx.fillText(
-        `AR  ${fmtRA(highlight.ra)}      DÉC  ${fmtDec(highlight.dec)}`,
-        cx, H * 0.780
-      );
-      clrSh();
-      ctx.letterSpacing = "0px";
-    }
-
-    /* ── 4 · Place · coordinates ── */
-    const place = (locationLabel || "").toUpperCase();
-    const coords = fmtLatLng(lat, lng);
-    ctx.font = `500 ${W * 0.0155}px ${CAPS}`;
-    ctx.fillStyle = SILVER_SOFT;
-    ctx.letterSpacing = `${W * 0.0035}px`;
-    setSh("rgba(0,0,0,0.55)", 5);
-    const line4 = [place, coords].filter(Boolean).join("     ·     ");
-    if (line4) ctx.fillText(line4, cx, H * 0.806);
-
-    /* ── 5 · Date · time ── */
-    const dateStr = fmtDateFr(effDate);
-    const dl = [dateStr, time].filter(Boolean).join("     ·     ");
-    ctx.fillStyle = SILVER_MUTE;
-    if (dl) ctx.fillText(dl, cx, H * 0.828);
-    clrSh();
-    ctx.letterSpacing = "0px";
-
-    /* ── 6 · Optional personal caption (Playfair italic) ── */
-    const note = (personalMessage || "").trim();
-    if (note) {
-      ctx.font = `italic 500 ${W * 0.020}px ${SERIF}`;
-      ctx.fillStyle = "rgba(236,241,252,0.94)";
-      setSh("rgba(0,0,0,0.6)", 7);
-      const words = note.split(/\s+/);
-      const maxW = W * 0.66;
-      const lines: string[] = [];
-      let cur = "";
-      for (const w of words) {
-        const t = cur ? `${cur} ${w}` : w;
-        if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; }
-        else cur = t;
-      }
-      if (cur) lines.push(cur);
-      const shown = lines.slice(0, 2);
-      let ly = H * 0.872;
-      shown.forEach((ln, i) => {
-        const text = shown.length === 1 ? `« ${ln} »` : (i === 0 ? `« ${ln}` : `${ln} »`);
-        ctx.fillText(text, cx, ly);
-        ly += W * 0.026;
+    /* ── Personal message ── */
+    if (data.message) {
+      const f = `italic 400 ${W * L.message.size}px ${ITALIC}`;
+      ctx.font = f;
+      const lines = wrapLines(data.message, W * L.message.maxW, s => ctx.measureText(s).width, 2);
+      shadow("rgba(0,0,0,0.85)", 8);
+      lines.forEach((ln, i) => {
+        const s = lines.length === 1 ? `« ${ln} »` : i === 0 ? `« ${ln}` : `${ln} »`;
+        text(s, W / 2, H * (L.message.y + i * L.message.lineH), f, IVORY_SOFT);
       });
-      clrSh();
+      noShadow();
     }
 
-    /* ── PREVIEW watermark (unpaid) ── */
-    if (!isPaid) {
-      ctx.save();
-      ctx.translate(cx, H * 0.40);
-      ctx.rotate(-0.32);
-      ctx.font = `700 ${W * 0.052}px ${CAPS}`;
-      ctx.fillStyle = "rgba(230,238,252,0.10)";
-      ctx.letterSpacing = `${W * 0.012}px`;
-      ctx.textAlign = "center";
-      ctx.fillText("APERÇU", 0, 0);
-      ctx.restore();
+    /* ── Coordinates / registration panels ── */
+    const rows = panelRows(data);
+    const rw = L.rows;
+    for (const pl of L.panels) {
+      const x0 = W * pl.x0, x1 = W * pl.x1, y0 = H * pl.y0, y1 = H * pl.y1, rad = W * 0.012;
+      const cx = (x0 + x1) / 2;
+      ctx.font = `600 ${W * rw.titleSize}px ${CAPS}`;
+      ctx.letterSpacing = `${W * 0.0034}px`;
+      const gap = ctx.measureText(pl.title).width / 2 + W * 0.03;
       ctx.letterSpacing = "0px";
+      // translucent plate
+      ctx.fillStyle = "rgba(3,4,10,0.62)";
+      ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, rad); ctx.fill();
+      // border with a gap for the title
+      ctx.strokeStyle = GOLD_LINE; ctx.lineWidth = W * 0.0011;
+      ctx.beginPath();
+      ctx.moveTo(cx + gap, y0); ctx.lineTo(x1 - rad, y0); ctx.quadraticCurveTo(x1, y0, x1, y0 + rad);
+      ctx.lineTo(x1, y1 - rad); ctx.quadraticCurveTo(x1, y1, x1 - rad, y1);
+      ctx.lineTo(x0 + rad, y1); ctx.quadraticCurveTo(x0, y1, x0, y1 - rad);
+      ctx.lineTo(x0, y0 + rad); ctx.quadraticCurveTo(x0, y0, x0 + rad, y0);
+      ctx.lineTo(cx - gap, y0);
+      ctx.stroke();
+      // title with small diamonds
+      text(pl.title, cx, y0 + W * rw.titleSize * 0.36, `600 ${W * rw.titleSize}px ${CAPS}`, GOLD, "center", W * 0.0034);
+      for (const sx of [-1, 1]) {
+        const dx = cx + sx * (gap - W * 0.012), d = W * 0.0035;
+        ctx.fillStyle = GOLD; ctx.beginPath();
+        ctx.moveTo(dx, y0 - d); ctx.lineTo(dx + d, y0); ctx.lineTo(dx, y0 + d); ctx.lineTo(dx - d, y0); ctx.closePath(); ctx.fill();
+      }
+      for (const c of pl.cols) {
+        const list = c.rows === "coords" ? rows.left : rows.right;
+        list.forEach((r, i) => {
+          const y = H * (pl.rowTop + i * rw.h);
+          text(r.label, W * c.x, y, `500 ${W * rw.labelSize}px ${CAPS}`, GOLD_SOFT, "left", W * 0.0016);
+          // shrink a value that would not fit its column
+          let vs = W * rw.valueSize;
+          for (; vs > W * rw.valueSize * 0.7; vs -= 0.5) {
+            ctx.font = `500 ${vs}px ${CAPS}`; ctx.letterSpacing = `${W * 0.0012}px`;
+            if (ctx.measureText(r.value).width <= W * c.w) break;
+          }
+          ctx.letterSpacing = "0px";
+          text(r.value, W * c.x, y + H * rw.valueDy, `500 ${vs}px ${CAPS}`, IVORY, "left", W * 0.0012);
+        });
+      }
+      if (pl.medallion) drawMedallion(ctx, cx, (y0 + y1) / 2, W * pl.medallion, W);
     }
-  }, [bgImg, fontsReady, lat, lng, date, time, starName, personalMessage, locationLabel, highlight, isPaid]);
+
+    /* ── Seal (models whose artwork has no emblem) ── */
+    if (L.seal) drawSeal(ctx, W * L.seal.cx, H * L.seal.cy, W * L.seal.r, W, CAPS);
+
+    /* ── QR code → public lookup page ── */
+    {
+      const q = qrMatrix(lookupUrl(data.code));
+      const s = W * L.qr.size, x = W * L.qr.cx - s / 2, y = H * L.qr.cy - s / 2;
+      const pad = s * 0.08;
+      ctx.fillStyle = "#f4ead0";
+      ctx.beginPath(); ctx.roundRect(x - pad, y - pad, s + pad * 2, s + pad * 2, W * 0.004); ctx.fill();
+      const m = s / q.size;
+      ctx.fillStyle = "#0b0b12";
+      for (let yy = 0; yy < q.size; yy++) for (let xx = 0; xx < q.size; xx++) {
+        if (q.dark(xx, yy)) ctx.fillRect(x + xx * m, y + yy * m, m + 0.4, m + 0.4);
+      }
+      shadow("rgba(0,0,0,0.7)", 4);
+      text("VÉRIFIER L'ÉTOILE", W * L.qr.cx, y + s + pad + H * 0.0115, `500 ${W * 0.0078}px ${CAPS}`, GOLD_SOFT, "center", W * 0.0016);
+      noShadow();
+    }
+
+    /* ── Date pill ── */
+    if (L.date) {
+      const ds = (data.dateIso && rows.right[0].value) || "";
+      if (ds && ds !== "—") {
+        const f = `600 ${W * L.date.size}px ${CAPS}`;
+        ctx.font = f; ctx.letterSpacing = `${W * L.date.spacing}px`;
+        const tw = ctx.measureText(ds).width; ctx.letterSpacing = "0px";
+        const pw = tw + W * 0.07, ph = H * 0.027, px = W / 2 - pw / 2, py = H * L.date.y - ph / 2;
+        ctx.fillStyle = "rgba(3,4,10,0.7)";
+        ctx.beginPath(); ctx.roundRect(px, py, pw, ph, W * 0.006); ctx.fill();
+        ctx.strokeStyle = GOLD_LINE; ctx.lineWidth = W * 0.0011; ctx.stroke();
+        ctx.strokeStyle = "rgba(214,178,98,0.28)"; ctx.lineWidth = W * 0.0006;
+        ctx.beginPath(); ctx.roundRect(px + W * 0.003, py + W * 0.003, pw - W * 0.006, ph - W * 0.006, W * 0.004); ctx.stroke();
+        text(ds, W / 2, H * L.date.y + W * L.date.size * 0.36, f, GOLD, "center", W * L.date.spacing);
+      }
+    }
+
+    /* ── Preview watermark (before payment) ── */
+    if (!data.isPaid) {
+      ctx.save();
+      ctx.translate(W / 2, H * L.watermarkY);
+      ctx.rotate(-0.32);
+      text("APERÇU", 0, 0, `700 ${W * 0.06}px ${CAPS}`, "rgba(240,236,224,0.11)", "center", W * 0.014);
+      ctx.restore();
+    }
+  }, [bgImg, fontsReady, data, chart, L]);
 
   useEffect(() => { draw(); }, [draw]);
 
@@ -428,8 +334,95 @@ export default function PremiumStarMap({
       <canvas
         ref={canvasRef}
         className="w-full h-auto rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] ring-1 ring-[#d9b25a]/15"
-        style={{ aspectRatio: "1024 / 1536" }}
+        style={{ aspectRatio: `1 / ${L.ratio}` }}
+        role="img"
+        aria-label={`Carte du ciel de l'étoile ${data.starName}`}
       />
     </div>
   );
+}
+
+/** Eight-point compass star path centred on (cx, cy). */
+function compassPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI) / 8;
+    const rr = i % 4 === 0 ? r : i % 2 === 0 ? r * 0.55 : r * 0.17;
+    const x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function goldFill(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  g.addColorStop(0, GOLD_LIGHT); g.addColorStop(0.5, GOLD); g.addColorStop(1, GOLD_DEEP);
+  return g;
+}
+
+function drawMedallion(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, W: number) {
+  ctx.save();
+  ctx.fillStyle = "rgba(10,9,6,0.85)";
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = GOLD_LINE; ctx.lineWidth = W * 0.0012;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = W * 0.0006;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, Math.PI * 2); ctx.stroke();
+  // tick marks
+  ctx.strokeStyle = "rgba(214,178,98,0.45)";
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2, r1 = r * 0.86, r2 = r * (i % 4 === 0 ? 0.78 : 0.82);
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
+  }
+  ctx.shadowColor = "rgba(240,205,120,0.6)"; ctx.shadowBlur = 8;
+  ctx.fillStyle = goldFill(ctx, cx, cy, r * 0.62);
+  compassPath(ctx, cx, cy, r * 0.62); ctx.fill();
+  ctx.restore();
+}
+
+function drawSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, W: number, CAPS: string) {
+  ctx.save();
+  const bg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+  bg.addColorStop(0, "rgba(58,44,18,0.95)"); bg.addColorStop(1, "rgba(18,14,6,0.95)");
+  ctx.fillStyle = bg;
+  ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+  ctx.strokeStyle = goldFill(ctx, cx, cy, r); ctx.lineWidth = W * 0.0022;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.97, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = W * 0.0009;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.79, 0, Math.PI * 2); ctx.stroke();
+  // circular wording
+  const fs = r * 0.165;
+  ctx.font = `600 ${fs}px ${CAPS}`;
+  ctx.fillStyle = GOLD;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const tr = r * 0.88;
+  const arcText = (s: string, centre: number, top: boolean) => {
+    const chars = [...s];
+    const widths = chars.map(c => ctx.measureText(c).width + fs * 0.12);
+    const total = widths.reduce((a, b) => a + b, 0);
+    let ang = centre + (top ? -1 : 1) * (total / tr) / 2;
+    chars.forEach((c, i) => {
+      const step = widths[i] / tr;
+      const a = ang + (top ? 1 : -1) * step / 2;
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * tr, cy + Math.sin(a) * tr);
+      ctx.rotate(top ? a + Math.PI / 2 : a - Math.PI / 2);
+      ctx.fillText(c, 0, 0);
+      ctx.restore();
+      ang += (top ? 1 : -1) * step;
+    });
+  };
+  arcText(SEAL_TOP, -Math.PI / 2, true);
+  arcText(SEAL_BOTTOM, Math.PI / 2, false);
+  for (const a of [Math.PI, 0]) {
+    const x = cx + Math.cos(a) * tr, y = cy + Math.sin(a) * tr, d = r * 0.045;
+    ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.fill();
+  }
+  ctx.textBaseline = "alphabetic";
+  ctx.shadowColor = "rgba(240,205,120,0.5)"; ctx.shadowBlur = 8;
+  ctx.fillStyle = goldFill(ctx, cx, cy, r * 0.6);
+  compassPath(ctx, cx, cy, r * 0.6); ctx.fill();
+  ctx.restore();
 }

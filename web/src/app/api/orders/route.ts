@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
       certificateFrame,
       certificateBg,
       certificateOrientation,
+      starMapBg,
       shippingName,
       shippingAddress,
       shippingCity,
@@ -95,6 +96,8 @@ export async function POST(req: NextRequest) {
         certificateFrame: certificateFrame || "none",
         certificateBg: certificateBg || "default",
         certificateOrientation: certificateOrientation || "portrait",
+        // star map artwork model (lib/starmap-poster.ts); unknown values keep the default
+        starMapBg: starMapBg === "lac" || starMapBg === "celeste" ? starMapBg : "default",
         deliveryType,
         ...(secondStarId ? { secondStarId, secondStarName } : {}),
         shippingName,
