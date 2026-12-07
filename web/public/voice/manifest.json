@@ -1,14 +1,14 @@
 {
   "fr": {
-    "welcome": "c43b266b4852",
-    "occasion_picked": "fbf2775e50a1",
-    "sky_hint": "8d0daffefe37",
-    "order_step1": "852293e7ad08",
-    "order_step2": "add20e8fbdda",
-    "order_step3": "aa0e7dfa706d",
-    "order_step4": "72ff3d1e6268",
-    "order_done": "6d55ae9df86a",
-    "skyview_welcome": "92537e5e9b00"
+    "welcome": "b8899c540af1",
+    "occasion_picked": "b808bdef59fb",
+    "sky_hint": "7cf3c20a1ca0",
+    "order_step1": "d08ca587ca26",
+    "order_step2": "1186e816d4c8",
+    "order_step3": "835194bdce8c",
+    "order_step4": "7d711a61e27d",
+    "order_done": "ddb5e18bb803",
+    "skyview_welcome": "f8adf74b1eca"
   },
   "en": {
     "welcome": "71ba8582f5e4",
@@ -22,14 +22,14 @@
     "skyview_welcome": "a9af85bd1ca0"
   },
   "ar": {
-    "welcome": "7ef52cc31511",
-    "occasion_picked": "9782ed46b992",
-    "sky_hint": "53bb7bb8ab99",
-    "order_step1": "ff4825dba621",
-    "order_step2": "1a87b15814c3",
-    "order_step3": "24ae3f24daf2",
-    "order_step4": "27cdebe68e98",
-    "order_done": "b0dc88409307",
-    "skyview_welcome": "164658356029"
+    "welcome": "2908ffcb593f",
+    "occasion_picked": "d71336e4c1ce",
+    "sky_hint": "f106e61673e7",
+    "order_step1": "85fe483e1fd7",
+    "order_step2": "43d681b89dcd",
+    "order_step3": "f03f27d9391a",
+    "order_step4": "2d009ddd9345",
+    "order_done": "207c5e3f4eec",
+    "skyview_welcome": "202a8745cd04"
   }
 }

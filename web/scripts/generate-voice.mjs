@@ -7,7 +7,7 @@
  *   node scripts/generate-voice.mjs --only welcome,order_step1
  *
  * Reads ELEVENLABS_API_KEY (required) and optionally ELEVENLABS_VOICE_ID,
- * ELEVENLABS_VOICE_ID_FR / _EN / _AR, ELEVENLABS_MODEL from the environment
+ * ELEVENLABS_VOICE_ID_FR / _EN / _AR, ELEVENLABS_MODEL (+ _FR / _EN / _AR) from the environment
  * or from web/.env.dev / web/.env (values are never printed).
  *
  * Output: public/voice/<lang>/<id>.mp3 + public/voice/manifest.json
@@ -48,6 +48,7 @@ if (!API_KEY) {
 const DEFAULT_VOICE = process.env.ELEVENLABS_VOICE_ID || "EXAVITQu4vr4xnSDxMaL";
 const voiceFor = (lang) => process.env[`ELEVENLABS_VOICE_ID_${lang.toUpperCase()}`] || DEFAULT_VOICE;
 const MODEL = process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
+const modelFor = (lang) => process.env[`ELEVENLABS_MODEL_${lang.toUpperCase()}`] || MODEL;
 
 const args = process.argv.slice(2);
 const FORCE = args.includes("--force");
@@ -64,7 +65,7 @@ async function tts(text, lang) {
     headers: { "xi-api-key": API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg" },
     body: JSON.stringify({
       text,
-      model_id: MODEL,
+      model_id: modelFor(lang),
       voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true },
     }),
   });
@@ -82,7 +83,7 @@ for (const [id, texts] of Object.entries(PHRASES)) {
     const text = texts[lang];
     if (!text) continue;
     const file = path.join(OUT_DIR, lang, `${id}.mp3`);
-    const h = hash(`${MODEL}|${voiceFor(lang)}|${text}`);
+    const h = hash(`${modelFor(lang)}|${voiceFor(lang)}|${text}`);
     if (!FORCE && manifest[lang]?.[id] === h && fs.existsSync(file)) { skipped++; continue; }
     try {
       const { buf } = await tts(text, lang);
