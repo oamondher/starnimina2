@@ -29,6 +29,7 @@ import Footer from "@/components/Footer";
 import StarField from "@/components/StarField";
 import PackageCard from "@/components/PackageCard";
 import PromoBanner from "@/components/PromoBanner";
+import HeroStory from "@/components/HeroStory";
 import { useI18n } from "@/lib/i18n";
 import { useVoiceGuide } from "@/components/voice/VoiceGuide";
 
@@ -386,35 +387,13 @@ export default function Home() {
       <StarField />
       <Navbar />
 
-      {/* ═══════════ HERO — full-screen image background ═══════════ */}
+      {/* ═══════════ HERO — opening film: the story of the gift ═══════════ */}
       <section
         ref={heroRef}
-        className="relative z-10 min-h-[78vh] sm:min-h-[80vh] overflow-hidden flex flex-col items-start justify-end text-left"
+        className="relative z-10 lg:min-h-[92vh] overflow-hidden flex flex-col items-start lg:justify-end text-left bg-[#020108]"
       >
-        {/* ── Cinematic video background — poster image shown until video loads ── */}
-        <div className="absolute inset-0 pointer-events-none">
-          <img
-            src="/media/hero-cover-2026.png"
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover"
-            loading="eager"
-            fetchPriority="high"
-          />
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            className="absolute inset-0 w-full h-full object-cover motion-reduce:hidden"
-            poster="/media/hero-cover-2026.png"
-          >
-            <source src="/media/hero-new.mp4" type="video/mp4" />
-          </video>
-          {/* Minimal gradient only at bottom for text readability */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#020108] via-[#020108]/60 to-transparent" />
-        </div>
+        {/* ── Story video: stacked on mobile, full-bleed behind the text from md ── */}
+        <HeroStory lang={lang} />
 
         {/* Star particles — lightweight CSS animation, hidden on mobile for perf */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden hidden md:block">
@@ -438,7 +417,7 @@ export default function Home() {
         {/* ── Content overlay ── */}
         <motion.div
           style={{ opacity: heroOpacity, scale: heroScale, y: heroY }}
-          className="relative z-10 max-w-3xl px-6 sm:px-10 md:px-16 pt-24 sm:pt-28 pb-12 sm:pb-16"
+          className="relative z-10 max-w-3xl lg:max-w-[50%] xl:max-w-2xl px-6 sm:px-10 lg:px-16 -mt-2 pt-2 lg:mt-0 lg:pt-28 pb-12 lg:pb-24"
         >
           {/* H1 Title */}
           <motion.h1
@@ -520,15 +499,33 @@ export default function Home() {
                 <Star className="w-4 h-4 fill-[#060B18]/50" />
               </span>
             </Link>
-            <Link href="/sky-view"
-              className="group inline-flex items-center gap-2 text-[12px] sm:text-[13px] text-white/70 hover:text-[var(--gold-mid)] transition-colors px-3 py-1.5 rounded-full border border-white/10 hover:border-[var(--gold-mid)]/40 bg-white/[0.04]"
-            >
-              <span className="relative flex w-2 h-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--gold-mid)] opacity-70"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--gold-mid)]"></span>
-              </span>
-              {t("hero.ctaSky")}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link href="/sky-view"
+                className="group inline-flex items-center gap-2 min-h-[40px] text-[12px] sm:text-[13px] text-white/70 hover:text-[var(--gold-mid)] transition-colors px-3 py-1.5 rounded-full border border-white/10 hover:border-[var(--gold-mid)]/40 bg-white/[0.04]"
+              >
+                <span className="relative flex w-2 h-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--gold-mid)] opacity-70"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--gold-mid)]"></span>
+                </span>
+                {t("hero.ctaSky")}
+              </Link>
+              {/* Instagram follow — visible from the first screen */}
+              <a
+                href="https://www.instagram.com/starnomina.tn/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tr("تابعنا على إنستغرام @starnomina.tn", "Follow us on Instagram @starnomina.tn", "Suivez-nous sur Instagram @starnomina.tn")}
+                className="group inline-flex items-center gap-2 min-h-[40px] ps-1 pe-3.5 py-1 rounded-full border border-white/10 bg-white/[0.06] backdrop-blur-sm hover:border-[#d62976]/60 hover:bg-white/[0.1] transition-all"
+              >
+                <span className="flex items-center justify-center w-8 h-8 rounded-full bg-[linear-gradient(45deg,#feda75_0%,#fa7e1e_25%,#d62976_50%,#962fbf_75%,#4f5bd5_100%)] shadow-[0_4px_16px_rgba(214,41,118,0.45)] group-hover:scale-110 transition-transform">
+                  <Instagram className="w-4 h-4 text-white" strokeWidth={2.25} />
+                </span>
+                <span className="flex flex-col leading-tight text-start">
+                  <span className="text-[12px] sm:text-[13px] font-bold text-white">{tr("تابعنا", "Follow us", "Abonnez-vous")}</span>
+                  <span className="text-[10px] sm:text-[11px] text-white/55" dir="ltr">@starnomina.tn</span>
+                </span>
+              </a>
+            </div>
           </motion.div>
         </motion.div>
 
