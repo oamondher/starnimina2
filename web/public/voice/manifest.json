@@ -1,6 +1,6 @@
 {
   "fr": {
-    "welcome": "b8899c540af1",
+    "welcome": "4b5bafc60bc0",
     "occasion_picked": "b808bdef59fb",
     "sky_hint": "7cf3c20a1ca0",
     "order_step1": "d08ca587ca26",
@@ -11,7 +11,7 @@
     "skyview_welcome": "f8adf74b1eca"
   },
   "en": {
-    "welcome": "71ba8582f5e4",
+    "welcome": "79cb3c0d354e",
     "occasion_picked": "236593c684ed",
     "sky_hint": "95ce4b290a50",
     "order_step1": "7c1c925c09f5",
@@ -22,7 +22,7 @@
     "skyview_welcome": "a9af85bd1ca0"
   },
   "ar": {
-    "welcome": "2908ffcb593f",
+    "welcome": "8777ab7ce500",
     "occasion_picked": "d71336e4c1ce",
     "sky_hint": "f106e61673e7",
     "order_step1": "85fe483e1fd7",
