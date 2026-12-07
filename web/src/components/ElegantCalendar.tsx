@@ -1,10 +1,10 @@
 "use client";
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 
 /* ─── Constants ─── */
-const DAYS_FR = ["L", "M", "M", "J", "V", "S", "D"];
+const DAYS_FR = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const MONTHS_FR = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
   "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
@@ -14,200 +14,239 @@ interface ElegantCalendarProps {
   value: string; // ISO yyyy-mm-dd
   onChange: (iso: string) => void;
   className?: string;
+  /** Earliest selectable year in the year picker (default 1920) */
+  minYear?: number;
+  /** Latest selectable year in the year picker (default: this year + 10) */
+  maxYear?: number;
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+const toIso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
+
 /**
- * Premium, minimalist date picker — Apple-style.
- * Clean monochrome surface, subtle gold accent, compact footprint.
- * No decorative particles or emoji: pure modern-luxe.
+ * Luxury date picker — black glass, gold accents.
+ * Header « < Décembre 2023 > »: arrows change month, clicking the title opens
+ * a month + year picker so a date decades away is two taps away.
  */
-export default function ElegantCalendar({ value, onChange, className }: ElegantCalendarProps) {
+export default function ElegantCalendar({ value, onChange, className, minYear = 1920, maxYear }: ElegantCalendarProps) {
   const today = new Date();
+  const lastYear = maxYear ?? today.getFullYear() + 10;
   const selected = value ? new Date(value + "T00:00:00") : null;
 
   const [viewYear, setViewYear] = useState(selected?.getFullYear() ?? today.getFullYear());
   const [viewMonth, setViewMonth] = useState(selected?.getMonth() ?? today.getMonth());
-  const [direction, setDirection] = useState(0); // -1 prev, 1 next
-  const [showYearPicker, setShowYearPicker] = useState(false);
+  const [direction, setDirection] = useState(0);
+  const [picker, setPicker] = useState<null | "year" | "month">(null);
+  const yearListRef = useRef<HTMLDivElement>(null);
 
-  /* ─── Navigation ─── */
+  // Follow external changes (e.g. restored draft) — adjust during render, no effect
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    const d = value ? new Date(value + "T00:00:00") : null;
+    if (d && !isNaN(d.getTime())) { setViewYear(d.getFullYear()); setViewMonth(d.getMonth()); }
+  }
+
+  // Scroll the selected year into view when the year list opens
+  useEffect(() => {
+    if (picker !== "year") return;
+    const el = yearListRef.current?.querySelector<HTMLElement>(`[data-year="${viewYear}"]`);
+    el?.scrollIntoView({ block: "center" });
+  }, [picker, viewYear]);
+
   const goNext = useCallback(() => {
     setDirection(1);
-    if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1); }
+    if (viewMonth === 11) { setViewMonth(0); setViewYear(y => Math.min(lastYear, y + 1)); }
     else setViewMonth(m => m + 1);
-  }, [viewMonth]);
+  }, [viewMonth, lastYear]);
 
   const goBack = useCallback(() => {
     setDirection(-1);
-    if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); }
+    if (viewMonth === 0) { setViewMonth(11); setViewYear(y => Math.max(minYear, y - 1)); }
     else setViewMonth(m => m - 1);
-  }, [viewMonth]);
+  }, [viewMonth, minYear]);
 
-  /* ─── Build grid ─── */
   const grid = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1);
     let startDay = firstDay.getDay() - 1; // Mon=0
     if (startDay < 0) startDay = 6;
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
-
     const cells: { day: number; current: boolean; iso: string }[] = [];
-
-    // prev month fill
     for (let i = startDay - 1; i >= 0; i--) {
       const d = daysInPrevMonth - i;
       const m = viewMonth === 0 ? 11 : viewMonth - 1;
       const y = viewMonth === 0 ? viewYear - 1 : viewYear;
-      cells.push({ day: d, current: false, iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}` });
+      cells.push({ day: d, current: false, iso: toIso(y, m, d) });
     }
-    // current month
-    for (let d = 1; d <= daysInMonth; d++) {
-      cells.push({ day: d, current: true, iso: `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}` });
-    }
-    // fill next month
-    const remaining = 42 - cells.length;
+    for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, current: true, iso: toIso(viewYear, viewMonth, d) });
+    // complete the last week only (5 or 6 rows, no empty 6th row)
+    const rows = Math.ceil(cells.length / 7);
+    const remaining = rows * 7 - cells.length;
     for (let d = 1; d <= remaining; d++) {
       const m = viewMonth === 11 ? 0 : viewMonth + 1;
       const y = viewMonth === 11 ? viewYear + 1 : viewYear;
-      cells.push({ day: d, current: false, iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}` });
+      cells.push({ day: d, current: false, iso: toIso(y, m, d) });
     }
     return cells;
   }, [viewYear, viewMonth]);
 
-  const isSelected = (iso: string) => value === iso;
-  const isToday = (iso: string) => today.toISOString().slice(0, 10) === iso;
+  const todayIso = toIso(today.getFullYear(), today.getMonth(), today.getDate());
+  const years = useMemo(() => {
+    const out: number[] = [];
+    for (let y = lastYear; y >= minYear; y--) out.push(y);
+    return out;
+  }, [minYear, lastYear]);
+
+  const pick = (iso: string, current: boolean) => {
+    onChange(iso);
+    if (!current) {
+      const d = new Date(iso + "T00:00:00");
+      setDirection(d < new Date(viewYear, viewMonth, 1) ? -1 : 1);
+      setViewYear(d.getFullYear());
+      setViewMonth(d.getMonth());
+    }
+  };
+
+  const navBtn = "w-10 h-10 rounded-full flex items-center justify-center text-[#e8c66a] hover:bg-[#c9a84c]/10 transition-colors active:scale-90 disabled:opacity-30";
 
   return (
-    <div
-      className={`relative w-full max-w-[320px] rounded-2xl border border-white/10 bg-[#0b0b16]/90 backdrop-blur-xl shadow-[0_8px_40px_-12px_rgba(0,0,0,0.7)] ${className ?? ""}`}
-    >
+    <div className={`relative w-full rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.015] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ${className ?? ""}`}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-3">
-        <button
-          type="button"
-          onClick={() => setShowYearPicker(!showYearPicker)}
-          className="text-[13px] font-semibold text-white tracking-tight hover:text-[#c9a84c] transition-colors"
-        >
-          {MONTHS_FR[viewMonth]} <span className="text-white/40">{viewYear}</span>
-          <span className="text-white/30 text-[10px] ml-1">▼</span>
+      <div className="flex items-center justify-between px-3 sm:px-4 pt-3 pb-2">
+        <button type="button" onClick={goBack} aria-label="Mois précédent" className={navBtn} disabled={viewYear === minYear && viewMonth === 0}>
+          <ChevronLeft className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={goBack}
-            aria-label="Mois précédent"
-            className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors active:scale-90"
+            onClick={() => setPicker(p => (p === "month" ? null : "month"))}
+            aria-expanded={picker === "month"}
+            className={`px-2.5 py-1.5 rounded-lg text-[17px] sm:text-lg font-medium tracking-tight transition-colors ${picker === "month" ? "text-[#f3d98b] bg-[#c9a84c]/10" : "text-white hover:text-[#f3d98b]"}`}
           >
-            <ChevronLeft className="w-4 h-4" />
+            {MONTHS_FR[viewMonth]}
           </button>
           <button
             type="button"
-            onClick={goNext}
-            aria-label="Mois suivant"
-            className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors active:scale-90"
+            onClick={() => setPicker(p => (p === "year" ? null : "year"))}
+            aria-expanded={picker === "year"}
+            aria-label="Choisir l'année"
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[17px] sm:text-lg font-medium tabular-nums transition-colors ${picker === "year" ? "text-[#f3d98b] bg-[#c9a84c]/10" : "text-white hover:text-[#f3d98b]"}`}
           >
-            <ChevronRight className="w-4 h-4" />
+            {viewYear}
+            <ChevronDown className={`w-4 h-4 text-[#e8c66a]/80 transition-transform ${picker === "year" ? "rotate-180" : ""}`} />
           </button>
         </div>
+
+        <button type="button" onClick={goNext} aria-label="Mois suivant" className={navBtn} disabled={viewYear === lastYear && viewMonth === 11}>
+          <ChevronRight className="w-5 h-5" />
+        </button>
       </div>
 
-      {/* Year/Month Picker */}
-      {showYearPicker && (
-        <div className="px-3 pb-3">
-          {/* Year row */}
-          <div className="flex items-center justify-between mb-2">
-            <button type="button" onClick={() => setViewYear(y => y - 1)} className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06]">
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-white font-bold text-lg">{viewYear}</span>
-            <button type="button" onClick={() => setViewYear(y => y + 1)} className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06]">
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-          {/* Month grid */}
-          <div className="grid grid-cols-4 gap-1.5">
-            {MONTHS_FR.map((m, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => { setViewMonth(i); setShowYearPicker(false); }}
-                className={`py-2 rounded-lg text-[11px] font-medium transition-all ${
-                  i === viewMonth
-                    ? "bg-[#c9a84c]/20 text-[#c9a84c] border border-[#c9a84c]/30"
-                    : "text-white/60 hover:bg-white/[0.06] hover:text-white"
-                }`}
-              >
-                {m.slice(0, 3)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Day headers */}
-      <div className="grid grid-cols-7 px-3">
-        {DAYS_FR.map((d, i) => (
-          <div key={i} className="text-center text-[10px] font-medium text-white/30 uppercase py-1">
-            {d}
-          </div>
-        ))}
-      </div>
-
-      {/* Grid */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`${viewYear}-${viewMonth}`}
-          initial={{ opacity: 0, x: direction * 16 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: direction * -16 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="grid grid-cols-7 gap-0.5 px-3 pb-3"
-        >
-          {grid.map((cell, i) => {
-            const sel = isSelected(cell.iso);
-            const tod = isToday(cell.iso);
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => onChange(cell.iso)}
-                className={`
-                  relative w-full aspect-square rounded-full flex items-center justify-center text-[13px] transition-colors duration-150
-                  ${!cell.current ? "text-white/20" : sel ? "text-black font-semibold" : "text-white/80 hover:bg-white/[0.06]"}
-                `}
-              >
-                {sel && (
-                  <motion.div
-                    layoutId="cal-selected"
-                    className="absolute inset-[3px] rounded-full bg-gradient-to-b from-[#f5e6a8] to-[#dbc782]"
-                    transition={{ type: "spring", stiffness: 500, damping: 34 }}
-                  />
-                )}
-                <span className="relative z-10">{cell.day}</span>
-                {tod && !sel && (
-                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#dbc782]" />
-                )}
-              </button>
-            );
-          })}
-        </motion.div>
-      </AnimatePresence>
-
-      {/* Selected date footer */}
-      <AnimatePresence initial={false}>
-        {value && (
+      <AnimatePresence mode="wait" initial={false}>
+        {picker === "year" ? (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden border-t border-white/[0.06]"
+            key="years"
+            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.15 }}
+            className="px-3 sm:px-4 pb-4"
           >
-            <div className="px-4 py-2.5 text-center">
-              <span className="text-[11px] text-white/60 capitalize">
-                {selected?.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-              </span>
+            <p className="text-[11px] text-white/45 text-center mb-2">Choisissez l&apos;année</p>
+            <div ref={yearListRef} className="grid grid-cols-4 gap-2 max-h-[264px] overflow-y-auto pe-1 [scrollbar-width:thin]">
+              {years.map(y => (
+                <button
+                  key={y}
+                  data-year={y}
+                  type="button"
+                  onClick={() => { setViewYear(y); setPicker("month"); }}
+                  className={`h-11 rounded-xl text-[15px] tabular-nums transition-all border ${
+                    y === viewYear
+                      ? "border-[#e8c66a] text-[#f3d98b] bg-[#c9a84c]/15 shadow-[0_0_16px_rgba(232,198,106,0.25)]"
+                      : y === today.getFullYear()
+                        ? "border-[#c9a84c]/35 text-white bg-white/[0.03] hover:border-[#c9a84c]/70"
+                        : "border-white/[0.06] text-white/80 bg-white/[0.02] hover:border-[#c9a84c]/50 hover:text-white"
+                  }`}
+                >
+                  {y}
+                </button>
+              ))}
             </div>
+          </motion.div>
+        ) : picker === "month" ? (
+          <motion.div
+            key="months"
+            initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.15 }}
+            className="px-3 sm:px-4 pb-4"
+          >
+            <p className="text-[11px] text-white/45 text-center mb-2">Choisissez le mois · {viewYear}</p>
+            <div className="grid grid-cols-3 gap-2">
+              {MONTHS_FR.map((m, i) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => { setDirection(i > viewMonth ? 1 : -1); setViewMonth(i); setPicker(null); }}
+                  className={`h-11 rounded-xl text-[14px] transition-all border ${
+                    i === viewMonth
+                      ? "border-[#e8c66a] text-[#f3d98b] bg-[#c9a84c]/15 shadow-[0_0_16px_rgba(232,198,106,0.25)]"
+                      : "border-white/[0.06] text-white/80 bg-white/[0.02] hover:border-[#c9a84c]/50 hover:text-white"
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div key="days" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+            {/* Day headers */}
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 px-3 sm:px-4 pb-1">
+              {DAYS_FR.map(d => (
+                <div key={d} className="text-center text-[12px] sm:text-[13px] text-white/75 py-1.5">{d}</div>
+              ))}
+            </div>
+
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${viewYear}-${viewMonth}`}
+                initial={{ opacity: 0, x: direction * 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: direction * -16 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="grid grid-cols-7 gap-1.5 sm:gap-2 px-3 sm:px-4 pb-4"
+              >
+                {grid.map((cell, i) => {
+                  const sel = value === cell.iso;
+                  const tod = todayIso === cell.iso;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => pick(cell.iso, cell.current)}
+                      aria-pressed={sel}
+                      aria-label={new Date(cell.iso + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                      className={`relative h-10 sm:h-11 rounded-[10px] flex items-center justify-center text-[15px] sm:text-[16px] tabular-nums transition-all duration-150
+                        ${sel
+                          ? "text-white font-semibold"
+                          : cell.current
+                            ? "text-white bg-white/[0.035] border border-white/[0.05] hover:border-[#c9a84c]/50 hover:bg-[#c9a84c]/[0.06]"
+                            : "text-white/25 hover:text-white/50"}`}
+                    >
+                      {sel && (
+                        <motion.span
+                          layoutId="cal-selected"
+                          className="absolute inset-0 m-auto w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 border-[#e8c66a] bg-[#c9a84c]/15 shadow-[0_0_18px_rgba(232,198,106,0.45),inset_0_0_10px_rgba(232,198,106,0.2)]"
+                          transition={{ type: "spring", stiffness: 500, damping: 34 }}
+                        />
+                      )}
+                      <span className="relative z-10">{cell.day}</span>
+                      {tod && !sel && <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#e8c66a]" />}
+                    </button>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

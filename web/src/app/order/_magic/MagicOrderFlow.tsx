@@ -19,8 +19,9 @@ import {
   MapPin, Phone, Mail, User, ShieldCheck,
   Banknote, Wallet, CreditCard, ArrowRight,
   Eye, Zap, RefreshCw, X as XIcon,
-  Calendar as CalendarIcon, Pencil,
+  Calendar as CalendarIcon, Pencil, CalendarDays, PenLine, Users, Lock, Clock, Headphones,
 } from "lucide-react";
+import { validateEmail, suggestEmail } from "@/lib/email-validation";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
 import { PACKAGES, type PackageType } from "@/lib/packages";
@@ -53,6 +54,48 @@ function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: stri
     <div className="flex items-center justify-between mb-1.5">
       <label className="text-xs font-semibold text-gray-300 uppercase tracking-wider">{children}</label>
       {hint && <span className="text-[10px] text-gray-500 italic">{hint}</span>}
+    </div>
+  );
+}
+
+const goldInput =
+  "w-full bg-[#0a0b16]/80 border border-white/[0.12] rounded-2xl text-white placeholder-white/40 focus:outline-none focus:border-[#e8c66a]/80 focus:shadow-[0_0_24px_rgba(232,198,106,0.15)] transition-all";
+
+/** Black glass card with a warm gold edge glow (order form sections) */
+function GoldCard({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <section
+      className={cn(
+        "relative rounded-[28px] border border-[#c9a84c]/45 bg-gradient-to-b from-[#11121c]/90 via-[#0b0c15]/90 to-[#08090f]/95 backdrop-blur-md p-5 sm:p-7",
+        "shadow-[0_0_0_1px_rgba(232,198,106,0.06),0_0_40px_-10px_rgba(232,198,106,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]",
+        className,
+      )}
+    >
+      <span aria-hidden className="pointer-events-none absolute inset-x-10 -bottom-px h-px bg-gradient-to-r from-transparent via-[#f3d98b] to-transparent opacity-70" />
+      {children}
+    </section>
+  );
+}
+
+function CardTitle({ icon, children, aside }: { icon: React.ReactNode; children: React.ReactNode; aside?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <h3 className="flex items-center gap-3 font-playfair text-[20px] sm:text-[22px] text-[#f3d98b]">
+        <span className="text-[#e8c66a]">{icon}</span>
+        <span>{children}</span>
+      </h3>
+      {aside && <span className="text-[12px] sm:text-[13px] italic text-white/65">{aside}</span>}
+    </div>
+  );
+}
+
+function SubLabel({ icon, children, hint, htmlFor }: { icon: React.ReactNode; children: React.ReactNode; hint?: string; htmlFor: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 mb-2.5">
+      <label htmlFor={htmlFor} className="flex shrink-0 items-center gap-2.5 font-playfair text-[17px] sm:text-[18px] text-white whitespace-nowrap">
+        <span className="text-[#e8c66a]">{icon}</span>{children}
+      </label>
+      {hint && <span className="min-w-0 text-[11.5px] sm:text-[12px] leading-snug italic text-white/60 text-end">{hint}</span>}
     </div>
   );
 }
@@ -241,6 +284,8 @@ export default function MagicOrderFlow() {
       if (packageId === "binary" && (!ctx.secondStarName?.trim() || ctx.secondStarName.trim().length < 2)) return "Donnez un nom aux deux étoiles ★★";
       if (!ctx.occasion) return "Choisissez une occasion 🎁";
       if (!ctx.dedicationDate) return "Choisissez la date de dédicace 📅";
+      if (ctx.buyerName.trim().length < 2) return "Indiquez votre nom dans « De la part de »";
+      { const e = validateEmail(ctx.buyerEmail); if (e) return e; }
     }
     if (s === 1) {
       if (!autoStar) return "Veuillez patienter — nous sélectionnons votre étoile…";
@@ -251,7 +296,7 @@ export default function MagicOrderFlow() {
     }
     if (s === 3) {
       if (!ctx.buyerName.trim()) return "Votre nom est requis";
-      if (!/^\S+@\S+\.\S+$/.test(ctx.buyerEmail)) return "Email invalide";
+      { const e = validateEmail(ctx.buyerEmail); if (e) return e; }
       if (!isValidTnPhone(phoneMasked)) return "Numéro de téléphone tunisien invalide (+216 XX XXX XXX)";
       if (deliveryType === "giftbox") {
         if (!ctx.shippingAddress.trim()) return "Adresse de livraison requise";
@@ -585,12 +630,15 @@ export default function MagicOrderFlow() {
                 type="button"
                 onClick={goNext}
                 disabled={submitting || (step === 1 && autoStarLoading)}
-                className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-b from-[#ecd28c] via-[#d4ae5c] to-[#a8823a] text-[#1a1408] text-base font-bold py-4 rounded-full border border-[#f3d98b]/60 shadow-[0_10px_40px_-12px_rgba(212,174,92,0.8)] hover:shadow-[0_14px_50px_-10px_rgba(212,174,92,0.95)] transition-all disabled:opacity-50"
+                className={cn(
+                  "flex-1 flex items-center justify-center gap-3 bg-gradient-to-b from-[#f0d68f] via-[#d6b062] to-[#a8823a] text-[#1a1408] font-playfair text-[19px] md:text-[22px] font-semibold py-4 md:py-[18px] rounded-full border border-[#f6e2a6]/70 shadow-[0_0_30px_-4px_rgba(232,198,106,0.55),0_12px_40px_-14px_rgba(212,174,92,0.9)] hover:shadow-[0_0_44px_-2px_rgba(232,198,106,0.7),0_16px_50px_-12px_rgba(212,174,92,1)] hover:brightness-105 transition-all disabled:opacity-50",
+                  step === 0 && "sm:max-w-[560px] sm:mx-auto",
+                )}
               >
                 {submitting ? (
                   <><Sparkles className="w-4 h-4 animate-spin" /> Envoi…</>
                 ) : step < 3 ? (
-                  <>{step === 0 ? "Voir mon étoile" : step === 1 ? "Voir ma carte du ciel" : "Continuer"} <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} /></>
+                  <>{step === 0 ? "Voir mon étoile" : step === 1 ? "Voir ma carte du ciel" : "Continuer"} <ArrowRight className={`w-5 h-5 ${isRtl ? 'rotate-180' : ''}`} /></>
                 ) : (
                   <><ShieldCheck className="w-5 h-5" /> Valider ma commande · {formatPrice(finalPrice)}</>
                 )}
@@ -679,6 +727,14 @@ function Step1Recipient({
   isAr: boolean;
   onMessageEdit: () => void;
 }) {
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  const emailErr = validateEmail(ctx.buyerEmail);
+  // show the error once the field was left, or as soon as an "@" was typed
+  const emailError = (emailTouched || ctx.buyerEmail.includes("@")) && ctx.buyerEmail ? emailErr : emailTouched ? emailErr : null;
+  const emailOk = !emailErr;
+  const emailSuggestion = ctx.buyerEmail ? suggestEmail(ctx.buyerEmail) : null;
+  const nameError = nameTouched && ctx.buyerName.trim().length < 2 ? "Indiquez votre nom (au moins 2 caractères)" : null;
   return (
     <div className="space-y-6">
       <div>
@@ -771,95 +827,120 @@ function Step1Recipient({
         </div>
       </div>
 
-      {/* Date */}
-      <div>
-        <FieldLabel hint={ctx.dedicationDate ? isoToLongFr(ctx.dedicationDate) : "Sélectionnez une date"}>
-          Date de dédicace *
-        </FieldLabel>
+      {/* Date — gold glass card */}
+      <GoldCard className="lg:max-w-[560px]">
+        <CardTitle
+          icon={<CalendarDays className="w-6 h-6" />}
+          aside={ctx.dedicationDate ? <span className="capitalize">{isoToLongFr(ctx.dedicationDate)}</span> : "Mois et année au choix"}
+        >
+          Date de dédicace <span className="text-[#e8c66a]/70">*</span>
+        </CardTitle>
         <ElegantCalendar
           value={ctx.dedicationDate}
           onChange={(iso) => update("dedicationDate", iso)}
-          className="mt-2"
+          className="mt-4"
         />
         {ctx.dedicationDate && (() => {
           const z = zodiacForDate(ctx.dedicationDate);
           return z ? (
-            <p className="text-xs text-yellow-300/80 mt-2 flex items-center gap-1.5">
+            <p className="text-xs text-[#f3d98b]/85 mt-3 flex items-center gap-1.5">
               <span>{z.emoji}</span>
-              <span>Signe <strong>{z.sign}</strong> · Nous chercherons une étoile dans la constellation correspondante 🪄</span>
+              <span>Signe <strong>{z.sign}</strong> · Nous chercherons une étoile dans la constellation correspondante</span>
             </p>
           ) : null;
         })()}
-      </div>
+      </GoldCard>
 
-      {/* Personal message — auto-suggested */}
-      <div>
-        <FieldLabel hint={ctx.occasion ? "Pré-rempli — modifiable à votre guise" : "Choisissez d'abord une occasion"}>
-          Message personnel (apparaît sur le certificat)
-        </FieldLabel>
-        <div className="relative">
+      {/* Message + signature & contact — gold glass card */}
+      <GoldCard>
+        <CardTitle
+          icon={<PenLine className="w-6 h-6" />}
+          aside={ctx.occasion ? "Pré-rempli — modifiable à votre guise" : "Choisissez d'abord une occasion"}
+        >
+          Message personnel <span className="text-white/60 font-normal">(apparaît sur le certificat)</span>
+        </CardTitle>
+        <div className="relative mt-4">
           <textarea
             value={ctx.personalMessage}
             onChange={e => { update("personalMessage", e.target.value); onMessageEdit(); }}
-            rows={4}
+            rows={3}
             maxLength={500}
             placeholder="Le message s'affichera ici dès que vous choisissez une occasion…"
-            className={cn(inputBase, "italic font-[family-name:var(--font-playfair)] resize-none leading-relaxed")}
+            aria-label="Message personnel"
+            className={cn(goldInput, "px-5 pt-4 pb-8 italic font-playfair text-[17px] md:text-lg leading-relaxed resize-none")}
           />
-          <div className="absolute bottom-2 right-3 text-[10px] text-gray-600">
+          <div className="absolute bottom-2.5 end-4 text-[12px] text-white/40 tabular-nums">
             {ctx.personalMessage.length} / 500
           </div>
         </div>
-        {ctx.occasion && (
-          <p className="text-[11px] text-gray-500 mt-1.5 flex items-center gap-1.5">
-            <Sparkles className="w-3 h-3 text-yellow-400/60" />
-            Astuce : un message court et sincère touche plus que mille mots.
-          </p>
-        )}
-      </div>
 
-      {/* ── Buyer signature + email (early capture for trust + draft autosave + autofill of step 3) ── */}
-      <div className="pt-2 border-t border-white/5">
-        <div className="flex items-center gap-2 mb-2.5">
-          <Sparkles className="w-3.5 h-3.5 text-yellow-400/60" />
-          <span className="text-[10px] uppercase tracking-widest text-gray-400 font-semibold">Signature & contact</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="my-6 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+
+        <CardTitle icon={<Users className="w-6 h-6" />}>Signature &amp; Contact</CardTitle>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 mt-4">
           <div>
-            <FieldLabel hint="Apparaît en bas du certificat">De la part de *</FieldLabel>
+            <SubLabel icon={<User className="w-5 h-5" />} hint="Apparaît en bas du certificat" htmlFor="buyer-name">De la part de *</SubLabel>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+              <User className="absolute start-5 top-1/2 -translate-y-1/2 w-5 h-5 text-white/45 pointer-events-none" />
               <input
+                id="buyer-name"
                 type="text"
                 value={ctx.buyerName}
                 onChange={e => update("buyerName", e.target.value)}
+                onBlur={() => setNameTouched(true)}
                 placeholder="Votre nom complet"
                 maxLength={60}
-                className={cn(inputBase, "pl-10")}
+                aria-invalid={!!nameError}
+                className={cn(goldInput, "h-[60px] ps-14 pe-5 text-[17px]", nameError && "border-red-400/70 focus:border-red-400")}
                 autoComplete="name"
               />
             </div>
+            {nameError && <p className="text-[12px] text-red-300 mt-1.5">{nameError}</p>}
           </div>
           <div>
-            <FieldLabel hint="Pour recevoir le certificat HD">Email *</FieldLabel>
+            <SubLabel icon={<Mail className="w-5 h-5" />} hint="Pour recevoir le certificat HD" htmlFor="buyer-email">Email *</SubLabel>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+              <Mail className="absolute start-5 top-1/2 -translate-y-1/2 w-5 h-5 text-white/45 pointer-events-none" />
               <input
+                id="buyer-email"
                 type="email"
                 value={ctx.buyerEmail}
-                onChange={e => update("buyerEmail", e.target.value.trim())}
+                onChange={e => update("buyerEmail", e.target.value.replace(/\s+/g, ""))}
+                onBlur={() => setEmailTouched(true)}
                 placeholder="vous@exemple.tn"
-                className={cn(inputBase, "pl-10")}
+                aria-invalid={!!emailError}
+                aria-describedby="buyer-email-msg"
+                className={cn(
+                  goldInput, "h-[60px] ps-14 pe-12 text-[17px]",
+                  emailError ? "border-red-400/70 focus:border-red-400" : emailOk && "border-emerald-400/50",
+                )}
                 autoComplete="email"
                 inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
               />
+              {emailOk && <Check className="absolute end-5 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-400" aria-hidden />}
+            </div>
+            <div id="buyer-email-msg" aria-live="polite">
+              {emailError && <p className="text-[12px] text-red-300 mt-1.5">{emailError}</p>}
+              {emailSuggestion && (
+                <button
+                  type="button"
+                  onClick={() => { update("buyerEmail", emailSuggestion); setEmailTouched(true); }}
+                  className="text-[12px] text-[#f3d98b] mt-1.5 hover:underline text-start"
+                >
+                  Vouliez-vous dire <strong>{emailSuggestion}</strong> ?
+                </button>
+              )}
             </div>
           </div>
         </div>
-        <p className="text-[10px] text-gray-500 mt-2 flex items-center gap-1.5">
-          <span>🔒</span> Votre email reste confidentiel · nous l'utilisons uniquement pour vous envoyer le certificat
+        <p className="text-[13px] text-white/70 mt-5 flex items-center gap-2.5">
+          <Lock className="w-4 h-4 text-[#e8c66a] shrink-0" />
+          Votre email reste confidentiel – nous l&apos;utilisons uniquement pour vous envoyer le certificat
         </p>
-      </div>
+      </GoldCard>
     </div>
   );
 }
@@ -1549,19 +1630,20 @@ function PaymentMethodPicker({
 
 function TrustBar() {
   const items = [
-    { icon: "🇹🇳", label: "Société tunisienne · Sfax" },
-    { icon: "📞", label: "Appel de confirmation sous 24h" },
-    { icon: "🚚", label: "Livraison 48h en Tunisie" },
-    { icon: "💵", label: "Paiement à la livraison" },
-    { icon: "🔒", label: "Données sécurisées" },
-    { icon: "🎁", label: "Erreur de notre part ? Corrigée gratuitement" },
+    { icon: ShieldCheck, label: "Paiement à la livraison" },
+    { icon: Clock, label: "Livraison 48h en Tunisie" },
+    { icon: Headphones, label: "Appel de confirmation", sub: "sous 24h" },
+    { icon: Gift, label: "Erreur de notre part ?", sub: "Corrigée gratuitement" },
   ];
   return (
-    <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
+    <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-3">
       {items.map(i => (
-        <div key={i.label} className="flex items-center gap-2 bg-white/[0.02] border border-white/5 rounded-lg px-2.5 py-1.5">
-          <span className="text-sm">{i.icon}</span>
-          <span className="text-[10px] text-gray-400 leading-tight">{i.label}</span>
+        <div key={i.label} className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#0b0c15]/75 backdrop-blur-sm px-3.5 sm:px-4 py-3.5">
+          <i.icon className="w-7 h-7 sm:w-8 sm:h-8 text-[#e8c66a] shrink-0" strokeWidth={1.6} />
+          <span className="text-[12.5px] sm:text-[13.5px] text-white leading-snug">
+            {i.label}
+            {i.sub && <span className="block text-white/75">{i.sub}</span>}
+          </span>
         </div>
       ))}
     </div>
