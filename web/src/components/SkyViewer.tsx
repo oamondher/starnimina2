@@ -465,6 +465,8 @@ export default function SkyViewer({
       }
     };
     window.addEventListener("sky-reveal", handler);
+    // hosts (embed page → iframe parent / WebView) may now send reveals
+    window.dispatchEvent(new Event("sky-listening"));
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (showControls) {

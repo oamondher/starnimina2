@@ -17,7 +17,8 @@ import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, ArrowRight, Loader2, X, RotateCcw, Map as MapIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { buildSkyChart, fmtRA, fmtDec, fmtDistance } from "@/lib/starmap-poster";
+import { fmtRA, fmtDec, fmtDistance } from "@/lib/starmap-poster";
+import { equatorialToHorizontal, lst } from "@/lib/sky-engine/astro";
 import { constellationFullName } from "@/lib/utils";
 import { PACKAGES } from "@/lib/packages";
 
@@ -28,9 +29,19 @@ type RevealStar = {
   constellation: string | null; dist: number | null; hipId: number | null;
 };
 
-const IDLE = { ra: 5.6, dec: 3, field: 70 };
-const CLOSE_FIELD = 30;
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** The lens shows the real sky over Tunis (the reveal only picks stars visible there). */
+const LENS = { lat: 36.81, lon: 10.18 };
+const LENS_SRC = `/embed/sky?mode=immersive&ui=bare&lat=${LENS.lat}&lon=${LENS.lon}&place=Tunis&tz=Africa%2FTunis`;
+const MIN_ALT = 25;
+const LENS_SCALE = 0.42;
+const LENS_FOV = 38;
+
+/** Constellations spread around the sky (centre RA in hours) to find one near the meridian. */
+const MERIDIAN_CONS: [string, number][] = [
+  ["And", 0.8], ["Ari", 2.6], ["Per", 3.4], ["Tau", 4.7], ["Ori", 5.6], ["Aur", 6], ["Gem", 7.1], ["Cnc", 8.6],
+  ["Leo", 10.7], ["UMa", 11.3], ["Vir", 13.4], ["Boo", 14.7], ["Lib", 15.2], ["Her", 17.2], ["Oph", 17.3],
+  ["Lyr", 18.8], ["Aql", 19.7], ["Cyg", 20.6], ["Cap", 21], ["Peg", 22.7], ["Aqr", 22.3], ["Psc", 0.5],
+];
 
 const FRAMES = [
   { thumb: "/media/showcase/poster-shelf-thumb.webp", full: "/media/showcase/poster-shelf.webp", w: 1211, h: 1299 },
@@ -52,114 +63,130 @@ function todayIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-async function pickStar(constellation: string | null): Promise<RevealStar | null> {
-  const p = new URLSearchParams({ mode: "pick", package: "constellation", minMag: "1", maxMag: "5.5", unnamed: "1" });
-  if (constellation) p.set("constellation", constellation);
+async function fetchStars(extra: Record<string, string>): Promise<RevealStar[]> {
+  const p = new URLSearchParams({ mode: "pick", package: "constellation", minMag: "1", maxMag: "5.5", unnamed: "1", ...extra });
+  const r = await fetch(`/api/stars?${p}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`stars ${r.status}`);
+  return ((await r.json()) as { stars?: RevealStar[] }).stars ?? [];
+}
+
+/**
+ * A real, still-unnamed catalogue star that is ABOVE the horizon in the lens
+ * (Tunis, at the time the engine shows: now, or tonight's preview by day).
+ */
+async function pickStar(): Promise<RevealStar | null> {
   try {
-    const r = await fetch(`/api/stars?${p}`, { cache: "no-store" });
-    if (!r.ok) return null;
-    const { stars } = (await r.json()) as { stars?: RevealStar[] };
-    if (!stars?.length) return constellation ? pickStar(null) : null;
-    // keep stars that climb well above the horizon from Tunisia (≈ 36° N)
-    const seen = stars.filter((x) => x.dec > -25);
-    const pool = seen.length ? seen : stars;
-    return pool[Math.floor(Math.random() * Math.min(6, pool.length))];
+    const { nightPreviewTime } = await import("@/components/sky/ImmersiveUI");
+    const now = new Date();
+    const t = nightPreviewTime(LENS.lat, LENS.lon, now) ?? now;
+    const sid = lst(t, LENS.lon);
+    const hourGap = (ra: number) => { const d = Math.abs(ra - sid) % 24; return Math.min(d, 24 - d); };
+    const near = [...MERIDIAN_CONS].sort((x, y) => hourGap(x[1]) - hourGap(y[1])).slice(0, 2).map(([c]) => c);
+
+    const lists = await Promise.all([
+      fetchStars({ lat: String(LENS.lat) }),
+      ...near.map((c) => fetchStars({ constellation: c })),
+    ]);
+    const seen = new Set<string>();
+    const pool = lists.flat()
+      .filter((x) => !seen.has(x.id) && seen.add(x.id))
+      .filter((x) => equatorialToHorizontal(x.ra, x.dec, LENS.lat, LENS.lon, t).alt > MIN_ALT)
+      .sort((x, y) => x.mag - y.mag);
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * Math.min(8, pool.length))];
   } catch {
     return null;
   }
 }
 
-/* ───────────────────── Sky lens (small, paused off-screen) ───────────────────── */
+/* ───────────────────── Real sky lens (live engine, look-only) ───────────────────── */
 
-function SkyLens({ target, onArrived }: { target: RevealStar | null; onArrived: () => void }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const view = useRef({ ...IDLE });
-  const anim = useRef<{ from: typeof IDLE; to: typeof IDLE; t0: number; dur: number; done: boolean } | null>(null);
-  const arrivedAt = useRef<number | null>(null);
+/**
+ * The REAL sky engine (/embed/sky, bare immersive) over Tunis, shrunk into a
+ * small round window. It is look-only: no pointer, no focus, no keyboard —
+ * the only thing that moves it is the reveal message sent by this band.
+ */
+function RealSkyLens({ target, onArrived }: { target: RevealStar | null; onArrived: () => void }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [listening, setListening] = useState(false);
   const onArrivedRef = useRef(onArrived);
-  useEffect(() => { onArrivedRef.current = onArrived; }, [onArrived]);
+  const targetRef = useRef(target);
+  useEffect(() => { onArrivedRef.current = onArrived; targetRef.current = target; }, [onArrived, target]);
 
+  // Load the engine only when the band comes near the viewport
   useEffect(() => {
-    anim.current = target
-      ? { from: { ...view.current }, to: { ra: target.ra, dec: target.dec, field: CLOSE_FIELD }, t0: performance.now(), dur: 2200, done: false }
-      : { from: { ...view.current }, to: { ...IDLE, ra: view.current.ra }, t0: performance.now(), dur: 900, done: false };
-    arrivedAt.current = null;
-  }, [target]);
-
-  useEffect(() => {
-    const cv = ref.current;
-    const ctx = cv?.getContext("2d");
-    if (!cv || !ctx) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, visible = false, last = performance.now();
-
-    const draw = (now: number) => {
-      raf = 0;
-      if (!visible) return;
-      const dt = Math.min(64, now - last); last = now;
-      const css = cv.clientWidth;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (cv.width !== Math.round(css * dpr)) { cv.width = Math.round(css * dpr); cv.height = cv.width; }
-      const W = cv.width, R = W * 0.47, c = W / 2;
-
-      const a = anim.current;
-      if (a && !a.done) {
-        const t = reduce ? 1 : Math.min(1, (now - a.t0) / a.dur);
-        const k = ease(t);
-        let dRa = a.to.ra - a.from.ra;
-        if (dRa > 12) dRa -= 24;
-        if (dRa < -12) dRa += 24;
-        view.current = { ra: (a.from.ra + dRa * k + 24) % 24, dec: a.from.dec + (a.to.dec - a.from.dec) * k, field: a.from.field + (a.to.field - a.from.field) * k };
-        if (t >= 1) { a.done = true; if (target) { arrivedAt.current = now; onArrivedRef.current(); } }
-      } else if (!target && !reduce) {
-        view.current.ra = (view.current.ra + dt * 0.00005) % 24;
-      }
-
-      const v = view.current;
-      const chart = buildSkyChart(v.ra, v.dec, target?.constellation ?? null, v.field);
-      ctx.clearRect(0, 0, W, W);
-      ctx.save();
-      ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.clip();
-      const bg = ctx.createRadialGradient(c, c * 0.85, 0, c, c, R);
-      bg.addColorStop(0, "#161c40"); bg.addColorStop(0.65, "#0a0d22"); bg.addColorStop(1, "#04050f");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
-      const P = (p: { u: number; v: number }) => [c + p.u * R, c + p.v * R] as const;
-      for (const l of chart.lines) {
-        ctx.strokeStyle = l.own ? "rgba(240,205,120,0.9)" : "rgba(227,195,114,0.3)";
-        ctx.lineWidth = (l.own ? 1.5 : 0.8) * (W / 300);
-        ctx.beginPath(); ctx.moveTo(...P(l.a)); ctx.lineTo(...P(l.b)); ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(255,248,230,0.95)";
-      for (const s of chart.stars) {
-        const [x, y] = P(s.p);
-        ctx.beginPath(); ctx.arc(x, y, Math.max(0.9, s.r * W * 1.7), 0, Math.PI * 2); ctx.fill();
-      }
-      if (target && arrivedAt.current !== null) {
-        const t = Math.min(1, (now - arrivedAt.current) / 800);
-        const pulse = 1 + 0.12 * Math.sin(now / 420);
-        const rr = W * 0.16 * t * pulse;
-        const g = ctx.createRadialGradient(c, c, 0, c, c, rr);
-        g.addColorStop(0, "rgba(255,250,230,1)"); g.addColorStop(0.2, "rgba(255,222,140,0.7)"); g.addColorStop(1, "rgba(255,200,90,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, rr, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = `rgba(255,240,200,${0.8 * t})`; ctx.lineWidth = W / 260;
-        const L = W * 0.2 * t * pulse;
-        ctx.beginPath(); ctx.moveTo(c - L, c); ctx.lineTo(c + L, c); ctx.moveTo(c, c - L); ctx.lineTo(c, c + L); ctx.stroke();
-      }
-      ctx.restore();
-      ctx.strokeStyle = "#e3c372"; ctx.lineWidth = W / 220;
-      ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.stroke();
-      raf = requestAnimationFrame(draw);
-    };
-
+    const el = wrap.current;
+    if (!el) return;
     const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(draw); }
-    });
-    io.observe(cv);
-    return () => { io.disconnect(); if (raf) cancelAnimationFrame(raf); };
+      if (e.isIntersecting) { setMounted(true); io.disconnect(); }
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
+      const d = e.data as { source?: string; type?: string } | null;
+      if (!d || d.source !== "starnomina-sky") return;
+      if (d.type === "sky-ready") setShown(true);
+      else if (d.type === "sky-listening") { setShown(true); setListening(true); }
+      else if (d.type === "sky-revealed") {
+        onArrivedRef.current();
+        // the reveal lands very close; ease back so the whole constellation fits the small window
+        const t = targetRef.current;
+        if (t) frame.current?.contentWindow?.postMessage({ type: "navigateToStar", ra: t.ra, dec: t.dec, fov: LENS_FOV }, window.location.origin);
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  // Never leave the visitor waiting if the engine cannot start (no WebGL…)
+  useEffect(() => {
+    if (!target) return;
+    const t = setTimeout(() => onArrivedRef.current(), 12000);
+    return () => clearTimeout(t);
   }, [target]);
 
-  return <canvas ref={ref} className="w-full aspect-square block" aria-hidden="true" />;
+  useEffect(() => {
+    if (!target || !listening) return;
+    frame.current?.contentWindow?.postMessage({
+      type: "reveal", ra: target.ra, dec: target.dec,
+      name: target.hipId ? `HIP ${target.hipId}` : undefined,
+      con: target.constellation ?? undefined,
+    }, window.location.origin);
+  }, [target, listening]);
+
+  return (
+    <div ref={wrap} className="relative w-full aspect-square rounded-full overflow-hidden select-none pointer-events-none"
+      style={{ background: "radial-gradient(circle at 50% 40%, #161c40, #0a0d22 65%, #04050f)", boxShadow: "0 0 0 1.5px #e3c372, 0 0 28px -6px rgba(227,195,114,0.45)" }}
+      aria-hidden="true">
+      {!shown && <div className="absolute inset-0 rounded-full animate-pulse" style={{ background: "radial-gradient(circle at 50% 55%, rgba(227,195,114,0.10), transparent 60%)" }} />}
+      {/* a click before the band came near the viewport still loads the engine */}
+      {(mounted || target) && (
+        <iframe
+          ref={frame}
+          src={LENS_SRC}
+          title="Ciel réel"
+          tabIndex={-1}
+          loading="lazy"
+          className="absolute top-0 left-0 border-0 transition-opacity duration-700"
+          style={{
+            // rendered larger then shrunk: a true miniature (labels and HUD scale down with the sky)
+            width: `${100 / LENS_SCALE}%`, height: `${100 / LENS_SCALE}%`,
+            transform: `scale(${LENS_SCALE})`, transformOrigin: "0 0",
+            opacity: shown ? 1 : 0, pointerEvents: "none",
+          }}
+        />
+      )}
+      {/* soft inner vignette so the window reads as a lens */}
+      <div className="absolute inset-0 rounded-full" style={{ boxShadow: "inset 0 0 22px 6px rgba(2,1,8,0.75)" }} />
+    </div>
+  );
 }
 
 /* ───────────────────────────── Band ───────────────────────────── */
@@ -174,9 +201,21 @@ export default function StarTeaser() {
   const [box, setBox] = useState<null | { kind: "map" } | { kind: "frame"; i: number }>(null);
   const [spread, setSpread] = useState(false);
 
+  // same rule as the engine: by day it shows tonight's sky, so say so
+  const [skyWhen, setSkyWhen] = useState<"now" | "tonight" | null>(null);
+  useEffect(() => {
+    let live = true;
+    import("@/components/sky/ImmersiveUI").then(({ nightPreviewTime }) => {
+      if (live) setSkyWhen(nightPreviewTime(LENS.lat, LENS.lon, new Date()) ? "tonight" : "now");
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  const onArrived = useCallback(() => setState((s) => (s === "flying" ? "revealed" : s)), []);
+
   const reveal = useCallback(async () => {
     setState("loading");
-    const s = await pickStar(null);
+    const s = await pickStar();
     if (!s) { setState("error"); return; }
     setStar(s); setState("flying");
   }, []);
@@ -199,7 +238,14 @@ export default function StarTeaser() {
         <div className="relative grid md:grid-cols-[150px_1fr_auto] gap-6 md:gap-9 items-center">
           {/* lens */}
           <div className="w-[128px] md:w-[150px] mx-auto">
-            <SkyLens target={star} onArrived={() => setState("revealed")} />
+            <RealSkyLens target={star} onArrived={onArrived} />
+            {skyWhen && (
+              <p className="mt-2 text-center text-[10px] tracking-[0.14em] uppercase text-white/40">
+                {skyWhen === "tonight"
+                  ? tr("سماء تونس الحقيقية · الليلة", "Real sky · Tunis, tonight", "Ciel réel · Tunis, ce soir")
+                  : tr("سماء تونس الحقيقية · الآن", "Real sky · Tunis, now", "Ciel réel · Tunis, maintenant")}
+              </p>
+            )}
           </div>
 
           {/* sentence → ticket */}

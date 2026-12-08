@@ -15,9 +15,10 @@ const SkyViewer = dynamic(() => import("@/components/SkyViewer"), { ssr: false }
  *   `lat`, `lon`, `place`, `tz`; the star in `ra`, `dec`, `name`, `con`, `for` gets
  *   the cinematic reveal.
  *
- * WebView bridge (JSON messages):
+ * WebView / same-origin iframe bridge (JSON messages; iframe hosts get `source: "starnomina-sky"`):
  *   in : {type:"navigateToStar", ra, dec, fov?} · {type:"reveal", ra, dec, name?, con?, for?}
- *   out: {type:"sky-ready"} · {type:"sky-revealed"} (the flight to the star has landed)
+ *   out: {type:"sky-ready"} · {type:"sky-listening"} (reveals are accepted from now on)
+ *        · {type:"sky-revealed"} (the flight to the star has landed)
  * `&ui=bare`: no web HUD (search, place badge, controls, reveal card) — the app draws its own.
  */
 function num(v: string | null, min: number, max: number): number | undefined {
@@ -32,6 +33,12 @@ function postToApp(msg: object) {
     w.ReactNativeWebView?.postMessage(JSON.stringify(msg));
   } catch {
     // not inside the app
+  }
+  // Same-origin iframe host (e.g. the homepage star lens)
+  try {
+    if (window.parent !== window) window.parent.postMessage({ ...msg, source: "starnomina-sky" }, window.location.origin);
+  } catch {
+    // cross-origin parent: ignore
   }
 }
 
@@ -90,8 +97,13 @@ function EmbedSkyContent() {
 
   useEffect(() => {
     const onRevealed = () => postToApp({ type: "sky-revealed" });
+    const onListening = () => postToApp({ type: "sky-listening" });
     window.addEventListener("sky-revealed", onRevealed);
-    return () => window.removeEventListener("sky-revealed", onRevealed);
+    window.addEventListener("sky-listening", onListening);
+    return () => {
+      window.removeEventListener("sky-revealed", onRevealed);
+      window.removeEventListener("sky-listening", onListening);
+    };
   }, []);
 
   // The viewer loads its chunk + catalogue asynchronously; tell the app once it had time to settle
