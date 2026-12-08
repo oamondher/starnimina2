@@ -4,8 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import Logo from "@/components/Logo";
 import { motion, AnimatePresence } from "framer-motion";
-import { Star, ArrowRight, Mail, Lock, User, Eye, EyeOff, CheckCircle2, KeyRound } from "lucide-react";
+import { ArrowRight, Mail, Lock, User, Eye, EyeOff, CheckCircle2, KeyRound } from "lucide-react";
 
 type Step = "login" | "signup" | "verify" | "success";
 
@@ -198,15 +199,7 @@ function AuthContent() {
           style={{ background: "linear-gradient(to bottom, rgba(2,1,8,0.6) 0%, transparent 100%)" }} />
 
         <div className="absolute top-8 left-8 right-[40%] z-10 flex flex-col gap-6">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#c9a84c] to-[#f0b429] flex items-center justify-center shadow-[0_0_20px_rgba(201,168,76,0.5)]">
-              <Star className="w-4 h-4 text-black fill-black" />
-            </div>
-            <div>
-              <div className="text-white font-bold text-base">StarNomina</div>
-              <div className="text-[#c9a84c]/60 text-[8px] tracking-[0.3em] uppercase">Mémoires éternelles</div>
-            </div>
-          </div>
+          <Logo size={40} />
 
           <motion.div
             initial={{ opacity: 0, y: 40 }}
@@ -266,11 +259,8 @@ function AuthContent() {
             }}>
 
             {/* Mobile logo */}
-            <div className="lg:hidden flex items-center justify-center gap-2 mb-6">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#c9a84c] to-[#f0b429] flex items-center justify-center">
-                <Star className="w-4 h-4 text-black fill-black" />
-              </div>
-              <span className="text-white font-bold">StarNomina</span>
+            <div className="lg:hidden flex items-center justify-center mb-6">
+              <Logo size={34} />
             </div>
 
             <AnimatePresence mode="wait">

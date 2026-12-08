@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Logo from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
 import { useMemo } from "react";
 
@@ -42,14 +43,6 @@ function MailIcon({ className }: { className?: string }) {
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="4" width="20" height="16" rx="2" />
       <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    </svg>
-  );
-}
-
-function StarIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7L12 16.4 5.7 21l2.3-7L2 9.4h7.6z" />
     </svg>
   );
 }
@@ -189,17 +182,8 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-12 gap-10 md:gap-8 mb-16">
           {/* Brand column */}
           <div className="col-span-2 md:col-span-4 space-y-6">
-            <Link href="/" className="inline-flex items-center gap-3 group">
-              <div className="relative w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden" style={{
-                background: "linear-gradient(135deg, rgba(201,168,76,0.15) 0%, rgba(107,63,160,0.1) 100%)",
-                border: "1px solid rgba(201,168,76,0.25)",
-              }}>
-                <StarIcon className="w-4 h-4 text-[#c9a84c]" />
-              </div>
-              <span className="text-2xl font-bold tracking-tight">
-                <span style={{ background: "linear-gradient(135deg, #c9a84c, #f0d78c)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Star</span>
-                <span className="text-white/90">Nomina</span>
-              </span>
+            <Link href="/" className="inline-flex items-center group" aria-label="StarNomina">
+              <Logo size={48} />
             </Link>
 
             <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
