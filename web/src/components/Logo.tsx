@@ -1,7 +1,5 @@
 "use client";
 
-import { useId } from "react";
-
 interface LogoProps {
   size?: number;
   className?: string;
@@ -13,16 +11,15 @@ interface LogoProps {
 }
 
 /* Shared geometry (viewBox 0 0 100 100) — keep SVG and canvas in sync. */
-const MAIN_STAR = "M50 14 Q53.5 46.5 86 50 Q53.5 53.5 50 86 Q46.5 53.5 14 50 Q46.5 46.5 50 14Z";
-const DIAG_STAR = "M50 28 Q52 48 72 50 Q52 52 50 72 Q48 52 28 50 Q48 48 50 28Z";
 const ORBIT_TILT = -24;
+/** Width / height of /brand/emblem.png. */
+const EMBLEM_RATIO = 480 / 285;
 /** Point on the orbit (t = 0) after the tilt, where the satellite sits. */
 const SATELLITE = { x: 81.06, y: 36.17 };
 
 /**
- * StarNomina logo — "Sceau céleste".
- * A concave four-point star inside a double ring, crossed by a tilted orbit
- * carrying one small satellite star: the named star and its place in the sky.
+ * StarNomina logo: the gold compass-star emblem with its orbit, plus the
+ * Cinzel wordmark (kept as live text so it stays sharp at every size).
  */
 export default function Logo({
   size = 40,
@@ -32,57 +29,26 @@ export default function Logo({
   color = "#d4a84c",
   glowColor = "#ffe2a0",
 }: LogoProps) {
-  const reactId = useId();
-  const id = `sn-logo-${reactId.replace(/:/g, "")}`;
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 100 100"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="flex-shrink-0"
-        role="img"
-        aria-label="StarNomina"
-      >
-        <defs>
-          <linearGradient id={`${id}-gold`} x1="20" y1="10" x2="80" y2="90" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor={glowColor} />
-            <stop offset="55%" stopColor={color} />
-            <stop offset="100%" stopColor="#a87a2c" />
-          </linearGradient>
-          <radialGradient id={`${id}-halo`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={glowColor} stopOpacity="0.35" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        <circle cx="50" cy="50" r="30" fill={`url(#${id}-halo)`} />
-
-        {/* Double ring */}
-        <circle cx="50" cy="50" r="46" stroke={`url(#${id}-gold)`} strokeWidth="1.6" />
-        <circle cx="50" cy="50" r="41" stroke={color} strokeWidth="0.6" strokeDasharray="1 2.2" opacity="0.7" />
-
-        {/* Orbit */}
-        <ellipse
-          cx="50" cy="50" rx="34" ry="12"
-          stroke={color} strokeWidth="1" opacity="0.65"
-          transform={`rotate(${ORBIT_TILT} 50 50)`}
-        />
-
-        {/* Stars */}
-        <path d={DIAG_STAR} fill={color} opacity="0.45" transform="rotate(45 50 50)" />
-        <path d={MAIN_STAR} fill={`url(#${id}-gold)`} />
-        <circle cx="50" cy="50" r="3.4" fill="#fff8e6" />
-        <circle cx={SATELLITE.x} cy={SATELLITE.y} r="2.2" fill={glowColor} />
-      </svg>
+      {/* Brand emblem: gold compass star with orbit (transparent PNG cut from the master logo). */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/emblem.png"
+        alt="StarNomina"
+        width={Math.round(size * 1.25 * EMBLEM_RATIO)}
+        height={Math.round(size * 1.25)}
+        className="flex-shrink-0 select-none"
+        style={{ height: size * 1.25, width: "auto", filter: `drop-shadow(0 0 ${size * 0.2}px ${glowColor}40)` }}
+        draggable={false}
+      />
 
       {showText && (
         <span className="flex flex-col leading-none">
           <span
-            className="font-playfair font-semibold uppercase"
+            className="font-semibold uppercase"
             style={{
+              fontFamily: "Cinzel, 'Playfair Display', serif",
               fontSize: size * 0.42,
               lineHeight: 1,
               letterSpacing: "0.14em",
