@@ -30,8 +30,7 @@ import StarField from "@/components/StarField";
 import PackageCard from "@/components/PackageCard";
 import PromoBanner from "@/components/PromoBanner";
 import HeroStory from "@/components/HeroStory";
-import StarReveal from "@/components/home/StarReveal";
-import ShowcaseGallery from "@/components/home/ShowcaseGallery";
+import StarTeaser from "@/components/home/StarTeaser";
 import { useI18n } from "@/lib/i18n";
 import { useVoiceGuide } from "@/components/voice/VoiceGuide";
 
@@ -614,12 +613,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ═══════════ DISCOVER YOUR STAR — real star, real sky, real preview ═══════════ */}
-      <StarReveal />
-
-      {/* ═══════════ A WORK TO DISPLAY — the map in real interiors ═══════════ */}
-      <ShowcaseGallery />
-
       {/* ═══════════ PACKAGE VIDEOS — Premium Cinematic Showcase ═══════════ */}
       <section className="relative z-10 py-14 md:py-20 overflow-hidden" style={{ background: "#020108" }}>
         <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(201,168,76,0.05) 0%, transparent 60%)" }} />
@@ -831,6 +824,9 @@ export default function Home() {
           })()}
         </div>
       </section>
+
+      {/* ═══════════ YOUR STAR EXISTS — compact real-star teaser ═══════════ */}
+      <StarTeaser />
 
       {/* ═══════════ INSTAGRAM — real catalogue, invite to follow ═══════════ */}
       <section className="relative z-10 py-10 md:py-14 px-4" style={{ background: "#020108" }}>
