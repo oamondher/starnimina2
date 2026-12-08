@@ -30,6 +30,8 @@ import StarField from "@/components/StarField";
 import PackageCard from "@/components/PackageCard";
 import PromoBanner from "@/components/PromoBanner";
 import HeroStory from "@/components/HeroStory";
+import StarReveal from "@/components/home/StarReveal";
+import ShowcaseGallery from "@/components/home/ShowcaseGallery";
 import { useI18n } from "@/lib/i18n";
 import { useVoiceGuide } from "@/components/voice/VoiceGuide";
 
@@ -611,6 +613,12 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ═══════════ DISCOVER YOUR STAR — real star, real sky, real preview ═══════════ */}
+      <StarReveal />
+
+      {/* ═══════════ A WORK TO DISPLAY — the map in real interiors ═══════════ */}
+      <ShowcaseGallery />
 
       {/* ═══════════ PACKAGE VIDEOS — Premium Cinematic Showcase ═══════════ */}
       <section className="relative z-10 py-14 md:py-20 overflow-hidden" style={{ background: "#020108" }}>
