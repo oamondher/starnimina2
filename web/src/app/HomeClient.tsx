@@ -419,12 +419,28 @@ export default function Home() {
           style={{ opacity: heroOpacity, scale: heroScale, y: heroY }}
           className="relative z-10 max-w-3xl lg:max-w-[50%] xl:max-w-2xl px-6 sm:px-10 lg:px-16 -mt-2 pt-2 lg:mt-0 lg:pt-28 pb-12 lg:pb-24"
         >
+          {/* Eyebrow: star, gold hairlines, spaced caps */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.2 }}
+            className="hero-eyebrow mb-4 sm:mb-5"
+            aria-hidden="true"
+          >
+            <span className="hero-eyebrow-star" />
+            <span className="hero-eyebrow-row">
+              <span className="hero-eyebrow-line" />
+              <span className="hero-eyebrow-text">{isAr ? "هدية لا تُنسى" : lang === "en" ? "An unforgettable gift" : "Un cadeau inoubliable"}</span>
+              <span className="hero-eyebrow-line hero-eyebrow-line--r" />
+            </span>
+          </motion.div>
+
           {/* H1 Title */}
           <motion.h1
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.2, delay: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className={`${isAr ? "font-[family-name:var(--font-arabic)]" : "font-playfair"} text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.08] mb-4 sm:mb-5 tracking-tight text-white`}
+            className={`${isAr ? "font-[family-name:var(--font-arabic)] font-bold leading-[1.15] text-3xl sm:text-4xl md:text-5xl lg:text-6xl" : "hero-title text-[2.6rem] sm:text-5xl md:text-6xl lg:text-[4.4rem] xl:text-[4.9rem] leading-[1.02]"} mb-5 sm:mb-6 text-[#f4ede0]`}
           >
             {isAr ? (
               <>
@@ -437,34 +453,37 @@ export default function Home() {
                     <span className="spark-point spark-2" aria-hidden="true" />
                     <span className="spark-point spark-3" aria-hidden="true" />
                     <span className="spark-point spark-4" aria-hidden="true" />
+                    <span className="word-flare" aria-hidden="true" />
                   </span>
                 </span>
               </>
             ) : lang === "en" ? (
               <>
                 <span className="block">Give more than a gift&hellip;</span>
-                <span className="block mt-2 relative">
+                <span className="block mt-1 relative">
                   give a{" "}
-                  <span className="stardust-word relative inline-block italic">
-                    <span className="stardust-core">star.</span>
+                  <span className="stardust-word stardust-script relative inline-block">
+                    <span className="stardust-core">star</span>
                     <span className="spark-point spark-1" aria-hidden="true" />
                     <span className="spark-point spark-2" aria-hidden="true" />
                     <span className="spark-point spark-3" aria-hidden="true" />
                     <span className="spark-point spark-4" aria-hidden="true" />
+                    <span className="word-flare" aria-hidden="true" />
                   </span>
                 </span>
               </>
             ) : (
               <>
                 <span className="block">Offrez plus qu&apos;un cadeau&hellip;</span>
-                <span className="block mt-2 relative">
+                <span className="block mt-1 relative">
                   offrez une{" "}
-                  <span className="stardust-word relative inline-block italic">
-                    <span className="stardust-core">étoile.</span>
+                  <span className="stardust-word stardust-script relative inline-block">
+                    <span className="stardust-core">étoile</span>
                     <span className="spark-point spark-1" aria-hidden="true" />
                     <span className="spark-point spark-2" aria-hidden="true" />
                     <span className="spark-point spark-3" aria-hidden="true" />
                     <span className="spark-point spark-4" aria-hidden="true" />
+                    <span className="word-flare" aria-hidden="true" />
                   </span>
                 </span>
               </>
@@ -476,7 +495,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="text-gray-300/90 text-sm sm:text-base md:text-lg lg:text-xl mb-6 sm:mb-7 max-w-2xl leading-relaxed font-light tracking-wide"
+            className="text-[#e9e1d2]/80 text-[15px] sm:text-base md:text-lg lg:text-xl mb-7 sm:mb-8 max-w-xl leading-relaxed font-light tracking-[0.01em]"
           >
             {isAr ? "لحظة فريدة، محفورة في السماء، باسمه، إلى الأبد." : lang === "en" ? "A unique moment, engraved in the sky, in their name, forever." : "Un moment unique, gravé dans le ciel, à son nom, pour toujours."}
           </motion.p>
@@ -1003,13 +1022,84 @@ export default function Home() {
 
         .spark-point {
           position: absolute;
-          width: 5px;
-          height: 5px;
-          border-radius: 999px;
-          background: radial-gradient(circle, rgba(255, 252, 236, 1) 0%, rgba(253, 221, 112, 0.95) 45%, rgba(253, 221, 112, 0) 100%);
-          box-shadow: 0 0 10px rgba(253, 221, 112, 0.55);
+          width: 9px;
+          height: 9px;
+          background: radial-gradient(circle, #fffdf2 0%, #ffe9a6 40%, #e9b949 100%);
+          clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
+          filter: drop-shadow(0 0 4px rgba(255, 226, 140, 0.9));
           animation: stardust-twinkle 2.6s ease-in-out infinite;
           pointer-events: none;
+        }
+
+        /* ── Modern hero typography ── */
+        .hero-title {
+          font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+          font-weight: 500;
+          letter-spacing: -0.012em;
+          text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+        }
+        .hero-eyebrow { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+        .hero-eyebrow-star {
+          width: 12px; height: 12px;
+          background: linear-gradient(180deg, #fff3c4, #e3b552);
+          clip-path: polygon(50% 0%, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0% 50%, 42% 42%);
+          filter: drop-shadow(0 0 5px rgba(255, 220, 130, 0.9));
+          animation: stardust-twinkle 3.4s ease-in-out infinite;
+        }
+        .hero-eyebrow-row { display: inline-flex; align-items: center; gap: 14px; }
+        .hero-eyebrow-line { width: 44px; height: 1px; background: linear-gradient(90deg, rgba(227, 195, 114, 0), rgba(227, 195, 114, 0.85)); }
+        .hero-eyebrow-line--r { transform: scaleX(-1); }
+        .hero-eyebrow-text {
+          font-family: Cinzel, "Playfair Display", serif;
+          font-size: 11px;
+          font-weight: 500;
+          letter-spacing: 0.32em;
+          text-transform: uppercase;
+          color: #e3c372;
+          white-space: nowrap;
+        }
+        @media (min-width: 640px) {
+          .hero-eyebrow-line { width: 64px; }
+          .hero-eyebrow-text { font-size: 12.5px; }
+        }
+
+        /* Script « étoile »: luminous gold, like a shining star */
+        .stardust-script .stardust-core {
+          font-family: "Great Vibes", "Playfair Display", cursive;
+          font-weight: 400;
+          font-size: 1.28em;
+          line-height: 0.9;
+          padding: 0 0.12em 0.08em 0.04em;
+          background: linear-gradient(105deg, #b9822a 0%, #f2c867 24%, #fff6d6 44%, #f6d27a 58%, #c48f2f 100%);
+          background-size: 230% auto;
+          -webkit-background-clip: text;
+          background-clip: text;
+        }
+        .stardust-script { filter: drop-shadow(0 0 8px rgba(255, 214, 110, 0.55)) drop-shadow(0 0 22px rgba(239, 180, 40, 0.35)); animation: star-breathe 3.6s ease-in-out infinite; }
+        .word-flare {
+          position: absolute;
+          right: -0.42em;
+          bottom: 0.18em;
+          width: 0.62em;
+          height: 0.62em;
+          pointer-events: none;
+          background:
+            radial-gradient(circle, #fffef5 0 7%, rgba(255, 228, 150, 0.9) 12%, rgba(255, 214, 110, 0) 42%),
+            linear-gradient(90deg, rgba(255, 230, 160, 0) 0%, rgba(255, 244, 210, 0.95) 50%, rgba(255, 230, 160, 0) 100%) center / 100% 2px no-repeat,
+            linear-gradient(0deg, rgba(255, 230, 160, 0) 0%, rgba(255, 244, 210, 0.95) 50%, rgba(255, 230, 160, 0) 100%) center / 2px 100% no-repeat;
+          animation: flare-pulse 2.8s ease-in-out infinite;
+        }
+        [dir="rtl"] .word-flare { right: auto; left: -0.42em; }
+        @keyframes star-breathe {
+          0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 214, 110, 0.45)) drop-shadow(0 0 16px rgba(239, 180, 40, 0.25)); }
+          50% { filter: drop-shadow(0 0 11px rgba(255, 224, 140, 0.75)) drop-shadow(0 0 30px rgba(239, 180, 40, 0.45)); }
+        }
+        @keyframes flare-pulse {
+          0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.65; }
+          50% { transform: scale(1.15) rotate(12deg); opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .stardust-script, .word-flare, .spark-point, .hero-eyebrow-star, .stardust-core, .stardust-word::after { animation: none !important; }
         }
 
         .spark-1 { top: 10%; left: -10px; animation-delay: 0.1s; }
