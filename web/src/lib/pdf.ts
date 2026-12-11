@@ -404,8 +404,9 @@ export async function generateCertificatePDF(
       const H = pageH;
       const CX = W / 2;
 
-      // Register Arabic fonts
+      // Register Arabic fonts + Cinzel (the gold-leaf title below uses it)
       registerAmiriFonts(doc);
+      registerCinzel(doc);
 
       // ═══ Background image ═══
       if (fs.existsSync(bgPath)) {

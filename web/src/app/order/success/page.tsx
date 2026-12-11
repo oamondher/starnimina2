@@ -3,10 +3,11 @@ import { Suspense, useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Check, Download, Telescope, Loader2, AlertCircle, PackageCheck, Share2, Heart, Sparkles, Clock, Building2, Wallet, CreditCard, Banknote, Copy, MessageCircle, Bell, Gift } from "lucide-react";
+import { Check, Download, Telescope, Loader2, AlertCircle, Share2, Heart, Sparkles, Clock, Building2, Wallet, CreditCard, Banknote, Copy, MessageCircle, Bell, Gift } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import StarField from "@/components/StarField";
 import { useI18n } from "@/lib/i18n";
+import MerciCard from "@/components/order/MerciCard";
 
 type PageStatus = "loading" | "paid" | "pending" | "pending_manual" | "cod" | "error";
 
@@ -127,7 +128,9 @@ function SuccessInner() {
     <div className="relative min-h-screen vignette" dir={dir}>
       <StarField />
       <Navbar />
-      <div className="relative z-10 max-w-lg mx-auto px-4 pt-28 pb-20 text-center">
+      <div className="relative z-10 max-w-2xl mx-auto px-4 pt-28 pb-20 text-center">
+        {(status === "paid" || status === "cod" || status === "pending_manual") && <MerciCard lang={lang} />}
+        <div className="max-w-lg mx-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -135,16 +138,6 @@ function SuccessInner() {
         >
           {status === "paid" ? (
             <>
-              {/* Celebration animation */}
-              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.2 }}
-                className="relative w-24 h-24 mx-auto mb-6">
-                <div className="absolute inset-0 bg-green-500/20 rounded-full animate-ping" />
-                <div className="relative w-full h-full bg-green-500/20 rounded-full flex items-center justify-center">
-                  <Check className="w-12 h-12 text-green-400" />
-                </div>
-              </motion.div>
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-                className="text-3xl mb-2">✨</motion.div>
               <h1 className={`${fontH} text-3xl font-bold mb-3`}>{t("success.paidTitle")}</h1>
               <p className="text-gray-400 text-base mb-8">{t("success.paidDesc")}</p>
               <div className="glass-panel rounded-3xl p-6 mb-8">
@@ -155,10 +148,6 @@ function SuccessInner() {
             </>
           ) : status === "cod" ? (
             <>
-              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.2 }}
-                className="w-24 h-24 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                <PackageCheck className="w-12 h-12 text-purple-400" />
-              </motion.div>
               <h1 className={`${fontH} text-3xl font-bold mb-3`}>{t("success.codTitle")}</h1>
               <p className="text-gray-400 text-base mb-8">{t("success.codDesc")}</p>
               <div className="glass-panel rounded-3xl p-6 mb-8">
@@ -169,13 +158,6 @@ function SuccessInner() {
             </>
           ) : status === "pending_manual" ? (
             <>
-              {/* Success card image */}
-              <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", delay: 0.2 }}
-                className="mx-auto mb-6 max-w-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/pay/success-card.jpg" alt="Commande enregistrée" className="w-full rounded-2xl shadow-2xl shadow-amber-500/10" />
-              </motion.div>
-
               <h1 className={`${fontH} text-3xl font-bold mb-3`}>Paiement en attente de vérification</h1>
               <p className="text-gray-400 text-base mb-6">
                 {orderPaymentMethod === "virement"
@@ -333,6 +315,7 @@ function SuccessInner() {
             </Link>
           </div>
         </motion.div>
+        </div>
       </div>
     </div>
   );

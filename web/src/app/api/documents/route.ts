@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateCertificatePDF, generateStarMapPDF, generateKeepsakeCardPDF } from "@/lib/pdf";
+import { isDemoCode } from "@/lib/demo-registration";
 
 /**
  * GET /api/documents?code=SR-2026-ABCDEF&type=certificate|starmap|keepsakecard&format=pdf|png
@@ -36,6 +37,11 @@ export async function GET(req: NextRequest) {
       { error: "Invalid format. Use 'pdf' or 'png'" },
       { status: 400 }
     );
+  }
+
+  // The public demo never delivers a document (its previews are drawn in the page, watermarked)
+  if (isDemoCode(code)) {
+    return NextResponse.json({ error: "No document for the demo — order your star to receive yours." }, { status: 403 });
   }
 
   const registration = await prisma.registration.findUnique({

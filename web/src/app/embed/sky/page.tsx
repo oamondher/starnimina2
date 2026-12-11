@@ -17,6 +17,7 @@ const SkyViewer = dynamic(() => import("@/components/SkyViewer"), { ssr: false }
  *
  * WebView / same-origin iframe bridge (JSON messages; iframe hosts get `source: "starnomina-sky"`):
  *   in : {type:"navigateToStar", ra, dec, fov?} · {type:"reveal", ra, dec, name?, con?, for?}
+ *        · {type:"setHorizon", show} (hide the ground, e.g. to show a star that is below it)
  *   out: {type:"sky-ready"} · {type:"sky-listening"} (reveals are accepted from now on)
  *        · {type:"sky-revealed"} (the flight to the star has landed)
  * `&ui=bare`: no web HUD (search, place badge, controls, reveal card) — the app draws its own.
@@ -70,6 +71,10 @@ function EmbedSkyContent() {
         return;
       }
       if (!data || typeof data !== "object") return;
+      if (data.type === "setHorizon") {
+        window.dispatchEvent(new CustomEvent("sky-horizon", { detail: { show: data.show !== false } }));
+        return;
+      }
       const ra = Number(data.ra), dec = Number(data.dec);
       if (!Number.isFinite(ra) || !Number.isFinite(dec)) return;
       if (data.type === "navigateToStar") {

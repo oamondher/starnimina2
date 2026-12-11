@@ -543,6 +543,18 @@ export default function SkyViewer({
     });
   }, []);
 
+  // hosts may hide/show the ground ("sky-horizon" from the embed bridge)
+  useEffect(() => {
+    if (!loaded) return;
+    const handler = (e: Event) => {
+      const show = (e as CustomEvent).detail?.show !== false;
+      setShowHorizon(show);
+      engineRef.current?.setHorizon(show);
+    };
+    window.addEventListener("sky-horizon", handler);
+    return () => window.removeEventListener("sky-horizon", handler);
+  }, [loaded]);
+
   const handleHorizonToggle = useCallback(() => {
     setShowHorizon((v) => {
       engineRef.current?.setHorizon(!v);
