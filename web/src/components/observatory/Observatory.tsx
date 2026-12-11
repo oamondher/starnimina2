@@ -17,6 +17,7 @@ import { motion } from "framer-motion";
 import {
   Star, Map as MapIcon, BookOpen, Images, FileBadge, Share2, Telescope, Download, Loader2,
   MessageCircle, Copy, Check, ArrowRight, Sparkles, Gift, Box, Heart,
+  Settings, Atom, Compass, Crosshair,
 } from "lucide-react";
 import RealSkyWindow, { type SkyState } from "./RealSkyWindow";
 import ExampleFrames from "./ExampleFrames";
@@ -25,7 +26,6 @@ import { qrMatrix } from "@/lib/starmap-poster";
 import type CertificatePreviewT from "@/components/CertificatePreview";
 
 const CertificatePreview = dynamic(() => import("@/components/CertificatePreview"), { ssr: false });
-const PremiumStarMap = dynamic(() => import("@/components/PremiumStarMap"), { ssr: false });
 type CertProps = ComponentProps<typeof CertificatePreviewT>;
 
 export type ObsStar = {
@@ -47,11 +47,12 @@ const OBSERVER = { lat: 36.81, name: { fr: "Tunis", en: "Tunis", ar: "تونس" 
 /* ───────────────────────── copy (fr / en / ar) ───────────────────────── */
 const COPY = {
   fr: {
-    nav: { star: "Mon étoile", map: "Carte céleste", story: "Son histoire", gallery: "Galerie cosmique", cert: "Mon certificat", share: "Partager" },
-    hello: "Bienvenue dans votre univers", welcomeOf: "L'univers de",
+    nav: { star: "Mon Étoile", map: "Carte Céleste", story: "Son Histoire", gallery: "Galerie", cert: "Certificat", share: "Partager", settings: "Paramètres" },
+    hello: "Bienvenue dans votre univers", greet: (who: string) => `Bonjour ${who},`, greetSub: "Votre étoile vous attend… ✨",
     title1: "Votre étoile", title2: "existe vraiment…",
-    tagline: "Une vraie lumière du catalogue astronomique, désormais liée à votre histoire.",
-    other: "نجمتك موجودة حقاً…",
+    tagline: "Une lumière unique dans l'immensité de l'univers, à jamais liée à vous.",
+    other: "نجمتك موجودة حقاً…", other2: "نور فريد في سماء الكون، إلى الأبد.",
+    storyPreview: "Une étoile aussi brillante que votre amour, visible depuis des millénaires, elle continue de briller dans l'infini.",
     demo: "Démo · exemple sur une vraie étoile du catalogue, non enregistrée",
     demoCta: "Recevoir la mienne",
     yourStar: "Votre étoile", inCon: "Dans la constellation", mag: "Magnitude", dist: "Distance", ly: "années-lumière",
@@ -60,6 +61,7 @@ const COPY = {
     chart: { zoomIn: "Zoomer", zoomOut: "Dézoomer", recenter: "Recentrer sur mon étoile", loading: "Chargement du ciel réel…", hint: "Le vrai ciel, en direct : glissez pour explorer, molette ou deux doigts pour zoomer. Votre étoile est au centre, sa constellation tracée en or." },
     chartNote: (when: "now" | "tonight") => `Ciel réel · Tunis, ${when === "now" ? "maintenant" : "ce soir"} · positions du catalogue HYG / Hipparcos`, below: "Votre étoile est sous l'horizon de Tunis à cet instant : le sol est masqué pour vous la montrer.",
     journey: "Le parcours de votre étoile",
+    jCreation: "Création", jCreationD: "de votre étoile", jPosition: "Position dans le ciel", jCert: "Votre certificat", jForever: "À jamais",
     lightLeft: "Sa lumière part", lightLeftD: (y: string) => `≈ ${y} — la lumière que vous voyez ce soir a voyagé depuis.`,
     registered: "Inscrite au registre", registeredD: "Le nom entre au registre StarNomina.",
     dedicated: "Le jour dédié", cert: "Votre certificat", certD: "Votre document personnalisé, prêt à garder.",
@@ -88,7 +90,7 @@ const COPY = {
     gShare: "Partagez votre étoile", gShareD: "Faites briller votre étoile auprès de ceux que vous aimez.",
     galleryTitle: "Galerie cosmique", gallerySub: "Vos œuvres, dessinées à partir des vraies positions des étoiles.",
     gMap: "Votre carte du ciel", gMapD: "Le ciel autour de votre étoile, en art.", gSky: "Ce soir, au-dessus de vous", gSkyD: "Le ciel réel, en direct, avec votre étoile.",
-    g3d: "Voyage en 3D", g3dD: "Volez jusqu'à elle dans le ciel en 3D.", gGift: "Offrez une étoile", gGiftD: "Un cadeau qui ne s'éteint pas.",
+    g3d: "Voyage en 3D", g3dD: "Volez jusqu'à elle dans le ciel en 3D.", gGift: "Offrez une étoile", gGiftD: "Un cadeau éternel…",
     open: "Ouvrir", see: "Voir", explore: "Explorer", discover: "Découvrir",
     examples: "Exemples · illustration", enlarge: "Agrandir l'exemple", close: "Fermer",
     certTitle: "Mon certificat", certSub: "L'aperçu de votre document, généré à partir de votre enregistrement.",
@@ -101,11 +103,12 @@ const COPY = {
     back: "Changer de code",
   },
   en: {
-    nav: { star: "My star", map: "Celestial map", story: "Its story", gallery: "Cosmic gallery", cert: "My certificate", share: "Share" },
-    hello: "Welcome to your universe", welcomeOf: "The universe of",
+    nav: { star: "My Star", map: "Celestial Map", story: "Its Story", gallery: "Gallery", cert: "Certificate", share: "Share", settings: "Settings" },
+    hello: "Welcome to your universe", greet: (who: string) => `Hello ${who},`, greetSub: "Your star awaits you… ✨",
     title1: "Your star", title2: "truly exists…",
-    tagline: "A real light from the astronomical catalogue, now tied to your story.",
-    other: "نجمتك موجودة حقاً…",
+    tagline: "A unique light in the vastness of the universe, forever tied to you.",
+    other: "نجمتك موجودة حقاً…", other2: "نور فريد في سماء الكون، إلى الأبد.",
+    storyPreview: "A star as bright as your love, visible for millennia, it continues to shine into infinity.",
     demo: "Demo · example on a real catalogue star, not registered",
     demoCta: "Get mine",
     yourStar: "Your star", inCon: "In the constellation", mag: "Magnitude", dist: "Distance", ly: "light-years",
@@ -114,6 +117,7 @@ const COPY = {
     chart: { zoomIn: "Zoom in", zoomOut: "Zoom out", recenter: "Back to my star", loading: "Loading the real sky…", hint: "The real sky, live: drag to explore, wheel or two fingers to zoom. Your star is in the centre, its constellation traced in gold." },
     chartNote: (when: "now" | "tonight") => `Real sky · Tunis, ${when === "now" ? "now" : "tonight"} · positions from the HYG / Hipparcos catalogue`, below: "Your star is below the Tunis horizon right now: the ground is hidden so you can see it.",
     journey: "Your star's journey",
+    jCreation: "Creation", jCreationD: "of your star", jPosition: "Position in the sky", jCert: "Your certificate", jForever: "Forever",
     lightLeft: "Its light sets off", lightLeftD: (y: string) => `≈ ${y} — the light you see tonight has been travelling since.`,
     registered: "Entered in the registry", registeredD: "The name enters the StarNomina registry.",
     dedicated: "The dedicated day", cert: "Your certificate", certD: "Your personalised document, ready to keep.",
@@ -155,11 +159,12 @@ const COPY = {
     back: "Change code",
   },
   ar: {
-    nav: { star: "نجمي", map: "خريطة السماء", story: "قصة نجمي", gallery: "المعرض الكوني", cert: "شهادتي", share: "شارك نجمي" },
-    hello: "أهلاً بك في كونك", welcomeOf: "كون",
+    nav: { star: "نجمي", map: "خريطة السماء", story: "قصة نجمي", gallery: "المعرض", cert: "الشهادة", share: "شارك نجمي", settings: "الإعدادات" },
+    hello: "أهلاً بك في كونك", greet: (who: string) => `مرحباً ${who}،`, greetSub: "نجمتك في انتظارك… ✨",
     title1: "نجمتك", title2: "موجودة حقاً…",
-    tagline: "ضوء حقيقي من الفهرس الفلكي، أصبح الآن مرتبطاً بقصتك.",
-    other: "Votre étoile existe vraiment…",
+    tagline: "نور فريد في اتساع الكون، مرتبط بقصتك إلى الأبد.",
+    other: "Votre étoile existe vraiment…", other2: "Une lumière unique, à jamais liée à vous.",
+    storyPreview: "نجمة ساطعة كحبّك، مرئية منذ آلاف السنين، تواصل التألق في اللانهاية.",
     demo: "عرض تجريبي · مثال على نجمة حقيقية من الفهرس، غير مسجّلة",
     demoCta: "احصل على نجمتك",
     yourStar: "نجمتك", inCon: "في كوكبة", mag: "القدر", dist: "المسافة", ly: "سنة ضوئية",
@@ -168,6 +173,7 @@ const COPY = {
     chart: { zoomIn: "تكبير", zoomOut: "تصغير", recenter: "العودة إلى نجمتي", loading: "جارٍ تحميل السماء الحقيقية…", hint: "السماء الحقيقية مباشرة: اسحب للاستكشاف، العجلة أو إصبعان للتكبير. نجمتك في الوسط وكوكبتها مرسومة بالذهب." },
     chartNote: (when: "now" | "tonight") => `سماء تونس الحقيقية · ${when === "now" ? "الآن" : "الليلة"} · مواقع من فهرس HYG / هيباركوس`, below: "نجمتك تحت أفق تونس في هذه اللحظة: أخفينا الأرض لتظهر لك.",
     journey: "مسيرة نجمتك",
+    jCreation: "الإنشاء", jCreationD: "نجمتك", jPosition: "الموقع في السماء", jCert: "شهادتك", jForever: "إلى الأبد",
     lightLeft: "انطلاق ضوئها", lightLeftD: (y: string) => `≈ ${y} — الضوء الذي تراه الليلة يسافر منذ ذلك الحين.`,
     registered: "التسجيل في السجل", registeredD: "يدخل الاسم سجل StarNomina.",
     dedicated: "اليوم المُهدى", cert: "شهادتك", certD: "وثيقتك الشخصية، جاهزة للاحتفاظ بها.",
@@ -365,11 +371,11 @@ export default function Observatory({
         <aside className="hidden lg:block">
           <div className={`${panel} sticky top-24 p-4`}>
             <div className="flex flex-col items-center text-center pt-2 pb-4 border-b border-[#e3c372]/10">
-              <div className="relative w-16 h-16 rounded-full grid place-items-center mb-3" style={{ background: "radial-gradient(circle, rgba(255,230,160,0.35), rgba(227,195,114,0.05) 60%, transparent 70%)", boxShadow: "0 0 0 1px rgba(227,195,114,0.4)" }}>
-                <Star className="w-6 h-6 text-[#f6dd8f] fill-[#f6dd8f]" />
+              <div className="relative w-16 h-16 rounded-full overflow-hidden mb-3" style={{ boxShadow: "0 0 0 1.5px rgba(227,195,114,0.5), 0 0 24px -4px rgba(227,195,114,0.35)" }}>
+                <Image src="/media/observatory/dreamer.webp" alt="" fill sizes="64px" className="object-cover" />
               </div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-white/45">{T.welcomeOf}</p>
-              <p className="text-xl text-[#f4ede0] leading-tight mt-0.5" style={nameFont}>{data.starName}</p>
+              <p className="text-sm text-[#f4ede0] leading-tight" style={nameFont}>{T.greet(data.dedicatedTo || data.starName)}</p>
+              <p className="text-[11px] text-white/45 mt-0.5">{T.greetSub}</p>
             </div>
             <ul className="py-3 space-y-0.5">
               {NAV.map(([id, label, Icon]) => (
@@ -381,13 +387,21 @@ export default function Observatory({
                   </button>
                 </li>
               ))}
+              <li>
+                <button type="button" className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-start text-white/65 hover:text-white hover:bg-white/[0.03] transition">
+                  <Settings className="w-4 h-4" /> {T.nav.settings}
+                </button>
+              </li>
             </ul>
             <Link href="/order?package=constellation" className="group block relative mt-2 overflow-hidden rounded-2xl border border-[#e3c372]/25">
               <Image src="/media/observatory/ribbon.webp" alt="" width={333} height={315} className="w-full h-28 object-cover opacity-80 transition group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-3 text-center">
-                <p className="text-sm text-[#f6dd8f] font-semibold flex items-center justify-center gap-1.5"><Gift className="w-3.5 h-3.5" /> {T.gGift}</p>
+              <div className="absolute inset-x-0 bottom-0 p-3">
+                <p className="text-sm text-[#f6dd8f] font-semibold flex items-center gap-1.5"><Gift className="w-3.5 h-3.5" /> {T.gGift}</p>
                 <p className="text-[11px] text-white/60">{T.gGiftD}</p>
+                <span className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-[#0b0812]" style={{ background: gold }}>
+                  {T.discover} <ArrowRight className="w-3 h-3" />
+                </span>
               </div>
             </Link>
             <button type="button" onClick={onBack} className="mt-3 w-full text-[11px] text-white/35 hover:text-white/70 transition">{T.back}</button>
@@ -397,16 +411,27 @@ export default function Observatory({
         <main className="min-w-0">
           {/* ═══ HERO: title · map · star card ═══ */}
           <section id="obs-etoile" className="scroll-mt-28">
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9 }} className="text-center lg:text-start max-w-2xl mx-auto lg:mx-0">
-              <p className="text-[11px] tracking-[0.3em] uppercase text-[#e3c372]/80">✦ {T.hello}</p>
-              <h1 className={`mt-3 text-[2.6rem] sm:text-6xl leading-[1.02] text-[#f4ede0] ${serif}`} style={display}>
-                {T.title1}<br />
-                <span className="italic" style={{ background: gold, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{T.title2}</span>
-              </h1>
-              <div className="mt-4 h-px w-40 mx-auto lg:mx-0" style={{ background: "linear-gradient(90deg, transparent, #e3c372, transparent)" }} />
-              <p className="mt-4 text-white/70 italic" style={isAr ? undefined : { fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: "1.15rem" }}>{T.tagline}</p>
-              <p className="mt-1 text-sm text-[#e3c372]/60"><span dir={isAr ? "ltr" : "rtl"}>{T.other}</span></p>
-            </motion.div>
+            <div className="grid lg:grid-cols-[1fr_auto] gap-6 items-center">
+              <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9 }} className="text-center lg:text-start max-w-2xl mx-auto lg:mx-0">
+                <p className="text-[11px] tracking-[0.3em] uppercase text-[#e3c372]/80">✦ {T.hello}</p>
+                <h1 className={`mt-3 text-[2.6rem] sm:text-6xl leading-[1.02] text-[#f4ede0] ${serif}`} style={display}>
+                  {T.title1}<br />
+                  <span className="relative italic" style={{ background: gold, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
+                    {T.title2}
+                    <svg className="absolute -bottom-2 start-0 w-full h-3 text-[#e3c372]" viewBox="0 0 200 12" fill="none" preserveAspectRatio="none"><path d="M2 9c40-7 100-7 196-2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+                  </span>
+                </h1>
+                <p className="mt-5 text-white/70 italic max-w-lg" style={isAr ? undefined : { fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: "1.15rem" }}>{T.tagline}</p>
+                <p className="mt-2 text-sm text-[#e3c372]/60" dir={isAr ? "ltr" : "rtl"}>{T.other}</p>
+                <p className="mt-0.5 text-sm text-[#e3c372]/50" dir={isAr ? "ltr" : "rtl"}>{T.other2}</p>
+                <p className="mt-2 text-[#e3c372]">♥</p>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3, duration: 1 }}
+                className="hidden lg:block relative w-[320px] h-[260px] rounded-2xl overflow-hidden" style={{ boxShadow: "0 8px 60px -12px rgba(0,0,0,0.7)" }}>
+                <Image src="/media/observatory/dreamer.webp" alt="" fill sizes="320px" className="object-cover" />
+                <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, transparent 50%, rgba(4,7,18,0.6))" }} />
+              </motion.div>
+            </div>
 
             <div className="mt-8 grid xl:grid-cols-[1fr_360px] gap-8 items-start">
               {/* map */}
@@ -443,21 +468,25 @@ export default function Observatory({
                 </div>
 
                 <div className="mt-5 grid grid-cols-3 divide-x divide-[#e3c372]/10 rtl:divide-x-reverse border-y border-[#e3c372]/10 py-4 text-center">
-                  <div className="px-1"><p className="text-[10px] uppercase tracking-wider text-white/45">{T.mag}</p><p className="mt-1 font-mono text-[#f4ede0]">{s.mag.toFixed(2)}</p></div>
-                  <div className="px-1"><p className="text-[10px] uppercase tracking-wider text-white/45">{T.dist}</p><p className="mt-1 text-[#f4ede0] text-sm leading-tight">{lyTxt ? <>{lyTxt}<br /><span className="text-[10px] text-white/45">{T.ly}</span></> : "—"}</p></div>
-                  <div className="px-1"><p className="text-[10px] uppercase tracking-wider text-white/45">{T.spect}</p><p className="mt-1 font-mono text-[#f4ede0] text-sm break-all">{s.spect || "—"}</p></div>
+                  <div className="px-1"><Star className="w-4 h-4 mx-auto text-[#e3c372]/60 mb-1" /><p className="text-[10px] uppercase tracking-wider text-white/45">{T.mag}</p><p className="mt-1 font-mono text-[#f4ede0]">{s.mag.toFixed(2)}</p></div>
+                  <div className="px-1"><Crosshair className="w-4 h-4 mx-auto text-[#e3c372]/60 mb-1" /><p className="text-[10px] uppercase tracking-wider text-white/45">{T.dist}</p><p className="mt-1 text-[#f4ede0] text-sm leading-tight">{lyTxt ? <>{lyTxt}<br /><span className="text-[10px] text-white/45">{T.ly}</span></> : "—"}</p></div>
+                  <div className="px-1"><Atom className="w-4 h-4 mx-auto text-[#e3c372]/60 mb-1" /><p className="text-[10px] uppercase tracking-wider text-white/45">{T.spect}</p><p className="mt-1 font-mono text-[#f4ede0] text-sm break-all">{s.spect || "—"}</p></div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 py-4 border-b border-[#e3c372]/10">
-                  <div><p className="text-[10px] uppercase tracking-wider text-white/45">{T.ra}</p><p className="mt-1 font-mono text-sm text-[#f4ede0]" dir="ltr">{fmtRA(s.ra)}</p></div>
-                  <div><p className="text-[10px] uppercase tracking-wider text-white/45">{T.dec}</p><p className="mt-1 font-mono text-sm text-[#f4ede0]" dir="ltr">{fmtDec(s.dec)}</p></div>
+                  <div><div className="flex items-center gap-1.5"><Compass className="w-3.5 h-3.5 text-[#e3c372]/50" /><p className="text-[10px] uppercase tracking-wider text-white/45">{T.ra}</p></div><p className="mt-1 font-mono text-sm text-[#f4ede0]" dir="ltr">{fmtRA(s.ra)}</p></div>
+                  <div><div className="flex items-center gap-1.5"><Crosshair className="w-3.5 h-3.5 text-[#e3c372]/50" /><p className="text-[10px] uppercase tracking-wider text-white/45">{T.dec}</p></div><p className="mt-1 font-mono text-sm text-[#f4ede0]" dir="ltr">{fmtDec(s.dec)}</p></div>
                 </div>
                 {s.hipId && <p className="pt-3 text-[11px] text-white/40">{T.catalog} Hipparcos · <span className="font-mono">HIP {s.hipId}</span></p>}
                 {data.secondStar && data.secondStarName && (
                   <p className="pt-2 text-[11px] text-white/55">✦ {data.secondStarName} · <span className="font-mono" dir="ltr">{fmtRA(data.secondStar.ra)} · {fmtDec(data.secondStar.dec)}</span></p>
                 )}
-                <button type="button" onClick={() => go("histoire")} className="mt-4 inline-flex items-center gap-2 text-sm text-[#f0d79a] hover:text-white transition">
-                  <BookOpen className="w-4 h-4" /> {T.readStory} <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-                </button>
+                <div className="mt-5 pt-4 border-t border-[#e3c372]/10">
+                  <button type="button" onClick={() => go("histoire")} className="flex items-center gap-2 text-sm text-[#f0d79a]">
+                    <BookOpen className="w-4 h-4" /> {T.storyTitle}
+                  </button>
+                  <p className="mt-2 text-[13px] text-white/65 leading-relaxed italic" style={isAr ? undefined : { fontFamily: '"Cormorant Garamond", Georgia, serif' }}>{T.storyPreview}</p>
+                  <Heart className="w-4 h-4 mt-2 text-[#e3c372]/50" />
+                </div>
               </motion.div>
             </div>
           </section>
@@ -465,21 +494,21 @@ export default function Observatory({
           {/* ═══ JOURNEY ═══ */}
           <section className={`${panel} mt-14 p-6 sm:p-8`}>
             <h2 className={`text-2xl text-[#f4ede0] flex items-center gap-2 ${serif}`} style={display}><Sparkles className="w-5 h-5 text-[#e3c372]" /> {T.journey}</h2>
-            <ol className="mt-7 relative grid gap-6 sm:grid-cols-5">
-              <div className="hidden sm:block absolute top-[9px] inset-x-6 h-px" style={{ background: "linear-gradient(90deg, rgba(227,195,114,0.1), rgba(227,195,114,0.6), rgba(227,195,114,0.1))" }} />
+            <ol className="mt-7 relative grid grid-cols-4 gap-2">
+              <div className="absolute top-[9px] inset-x-8 h-px" style={{ background: "linear-gradient(90deg, rgba(227,195,114,0.15), rgba(227,195,114,0.6) 30%, rgba(227,195,114,0.6) 70%, rgba(227,195,114,0.15))" }} />
               {[
-                departure !== null ? { t: T.lightLeft, w: fmtYear(departure), d: T.lightLeftD(fmtYear(departure)) } : null,
-                { t: T.registered, w: fmtDate(data.registeredAt, lang), d: T.registeredD },
-                { t: T.dedicated, w: fmtDate(data.dedicationDate, lang), d: data.dedicatedTo ? T.meaningFor(data.dedicatedTo) : "" },
-                { t: T.cert, w: data.registrationCode, d: T.certD },
-                { t: T.forever, w: "∞", d: T.foreverD },
-              ].filter(Boolean).map((st, i) => (
-                <li key={i} className="relative flex sm:flex-col gap-4 sm:gap-3 sm:text-center sm:items-center">
-                  <span className="relative z-10 mt-0.5 sm:mt-0 w-[18px] h-[18px] shrink-0 rounded-full border border-[#e3c372] bg-[#0b0a16] grid place-items-center"><span className="w-2 h-2 rounded-full bg-[#f6dd8f] shadow-[0_0_10px_rgba(246,221,143,0.9)]" /></span>
+                { t: T.jCreation, d: T.jCreationD },
+                { t: T.jPosition, d: "" },
+                { t: T.jCert, d: "" },
+                { t: T.jForever, d: "" },
+              ].map((st, i) => (
+                <li key={i} className="relative flex flex-col items-center text-center gap-2">
+                  <span className="relative z-10 w-[18px] h-[18px] shrink-0 rounded-full border border-[#e3c372] bg-[#0b0a16] grid place-items-center">
+                    <span className={`rounded-full bg-[#f6dd8f] ${i === 0 ? "w-2.5 h-2.5 shadow-[0_0_14px_rgba(246,221,143,1)]" : "w-2 h-2 shadow-[0_0_10px_rgba(246,221,143,0.9)]"}`} />
+                  </span>
                   <div>
-                    <p className="text-sm text-[#f0d79a]">{st!.t}</p>
-                    <p className="font-mono text-xs text-white/80 mt-0.5" dir={st!.w === data.registrationCode ? "ltr" : undefined}>{st!.w}</p>
-                    {st!.d && <p className="text-[11px] text-white/45 mt-1 leading-snug">{st!.d}</p>}
+                    <p className="text-sm text-[#f0d79a] font-medium">{st.t}</p>
+                    {st.d && <p className="text-[11px] text-white/45 mt-0.5">{st.d}</p>}
                   </div>
                 </li>
               ))}
@@ -520,56 +549,33 @@ export default function Observatory({
 
           {/* ═══ GALLERY ═══ */}
           <section id="obs-galerie" className="scroll-mt-28 mt-16">
-            <div className="text-center">
-              <h2 className={`text-3xl sm:text-4xl text-[#f4ede0] ${serif}`} style={display}>{T.galleryTitle}</h2>
-              <p className="mt-2 text-sm text-white/50">{T.gallerySub}</p>
-            </div>
-            <div className="mt-8 grid lg:grid-cols-[minmax(0,420px)_1fr] gap-6 items-start">
-              <LazyMount className={`${panel} p-4 sm:p-5`} minH={520}>
-                <p className="text-sm text-[#f0d79a] mb-3 flex items-center gap-2"><MapIcon className="w-4 h-4" /> {T.gMap}</p>
-                <PremiumStarMap
-                  starName={data.starName}
-                  personalMessage={data.personalMessage ?? undefined}
-                  date={dateIso}
-                  highlight={{ ra: s.ra, dec: s.dec }}
-                  mag={s.mag}
-                  distPc={s.dist}
-                  constellation={s.constellation}
-                  hipId={s.hipId}
-                  code={data.registrationCode}
-                  model={data.starMapBg}
-                  size={420}
-                  isPaid={!demo}
-                />
-              </LazyMount>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {([
-                  { img: "chart", t: T.gTravel, d: T.gTravelD, cta: T.seeMap, icon: MapIcon, act: () => go("carte") },
-                  { img: "ribbon", t: T.gCert, d: T.gCertD, cta: demo ? T.demoCta : T.download, icon: Download, act: demo ? "/order?package=constellation" : () => download("certificate"), busy: dl.busy === "certificate" },
-                  { img: "galaxy", t: T.gUniverse, d: T.gUniverseD, cta: T.explore, icon: Telescope, act: skyHref },
-                  { img: "arc", t: T.gShare, d: T.gShareD, cta: T.nav.share, icon: Share2, act: () => go("partager") },
-                ] as { img: string; t: string; d: string; cta: string; icon: typeof Star; act: string | (() => void); busy?: boolean }[]).map((c) => {
-                  const inner = (
-                    <>
-                      <div className="relative h-36 overflow-hidden">
-                        <Image src={`/media/observatory/${c.img}.webp`} alt="" fill sizes="(max-width: 640px) 100vw, 300px" className="object-cover transition duration-700 group-hover:scale-[1.06]" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0a16] via-[#0b0a16]/30 to-transparent" />
-                      </div>
-                      <div className="p-4 pt-1 text-center">
-                        <p className={`text-lg text-[#f4ede0] ${serif}`} style={display}>{c.t}</p>
-                        <p className="text-xs text-white/50 mt-0.5">{c.d}</p>
-                        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#e3c372]/45 px-4 py-1.5 text-xs text-[#f0d79a] group-hover:bg-[#e3c372]/10 transition">
-                          {c.busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <c.icon className="w-3.5 h-3.5" />} {c.busy ? T.preparing : c.cta}
-                        </span>
-                      </div>
-                    </>
-                  );
-                  const cls = `group block overflow-hidden text-start ${panel}`;
-                  return typeof c.act === "string"
-                    ? <Link key={c.t} href={c.act} className={cls}>{inner}</Link>
-                    : <button key={c.t} type="button" onClick={c.act} className={cls}>{inner}</button>;
-                })}
-              </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {([
+                { img: "chart", t: T.gTravel, d: T.gTravelD, cta: T.seeMap, icon: MapIcon, act: () => go("carte") },
+                { img: "ribbon", t: T.gCert, d: T.gCertD, cta: demo ? T.demoCta : T.download, icon: Download, act: demo ? "/order?package=constellation" : () => download("certificate"), busy: dl.busy === "certificate" },
+                { img: "galaxy", t: T.gUniverse, d: T.gUniverseD, cta: T.explore, icon: Telescope, act: skyHref },
+                { img: "arc", t: T.gShare, d: T.gShareD, cta: T.nav.share, icon: Share2, act: () => go("partager") },
+              ] as { img: string; t: string; d: string; cta: string; icon: typeof Star; act: string | (() => void); busy?: boolean }[]).map((c) => {
+                const inner = (
+                  <>
+                    <div className="relative h-36 overflow-hidden">
+                      <Image src={`/media/observatory/${c.img}.webp`} alt="" fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover transition duration-700 group-hover:scale-[1.06]" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0b0a16] via-[#0b0a16]/30 to-transparent" />
+                    </div>
+                    <div className="p-4 pt-1 text-center">
+                      <p className={`text-base text-[#f4ede0] leading-tight ${serif}`} style={display}>{c.t}</p>
+                      <p className="text-[11px] text-white/50 mt-0.5 line-clamp-2">{c.d}</p>
+                      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#e3c372]/45 px-4 py-1.5 text-xs text-[#f0d79a] group-hover:bg-[#e3c372]/10 transition">
+                        {c.busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <c.icon className="w-3.5 h-3.5" />} {c.busy ? T.preparing : c.cta}
+                      </span>
+                    </div>
+                  </>
+                );
+                const cls = `group block overflow-hidden text-start ${panel}`;
+                return typeof c.act === "string"
+                  ? <Link key={c.t} href={c.act} className={cls}>{inner}</Link>
+                  : <button key={c.t} type="button" onClick={c.act} className={cls}>{inner}</button>;
+              })}
             </div>
           </section>
 
@@ -668,9 +674,11 @@ export default function Observatory({
             </div>
           </section>
 
-          <p className="mt-14 text-center text-[#e3c372]/85 text-2xl sm:text-3xl" style={{ fontFamily: isAr ? "var(--font-arabic)" : '"Great Vibes", cursive' }}>
-            {T.thanks} <Heart className="inline w-5 h-5 -mt-1" />
-          </p>
+          <div className="mt-14 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8">
+            <p className="text-[#e3c372]/85 text-xl sm:text-2xl" style={{ fontFamily: isAr ? "var(--font-arabic)" : '"Great Vibes", cursive' }}>
+              {T.thanks} <Heart className="inline w-4 h-4 -mt-0.5" />
+            </p>
+          </div>
         </main>
       </div>
     </div>

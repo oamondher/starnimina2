@@ -275,13 +275,17 @@ export default function FinderEntry({
                 className="group relative z-10 w-[64%] max-w-[300px] rotate-[6deg] rtl:-rotate-[6deg] rounded-[2.6rem] p-[3px] text-start transition duration-500 hover:rotate-[3deg] rtl:hover:-rotate-[3deg] hover:scale-[1.02] disabled:cursor-wait"
                 style={{ background: "linear-gradient(150deg,#f6dd8f,#7a5a22 35%,#2a2114 60%,#d9ad55)" }}>
                 <div className="rounded-[2.45rem] bg-black p-[7px] shadow-[0_50px_120px_-25px_rgba(0,0,0,0.95)]">
-                  <div className="relative overflow-hidden rounded-[2.05rem] bg-[radial-gradient(ellipse_at_50%_40%,#141632_0%,#05060d_70%)] aspect-[9/19]">
-                    <div className="absolute left-1/2 top-2 h-5 w-20 -translate-x-1/2 rounded-full bg-black" />
+                  <div className="relative overflow-hidden rounded-[2.05rem] bg-[#05060d] aspect-[9/19]">
+                    <Image src="/media/observatory/phone-bg.webp" alt="" fill sizes="300px" className="object-cover opacity-70" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70" />
+                    <div className="relative">
+                    <div className="absolute left-1/2 top-2 h-5 w-20 -translate-x-1/2 rounded-full bg-black z-10" />
                     <div className="flex justify-center pt-9"><Logo size={15} showText tagline="" /></div>
                     <div className="mx-auto mt-4 w-[88%]">
                       {s && <RealSkyWindow ra={s.ra} dec={s.dec} con={s.constellation} scale={0.36} fov={42} />}
                     </div>
-                    <div className="absolute inset-x-3 bottom-4 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 backdrop-blur-md">
+                    </div>
+                    <div className="absolute inset-x-3 bottom-4 z-10 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 backdrop-blur-md">
                       <p className="flex items-center gap-2 text-[14px] text-[#f6f1e6]" style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}>
                         <Star className="h-3.5 w-3.5 fill-[#e3c372] text-[#e3c372]" /> {demo?.name ?? "…"}
                       </p>
