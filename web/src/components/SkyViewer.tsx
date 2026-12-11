@@ -20,6 +20,8 @@ interface SkyViewerProps {
   defaultPanelOpen?: boolean;
   /** Show the photographic Milky Way band. Defaults to true. Set false to avoid the brown haze on marketing embeds. */
   showMilkyWay?: boolean;
+  /** Show constellation art overlays. Defaults to true. Set false on lightweight embeds to skip loading 85 textures. */
+  showConstellationArt?: boolean;
   className?: string;
   /** When set, clicking a star calls this callback (order mode) instead of showing the info modal */
   onStarSelect?: (star: StarPickData) => void;
@@ -135,6 +137,7 @@ export default function SkyViewer({
   showControls = true,
   defaultPanelOpen = true,
   showMilkyWay: showMilkyWayProp = true,
+  showConstellationArt: showConstellationArtProp = true,
   className = "",
   onStarSelect,
   customStar,
@@ -152,7 +155,7 @@ export default function SkyViewer({
   const [showAtmosphere, setShowAtmosphere] = useState(false);
   const [showMilkyWay, setShowMilkyWay] = useState(showMilkyWayProp);
   const [showConstellationLines, setShowConstellationLines] = useState(false);
-  const [showConstellationArt, setShowConstellationArt] = useState(true);
+  const [showConstellationArt, setShowConstellationArt] = useState(showConstellationArtProp);
 
   const [showGrid, setShowGrid] = useState(false);
   const [showPlanets, setShowPlanets] = useState(immersive);
@@ -322,6 +325,7 @@ export default function SkyViewer({
         time: time ?? new Date(),
         showAtmosphere: false,
         showMilkyWay: showMilkyWayProp,
+        showConstellationArt: showConstellationArtProp,
         showConstellations: false,
         showGrid: false,
         showPlanets: immersive,

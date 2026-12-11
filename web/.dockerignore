@@ -27,6 +27,22 @@ README.md
 .env.local
 .env.*.local
 
+# Large unused assets (342MB App Store badges, unreferenced videos/images)
+public/media/Download-on-the-App-Store
+public/media/backgroundvid.mp4
+public/media/Enregistrement*
+public/media/hero-bg.mp4
+public/media/hero-new.mp4
+public/media/hero-video.mp4
+public/media/packaging-*.mp4
+public/media/premuin*
+public/media/packge*
+public/media/package?premuin*
+public/media/WhatsApp*
+public/WhatsApp*
+public/media/Capture*
+public/media/showcase-1.mp4
+
 # OS files
 Thumbs.db
 .DS_Store

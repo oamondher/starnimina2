@@ -316,7 +316,7 @@ function ImmersiveSky({ isAr, lang }: { isAr: boolean; lang: string }) {
 
             {/* The living sky */}
             <div className="relative h-[58vh] min-h-[400px] md:h-[66vh] md:min-h-[540px] bg-[#060612]">
-              <SkyViewer className="w-full h-full" showControls={false} defaultPanelOpen={false} showMilkyWay={false} />
+              <SkyViewer className="w-full h-full" showControls={false} defaultPanelOpen={false} showMilkyWay={false} showConstellationArt={false} />
 
               {/* Edge vignette — CSS gradient instead of box-shadow for GPU efficiency */}
               <div className="absolute inset-0 pointer-events-none"
@@ -649,7 +649,7 @@ export default function Home() {
             >
               <div className="absolute -inset-1 bg-gradient-to-b from-[#c9a84c]/20 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="relative rounded-2xl overflow-hidden border border-white/[0.08] group-hover:border-[#c9a84c]/30 transition-colors">
-                <LazyVideo src="/videos/package-premium.mp4" poster="/images/designer-hero.png" />
+                <LazyVideo src="/videos/package-premium.mp4" poster="/images/designer-hero.webp" />
                 {/* Gold accent bar */}
                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b]" />
               </div>
@@ -669,7 +669,7 @@ export default function Home() {
             >
               <div className="absolute -inset-1 bg-gradient-to-b from-[#c9a84c]/20 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="relative rounded-2xl overflow-hidden border border-white/[0.08] group-hover:border-[#c9a84c]/30 transition-colors">
-                <LazyVideo src="/videos/package-standard.mp4" poster="/images/designer-hero.png" />
+                <LazyVideo src="/videos/package-standard.mp4" poster="/images/designer-hero.webp" />
                 {/* Gold accent bar */}
                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#c9a84c] to-[#f59e0b]" />
               </div>
@@ -1054,7 +1054,7 @@ export default function Home() {
         .hero-eyebrow-line { width: 44px; height: 1px; background: linear-gradient(90deg, rgba(227, 195, 114, 0), rgba(227, 195, 114, 0.85)); }
         .hero-eyebrow-line--r { transform: scaleX(-1); }
         .hero-eyebrow-text {
-          font-family: Cinzel, "Playfair Display", serif;
+          font-family: var(--font-cinzel), Cinzel, "Playfair Display", serif;
           font-size: 11px;
           font-weight: 500;
           letter-spacing: 0.32em;
@@ -1069,7 +1069,7 @@ export default function Home() {
 
         /* Script « étoile »: luminous gold, like a shining star */
         .stardust-script .stardust-core {
-          font-family: "Great Vibes", "Playfair Display", cursive;
+          font-family: var(--font-great-vibes), "Great Vibes", "Playfair Display", cursive;
           font-weight: 400;
           font-size: 1.28em;
           line-height: 0.9;

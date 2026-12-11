@@ -265,7 +265,7 @@ export class SkyEngine {
   private constellationLines: THREE.LineSegments | null = null;
   private constellationArtGroup: THREE.Group | null = null;
   private nebulaGroup: THREE.Group | null = null;
-  private showConstellationArt: boolean = true;
+  private showConstellationArt: boolean;
   private highlightedConstellation: string | null = null;
   private artOpacities: Map<string, number> = new Map();
 
@@ -390,6 +390,7 @@ export class SkyEngine {
     this.showAtmosphere = options.showAtmosphere ?? true;
     this.showMilkyWay = options.showMilkyWay ?? true;
     this.showConstellations = options.showConstellations ?? true;
+    this.showConstellationArt = options.showConstellationArt ?? true;
     this.showGrid = options.showGrid ?? false;
 
     this.showPlanets = options.showPlanets ?? true;
@@ -466,7 +467,7 @@ export class SkyEngine {
     if (this.showMilkyWay) this.buildMilkyWay();
     if (this.showAtmosphere) this.buildAtmosphere();
     this.buildConstellations();
-    this.buildConstellationArt();
+    if (this.showConstellationArt) this.buildConstellationArt();
     this.buildCosmicDust();
     this.buildNebulae();
     this.buildDSOs();
@@ -2602,6 +2603,9 @@ export class SkyEngine {
   /** Toggle constellation artwork overlays */
   setConstellationArt(show: boolean): void {
     this.showConstellationArt = show;
+    if (show && !this.constellationArtGroup) {
+      this.buildConstellationArt();
+    }
     if (this.constellationArtGroup) {
       this.constellationArtGroup.visible = show;
     }

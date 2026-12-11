@@ -90,9 +90,6 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
-# Copy media files (certificates, logos, etc.)
-COPY --from=builder /app/public/media ./public/media
-
 # Create data directory for SQLite and capsule uploads, set permissions
 RUN mkdir -p /app/data /app/public/capsules && chown -R nextjs:nodejs /app
 

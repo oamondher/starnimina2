@@ -31,7 +31,7 @@ type RevealStar = {
 
 /** The lens shows the real sky over Tunis (the reveal only picks stars visible there). */
 const LENS = { lat: 36.81, lon: 10.18 };
-const LENS_SRC = `/embed/sky?mode=immersive&ui=bare&lat=${LENS.lat}&lon=${LENS.lon}&place=Tunis&tz=Africa%2FTunis`;
+const LENS_SRC = `/embed/sky?mode=immersive&ui=bare&art=0&lat=${LENS.lat}&lon=${LENS.lon}&place=Tunis&tz=Africa%2FTunis`;
 const MIN_ALT = 25;
 const LENS_SCALE = 0.42;
 const LENS_FOV = 38;

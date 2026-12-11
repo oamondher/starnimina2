@@ -42,6 +42,7 @@ export interface SkyEngineOptions {
   showMilkyWay?: boolean;
   showGrid?: boolean;
   showConstellations?: boolean;
+  showConstellationArt?: boolean;
   showPlanets?: boolean;
   showMoon?: boolean;
   bloomStrength?: number;

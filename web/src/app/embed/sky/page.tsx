@@ -47,6 +47,7 @@ function EmbedSkyContent() {
   const params = useSearchParams();
   const immersive = params.get("mode") === "immersive";
   const bare = immersive && params.get("ui") === "bare";
+  const art = params.get("art") !== "0";
 
   const observer = useMemo<ObserverPlace | undefined>(() => {
     const lat = num(params.get("lat"), -90, 90);
@@ -120,7 +121,7 @@ function EmbedSkyContent() {
   return (
     <div className="fixed inset-0 w-screen h-screen bg-[#060612]" style={{ touchAction: "none" }}>
       {immersive ? (
-        <SkyViewer immersive bare={bare} showControls defaultPanelOpen={false} className="w-full h-full" observer={observer} />
+        <SkyViewer immersive bare={bare} showControls defaultPanelOpen={false} showConstellationArt={art} className="w-full h-full" observer={observer} />
       ) : (
         <SkyViewer
           showControls={true}
