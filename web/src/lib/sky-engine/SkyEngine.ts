@@ -698,7 +698,7 @@ export class SkyEngine {
       );
     };
 
-    load('/media/milkyway-2k.webp', () => load(hdUrl));
+    load('/media/milkyway-2k.webp', this.isMobile ? undefined : () => load(hdUrl));
   }
 
   private applyGalaxyTexture(texture: THREE.Texture): void {

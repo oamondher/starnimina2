@@ -112,20 +112,36 @@ function RealSkyLens({ target, onArrived }: { target: RevealStar | null; onArriv
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
   const [listening, setListening] = useState(false);
+  const isMobileRef = useRef(false);
+  const [isMobile, setIsMobile] = useState(false);
   const onArrivedRef = useRef(onArrived);
   const targetRef = useRef(target);
   useEffect(() => { onArrivedRef.current = onArrived; targetRef.current = target; }, [onArrived, target]);
 
-  // Load the engine only when the band comes near the viewport
+  // Detect mobile + set up observer in one effect to avoid race conditions
   useEffect(() => {
+    const mobile = window.innerWidth < 768;
+    isMobileRef.current = mobile;
+    setIsMobile(mobile);
+    if (mobile) return;
     const el = wrap.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setMounted(true); io.disconnect(); }
-    }, { rootMargin: "400px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
+    let io: IntersectionObserver | null = null;
+    const raf = requestAnimationFrame(() => {
+      io = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) { setMounted(true); io?.disconnect(); }
+      }, { rootMargin: "400px 0px" });
+      io.observe(el);
+    });
+    return () => { cancelAnimationFrame(raf); io?.disconnect(); };
   }, []);
+
+  // On mobile, skip the heavy iframe — fire onArrived after a short delay
+  useEffect(() => {
+    if (!isMobile || !target) return;
+    const t = setTimeout(() => onArrivedRef.current(), 800);
+    return () => clearTimeout(t);
+  }, [isMobile, target]);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -165,9 +181,15 @@ function RealSkyLens({ target, onArrived }: { target: RevealStar | null; onArriv
     <div ref={wrap} className="relative w-full aspect-square rounded-full overflow-hidden select-none pointer-events-none"
       style={{ background: "radial-gradient(circle at 50% 40%, #161c40, #0a0d22 65%, #04050f)", boxShadow: "0 0 0 1.5px #e3c372, 0 0 28px -6px rgba(227,195,114,0.45)" }}
       aria-hidden="true">
-      {!shown && <div className="absolute inset-0 rounded-full animate-pulse" style={{ background: "radial-gradient(circle at 50% 55%, rgba(227,195,114,0.10), transparent 60%)" }} />}
-      {/* a click before the band came near the viewport still loads the engine */}
-      {(mounted || target) && (
+      {!shown && !isMobile && <div className="absolute inset-0 rounded-full animate-pulse" style={{ background: "radial-gradient(circle at 50% 55%, rgba(227,195,114,0.10), transparent 60%)" }} />}
+      {/* On mobile, show a static starfield CSS; on desktop, load the full sky engine */}
+      {isMobile && (
+        <div className="absolute inset-0" style={{
+          background: "radial-gradient(circle at 50% 40%, #1a2050, #0a0d22 65%, #04050f)",
+          backgroundImage: "radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.8), transparent), radial-gradient(1px 1px at 60% 20%, rgba(255,255,255,0.6), transparent), radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,0.7), transparent), radial-gradient(1px 1px at 80% 50%, rgba(255,255,255,0.5), transparent), radial-gradient(1px 1px at 15% 80%, rgba(255,255,255,0.6), transparent), radial-gradient(circle at 50% 40%, #1a2050, #0a0d22 65%, #04050f)",
+        }} />
+      )}
+      {!isMobile && (mounted || target) && (
         <iframe
           ref={frame}
           src={LENS_SRC}

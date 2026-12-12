@@ -253,13 +253,18 @@ function MobileStickyCta({ label, priceLabel }: { label: string; priceLabel: str
 function ImmersiveSky({ isAr, lang }: { isAr: boolean; lang: string }) {
   const fr = lang === "fr";
   const tr = (ar: string, en: string, f: string) => (isAr ? ar : fr ? f : en);
-  // Voice guide: suggest the 3D sky once, when the section comes into view
   const { say } = useVoiceGuide();
   const sectionRef = useRef<HTMLElement>(null);
+  const [skyMode, setSkyMode] = useState<"ssr" | "mobile" | "desktop">("ssr");
+  useEffect(() => {
+    setSkyMode(window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent) ? "mobile" : "desktop");
+  }, []);
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { say("sky_hint", { once: true }); io.disconnect(); } }, { threshold: 0.45 });
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { say("sky_hint", { once: true }); io.disconnect(); }
+    }, { threshold: 0.45 });
     io.observe(el);
     return () => io.disconnect();
   }, [say]);
@@ -314,9 +319,17 @@ function ImmersiveSky({ isAr, lang }: { isAr: boolean; lang: string }) {
               <span className="text-[var(--gold-mid)] text-sm">✦</span>
             </div>
 
-            {/* The living sky */}
+            {/* The living sky — CSS fallback on mobile, full WebGL on desktop */}
             <div className="relative h-[58vh] min-h-[400px] md:h-[66vh] md:min-h-[540px] bg-[#060612]">
-              <SkyViewer className="w-full h-full" showControls={false} defaultPanelOpen={false} showMilkyWay={false} showConstellationArt={false} />
+              {skyMode === "mobile" && (
+                <div className="absolute inset-0" style={{
+                  background: "radial-gradient(circle at 50% 40%, #1a2050, #0a0d22 65%, #04050f)",
+                  backgroundImage: "radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.9), transparent), radial-gradient(1px 1px at 25% 45%, rgba(255,255,255,0.7), transparent), radial-gradient(1px 1px at 40% 20%, rgba(255,255,255,0.8), transparent), radial-gradient(1px 1px at 55% 65%, rgba(255,255,255,0.6), transparent), radial-gradient(1px 1px at 70% 35%, rgba(255,255,255,0.7), transparent), radial-gradient(1px 1px at 85% 55%, rgba(255,255,255,0.5), transparent), radial-gradient(1px 1px at 15% 75%, rgba(255,255,255,0.6), transparent), radial-gradient(1px 1px at 60% 85%, rgba(255,255,255,0.4), transparent), radial-gradient(1px 1px at 90% 10%, rgba(255,255,255,0.7), transparent), radial-gradient(1px 1px at 35% 90%, rgba(255,255,255,0.5), transparent), radial-gradient(circle at 50% 40%, #1a2050, #0a0d22 65%, #04050f)",
+                }} />
+              )}
+              {skyMode === "desktop" && (
+                <SkyViewer className="w-full h-full" showControls={false} defaultPanelOpen={false} showMilkyWay={false} showConstellationArt={false} />
+              )}
 
               {/* Edge vignette — CSS gradient instead of box-shadow for GPU efficiency */}
               <div className="absolute inset-0 pointer-events-none"
